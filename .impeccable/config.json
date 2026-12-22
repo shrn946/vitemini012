@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/site.css"
+        ],
+        "createdAt": "2026-12-22T22:39:50.087Z",
+        "reason": "agent triage: the flagged rule .site-subscribe sets border-radius:0, so the top border is a flat section divider"
+      }
+    ]
+  }
+}

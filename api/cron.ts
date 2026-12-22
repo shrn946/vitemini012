@@ -1,12 +1,22 @@
 import { admin, env, send, store, type Req, type Res, fail } from '../server/core.js';
 import { processJob } from '../server/queue.js';
+import { autoSync } from '../server/meta.js';
 export default async function cron(req: Req, res: Res) {
   if (!env.CRON_SECRET || req.headers.authorization !== 'Bearer ' + env.CRON_SECRET) return send(res, {}, 401);
-  if (env.ENABLE_META_WRITES !== 'true' || env.VERCEL_ENV === 'preview') return send(res, {
+  if (env.VERCEL_ENV === 'preview') return send(res, {
     disabled: true
   });
+  const started = Date.now();
+  // New videos are read from Facebook even when publishing is switched off.
+  async function pull(db: ReturnType<typeof admin>) {
+    const { data, error } = await db.from('facebook_connections').select('owner').eq('id', 'main').limit(2);
+    if (error) throw error;
+    if (data.length !== 1) return;
+    return autoSync(store(data[0].owner), started + 35000);
+  }
   try {
     const db = admin();
+    if (env.ENABLE_META_WRITES !== 'true') return send(res, { synced: await pull(db) });
     await db.from('upload_queue').update({
       state: 'uncertain'
     }).eq('state', 'sending').lt('updated_at', new Date(Date.now() - 300000).toISOString());
@@ -25,7 +35,8 @@ export default async function cron(req: Req, res: Res) {
       }
     }
     send(res, {
-      processed: data?.length
+      processed: data?.length,
+      synced: await pull(db)
     });
   } catch (e) {
     fail(res, e);

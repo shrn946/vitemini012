@@ -28,6 +28,10 @@ Vite serves the client. Use `npx vercel dev` with your linked project for the AP
 4. Check the private staging bucket's project size limit against your largest intended video. The browser uploads only explicitly selected files directly to an owner-prefixed object. Originals are never removed from disk. The worker supplies Meta a temporary signed URL. Verified and cancelled jobs trigger cleanup. An idle cron run removes leftover unqueued, published or cancelled objects older than 24 hours. Keep failed and uncertain copies for reconciliation.
 5. Check two user sessions cannot see each other's rows or staging objects. No client should read facebook_connections, mutate upload_queue or invoke the worker RPCs. Browser-owned records are scoped by owner. The data column stores provider-specific JSON and derived features, with relational keys for matches and insight history. Some extension tables are reserved. Local fingerprints live with local_videos and Facebook fingerprints with facebook_posts.
 
+## Visitor accounts and subscriptions
+
+Run `supabase/migrations/003_visitors.sql` in the Supabase SQL editor before enabling public sign-ups. It marks the Facebook-connected account as admin, blocks every other account from the manager tables and adds likes and subscriber storage. Then run `supabase/migrations/004_signup_notices.sql` so the admin is notified of new registrations. Sign out and in again afterwards. Add the site origin to the allowed redirect URLs in Supabase Auth.
+
 ## Facebook setup
 
 Use a Meta developer app with Facebook Login and a Page operator account. Keep separate development and production credentials. Set APP_URL to the canonical HTTPS origin without a trailing slash and META_REDIRECT_URI to that origin followed by /api/callback. Register the exact URI in Login. Set META_APP_ID, META_APP_SECRET and META_GRAPH_API_VERSION. The example targets v27.0. Generate TOKEN_ENCRYPTION_KEY with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"`. Store it securely. Rotating it requires a reconnect. Generate a different random value for CRON_SECRET.

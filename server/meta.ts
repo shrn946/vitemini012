@@ -1,4 +1,19 @@
 import { active, graph, type Store } from './core.js';
+// The unattended "Sync latest": takes new posts until it is done or `until` passes, then carries on next run.
+export async function autoSync(s: Store, until: number) {
+  const { id } = await active(s);
+  const before = (await s.get('sync_jobs', id))?.data;
+  let cursor: string | undefined = before?.mode === 'latest' ? before.next || undefined : undefined,
+    added = 0;
+  do {
+    const job = await sync(s, 'latest', cursor);
+    cursor = job.next || undefined;
+    added = job.count;
+  } while (cursor && Date.now() < until);
+  // A half-finished manual sync of another kind keeps its place, so Resume still works.
+  if (before?.next && before.mode !== 'latest') await s.put('sync_jobs', before, id);
+  return { added, more: Boolean(cursor) };
+}
 export async function sync(s: Store, mode: string, cursor?: string) {
   const {
     id,

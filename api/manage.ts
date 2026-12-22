@@ -43,6 +43,10 @@ export default async function manage(req: Req, res: Res) {
     if (!user) return send(res, {}, 401);
     const b = req.body,
       s = store(user.id);
+    // Visitors can have accounts too. Only the operator may reach anything below.
+    const operator = user.app_metadata?.role === 'admin' || !!(await s.get('facebook_connections'));
+    if (b.action === 'whoami') return send(res, { admin: operator });
+    if (!operator) return send(res, { error: 'This account has no admin access.' }, 403);
     switch (b.action) {
       case 'status':
         {

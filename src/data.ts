@@ -5,6 +5,8 @@ const {
   VITE_SUPABASE_ANON_KEY: key
 } = import.meta.env;
 export const configured = !!(url?.startsWith('https://') && key);
+// What the page was opened with, read before Supabase clears its sign-in details from the address.
+export const arrival = new URLSearchParams(globalThis.location?.hash.slice(1) || '');
 export const db = createClient(configured ? url : 'https://unset.supabase.co', key || 'unset');
 export const client = new QueryClient({
   defaultOptions: {

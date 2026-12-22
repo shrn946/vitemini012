@@ -11,6 +11,17 @@ export default async function site(req: Req, res: Res) {
   };
   try {
     const db = admin();
+    if (req.method === 'POST') {
+      const body = (req as Req & { body?: { email?: unknown; website?: unknown } }).body;
+      const email = String(body?.email || '').trim().toLowerCase();
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: 'Enter a valid email address.' }, 400);
+      // A filled hidden field means a bot: answer as usual and store nothing.
+      if (!body?.website) {
+        const saved = await db.from('site_subscribers').upsert({ email }, { onConflict: 'email', ignoreDuplicates: true });
+        if (saved.error) return reply({ error: 'Sign-up is not available yet.' }, 503);
+      }
+      return reply({ ok: true });
+    }
     const { data: connections, error } = await db.from('facebook_connections').select('owner,data').eq('id', 'main').limit(2);
     // With more than one connected account there is no safe way to choose whose videos to publish.
     if (error || connections.length !== 1) return reply({ error: 'Videos are not available yet.' }, 503);

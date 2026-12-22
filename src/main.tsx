@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { configured, db, client } from './data';
+import { call, configured, db, client } from './data';
 import { Brand, usePref } from './ui';
 import { Button } from './components/ui/button';
 import type { User } from '@supabase/supabase-js';
@@ -27,8 +27,19 @@ function Gate() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
+  const [operator, check] = useState<boolean>();
+  const id = user?.id;
+  useEffect(() => {
+    check(undefined);
+    // If the check itself fails, show the app: the server still refuses anyone who is not the operator.
+    if (id) void call('whoami').then(r => r.admin, () => true).then(admin => {
+      if (admin) check(true);
+      else location.replace('/#account');
+    });
+  }, [id]);
   const theme = <button aria-label="Toggle theme" onClick={() => toggle(!dark)}>{dark ? <Sun /> : <Moon />}</button>;
   const loader = <div className="skeleton" role="status">Opening workspace…</div>;
+  if (user && !operator) return loader;
   if (user) return <Suspense fallback={loader}><App key={user.id} owner={user.id} email={user.email || ''} theme={theme} /></Suspense>;
   return <main className="gate"><section>
       <div className="row between">
