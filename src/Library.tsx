@@ -118,7 +118,7 @@ export default function Library({
               </button></td>
             <td>{date(v.published)}</td>{[v.duration, v.views, v.likes, v.reactions, v.comments, v.shares, engagement(v), v.confidence, v.seo].map((n, i) => <td key={i}>{fmt(n)}</td>)}
             <td>{v.status}</td>
-            <td><button onClick={() => open(v)}>Review</button></td>
+            <td><button onClick={() => open(v)}>{v.folder ? 'Review' : 'Edit'}</button></td>
           </tr>)}</tbody>
       </table></div>}
  <div className="row bar">

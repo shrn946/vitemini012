@@ -187,7 +187,8 @@ export default function App({
   }
   function syncPage(mode: string, resume = false) {
     start('Syncing Facebook', async () => {
-      let cursor = resume ? last?.next : undefined,
+      // An interrupted sync of the same kind carries on from its saved position.
+      let cursor = resume || last?.mode === mode ? last?.next || undefined : undefined,
         n = 0;
       do {
         await checkpoint(control.current);
@@ -215,7 +216,7 @@ export default function App({
       return n + ' video posts processed. Coverage may be incomplete.';
     });
   }
-  const banner = <>{task && <div className="row bar">{task} · {progress.join(' / ')}
+  const banner = <>{task && <div className="row bar">{task} · {progress[1] ? progress.join(' / ') : progress[0] + ' processed'}
       <progress value={progress[1] ? progress[0] : undefined} max={progress[1] || 1} />{task !== 'Working' && <>
         <button onClick={() => {
           control.current.paused = !paused;

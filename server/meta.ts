@@ -16,20 +16,24 @@ export async function sync(s: Store, mode: string, cursor?: string) {
       after: cursor
     } : {})
   };
+  const counts = ',reactions.limit(0).summary(true),comments.limit(0).summary(true),shares';
+  const likes = ',reactions.type(LIKE).limit(0).summary(total_count).as(likes)';
   let page,
-    partial = false;
-  try {
-    page = await graph(id + '/published_posts', t, {
-      ...params,
-      fields: fields + ',reactions.limit(0).summary(true),comments.limit(0).summary(true),shares'
-    });
-  } catch (e) {
-    if (!String(e).includes('(100)') && !String(e).includes('(10)')) throw e;
-    partial = true;
-    page = await graph(id + '/published_posts', t, {
-      ...params,
-      fields
-    });
+    partial = false,
+    counted = false;
+  // Ask for as much as the Page permits, dropping optional fields when Meta refuses them.
+  for (const extra of [counts + likes, counts, '']) {
+    try {
+      page = await graph(id + '/published_posts', t, {
+        ...params,
+        fields: fields + extra
+      });
+      counted = extra !== '';
+      break;
+    } catch (e) {
+      if (!extra || !String(e).includes('(100)') && !String(e).includes('(10)')) throw e;
+      partial = true;
+    }
   }
   let count = 0;
   for (const p of page.data) {
@@ -53,9 +57,11 @@ export async function sync(s: Store, mode: string, cursor?: string) {
       source: 'Graph'
     };
     for (const [k, v] of Object.entries({
+      likes: p.likes?.summary?.total_count,
       reactions: p.reactions?.summary?.total_count,
       comments: p.comments?.summary?.total_count,
-      shares: p.shares?.count
+      // Meta leaves shares out when a post has none.
+      shares: counted ? p.shares?.count ?? 0 : undefined
     })) if (typeof v === 'number') record[k] = v;
     if (video && /^\d+$/.test(video)) {
       try {
@@ -88,14 +94,28 @@ export async function sync(s: Store, mode: string, cursor?: string) {
           total_video_view_total_time: 'watch',
           total_video_avg_time_watched: 'avgWatch'
         };
-        const metrics = await graph(video + '/video_insights', t, {
-          metric: Object.keys(names).join(',')
-        });
-        for (const m of metrics.data) if (names[m.name] && typeof m.values?.[0]?.value === 'number') record[names[m.name]] = m.values[0].value;
+        const read = async (metric: string) => {
+          const metrics = await graph(video + '/video_insights', t, {
+            metric
+          });
+          for (const m of metrics.data) if (names[m.name] && typeof m.values?.[0]?.value === 'number') record[names[m.name]] = m.values[0].value;
+        };
+        try {
+          await read(Object.keys(names).join(','));
+        } catch (e) {
+          if (!String(e).includes('rejected')) throw e;
+          partial = true;
+          // One retired metric rejects the whole request, so read them one at a time.
+          for (const metric of Object.keys(names)) await read(metric).catch(error => {
+            if (!String(error).includes('rejected')) throw error;
+          });
+        }
       } catch (e) {
         if (!String(e).includes('rejected')) throw e;
         partial = true;
       }
+      // Reels report plays rather than video views.
+      if (/reel/i.test(a.type) && record.plays !== undefined) record.views = record.plays;
     }
     await s.put('facebook_posts', record, p.id);
     await s.put('video_insights', {

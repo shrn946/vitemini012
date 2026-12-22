@@ -70,6 +70,7 @@ export default function Review({
     [due, time] = useState(''),
     [replacement, replace] = useState(!!item.uploaded && !!item.folder);
   const [upload, setUpload] = useState<AbortController>();
+  const [text, type] = useState(post?.description || '');
   const [progress, staged] = useState('');
   const link = links.find(l => l.local === lid && l.post === pid);
   const evidence = local && post ? compare(local, post, c) : null;
@@ -77,6 +78,7 @@ export default function Review({
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+  useEffect(() => type(post?.description || ''), [pid, post?.description]);
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url);
   }, [url]);
@@ -161,7 +163,15 @@ export default function Review({
  {post && <>
           <h4>{title(post)}</h4>
           <Thumb v={post} />
-          <p>{post.description}</p>
+          <label>Post text (title and tags)
+            <textarea rows={5} value={text} onChange={e => type(e.target.value)} />
+          </label>
+          <button disabled={!writes || busy || post.source !== 'Graph' || !text.trim() || text === post.description} onClick={() => confirm('Replace the text of this Facebook post?') && run(() => call('edit', {
+            id: pid,
+            message: text,
+            confirm: pid
+          }), 'Post updated')}>Save to Facebook</button>
+          {!writes && <small>Editing is disabled. Check the server settings and select a Page.</small>}
           <small>{fmt(post.duration)}s · {fmt(post.views)} views · {fmt(post.plays)} Reel plays · {fmt(post.reach)} reach · {fmt(post.watch)} ms watched</small>
           <p>{performanceRule(post, c)}</p>
           <div className="row">{post.url && <a href={post.url} target="_blank" rel="noreferrer">Open post ↗</a>}{protect(post)}</div>
