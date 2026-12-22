@@ -28,6 +28,7 @@ export default function Library({
   const [grid, view] = usePref('grid', false),
     [advanced, toggle] = useState(false),
     [page, set] = useState(0);
+  const [opened, remember] = usePref<string[]>(owner + 'opened', []);
   const [f, change] = usePref(owner + 'filters', {
     query: '',
     filter: filters[0],
@@ -66,6 +67,12 @@ export default function Library({
     <b>{title(v)}</b>
     <small>{v.name && v.title ? v.title : v.description || v.status}</small>
   </>;
+  const link = (v: Clip) => {
+    const mark = () => !opened.includes(v.id) && remember([...opened, v.id]);
+    return v.url && <a href={v.url} target="_blank" rel="noreferrer" style={opened.includes(v.id) ? {
+      color: '#c62828'
+    } : undefined} onClick={mark} onAuxClick={mark}>Open post ↗</a>;
+  };
   return <section>
     <div className="row">
       <div className="search">
@@ -107,7 +114,7 @@ export default function Library({
         <button onClick={() => open(v)}>
           <Thumb v={v} />{info(v)}
           <small>{fmt(v.views)} views · {fmt(v.confidence)} match</small>
-        </button>
+        </button>{link(v)}
       </article>)}</div> : <div className="scroll"><table>
         <thead><tr>{['', 'Video', 'Published', 'Seconds', 'Views', 'Likes', 'Reactions', 'Comments', 'Shares', 'Engagement %', 'Match %', 'SEO', 'Status', ''].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
         <tbody>{slice.map(v => <tr key={v.id}>
@@ -118,7 +125,7 @@ export default function Library({
               </button></td>
             <td>{date(v.published)}</td>{[v.duration, v.views, v.likes, v.reactions, v.comments, v.shares, engagement(v), v.confidence, v.seo].map((n, i) => <td key={i}>{fmt(n)}</td>)}
             <td>{v.status}</td>
-            <td><button onClick={() => open(v)}>{v.folder ? 'Review' : 'Edit'}</button></td>
+            <td><button onClick={() => open(v)}>{v.folder ? 'Review' : 'Edit'}</button> {link(v)}</td>
           </tr>)}</tbody>
       </table></div>}
  <div className="row bar">
