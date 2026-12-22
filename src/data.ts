@@ -60,18 +60,24 @@ export async function remove(table: string, id: string) {
   if (error) throw error;
 }
 export async function call(action: string, payload: object = {}) {
-  const token = (await db.auth.getSession()).data.session?.access_token;
-  const r = await fetch('/api/manage', {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + token,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      action,
-      ...payload
-    })
-  });
+  const send = async () => {
+    const token = (await db.auth.getSession()).data.session?.access_token;
+    return fetch('/api/manage', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        action,
+        ...payload
+      })
+    });
+  };
+  let r = await send();
+  // A rejected token is usually just stale: renew it once before giving up.
+  if (r.status === 401 && !(await db.auth.refreshSession()).error) r = await send();
+  if (r.status === 401) throw Error('Your sign-in was not accepted. Sign out, then sign in again.');
   if (!r.headers.get('content-type')?.includes('application/json')) throw Error('Server functions unavailable. Start vercel dev or check deployment.');
   const data = await r.json();
   if (!r.ok) throw Error(data.error || 'Request failed');

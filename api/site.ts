@@ -1,7 +1,7 @@
-import { admin, open, type Req, type Res } from '../server/core.js';
+import { admin, graph, open, type Req, type Res } from '../server/core.js';
 
 // Public, read-only feed for /site. It returns only fields already visible on the Facebook Page.
-export default async function site(_req: Req, res: Res) {
+export default async function site(req: Req, res: Res) {
   const reply = (body: unknown, status = 200) => {
     res.writeHead(status, {
       'Content-Type': 'application/json',
@@ -18,6 +18,16 @@ export default async function site(_req: Req, res: Res) {
     const connection = open(data.secret);
     const page = connection.pages.find((p: { id: string }) => p.id === connection.selected);
     if (!page) return reply({ error: 'Videos are not available yet.' }, 503);
+    // Hover preview: the address of one listed video. Meta's addresses expire, so they are fetched on demand.
+    const preview = new URL(req.url || '/', 'http://localhost').searchParams.get('preview');
+    if (preview !== null) {
+      if (!/^\d+_\d+$/.test(preview)) return reply({ error: 'Invalid video.' }, 400);
+      const row = await db.from('facebook_posts').select('data').eq('owner', owner).eq('id', preview).maybeSingle();
+      const post = row.data?.data;
+      if (!post || post.deleted || post.page !== page.id || post.source !== 'Graph' || !/^\d+$/.test(post.video || '')) return reply({ error: 'No preview.' }, 404);
+      const video = await graph(post.video, page.access_token, { fields: 'source' });
+      return video.source ? reply({ source: video.source }) : reply({ error: 'No preview.' }, 404);
+    }
     const videos = [];
     for (let from = 0; ; from += 1000) {
       const rows = await db.from('facebook_posts').select('id,data').eq('owner', owner).eq('data->>page', page.id).eq('data->>source', 'Graph').order('id').range(from, from + 999);
@@ -34,7 +44,9 @@ export default async function site(_req: Req, res: Res) {
       if (rows.data.length < 1000) break;
     }
     videos.sort((a, b) => String(b.published).localeCompare(String(a.published)));
-    reply({ name: page.name, videos });
+    // Names and addresses of the connected Pages, for the footer. Tokens never leave the server.
+    const pages = connection.pages.map((p: { id: string; name: string }) => ({ name: p.name, url: 'https://www.facebook.com/' + p.id }));
+    reply({ name: page.name, pages, videos });
   } catch {
     reply({ error: 'Videos are not available right now.' }, 503);
   }

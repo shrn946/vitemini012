@@ -33,6 +33,7 @@ export function Connection({
 }) {
   return <div className="stack">
     <a href="https://www.facebook.com/theminigiggles" target="_blank" rel="noreferrer">facebook.com/theminigiggles ↗</a>
+ {!status && <p role="status">Facebook status has not loaded. Refresh the page; if it still fails, sign out and sign in again.</p>}
  {status?.pages && <>
       <select aria-label="Page" value={status.selected || ''} onChange={e => run(() => call('select', {
         id: e.target.value
@@ -48,8 +49,9 @@ export function Connection({
  {status?.pages && <>
         <button onClick={() => run(() => call('test'), 'Connection verified')}>Test connection</button>
         <button onClick={() => window.open('https://www.facebook.com/settings?tab=business_tools', '_blank', 'noopener,noreferrer')}>Edit Page access ↗</button>
-        <button onClick={() => confirm('Remove stored Facebook credentials?') && run(() => call('disconnect'))}>Disconnect</button>
-      </>}</div>
+      </>}
+      <button onClick={() => confirm('Remove stored Facebook credentials? The public site stops showing videos until you reconnect.') && run(() => call('disconnect'))}>Disconnect</button>
+    </div>
   </div>;
 }
 export default function Settings({

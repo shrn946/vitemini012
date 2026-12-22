@@ -13,18 +13,37 @@
 .site a{color:var(--plum)}
 .site svg{width:1.15em;height:1.15em;stroke-width:2.6}
 
-.site-head{height:auto;background:var(--sun);border:0;padding:14px 4%;gap:12px;flex-wrap:wrap}
-.site .site-name{font-size:28px;font-weight:800;text-decoration:none;line-height:1}
-.site-head nav{display:flex;gap:6px}
-.site-head nav a{padding:6px 18px;border-radius:99px;border:3px solid transparent;text-decoration:none;font-weight:700;transition:transform 140ms var(--ease-out)}
+.site-head{height:auto;display:grid;grid-template-columns:1fr auto 1fr;gap:12px 20px;align-items:center;background:var(--sun);border:0;border-bottom:4px solid var(--plum);padding:12px 4%}
+.site .site-name{display:inline-flex;align-items:center;gap:10px;justify-self:start;font-size:27px;font-weight:800;text-decoration:none;line-height:1}
+.site-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--plum);color:var(--sun);transform:rotate(-8deg);flex:none}
+.site .site-mark svg{width:28px;height:28px}
+.site-head nav{display:flex;gap:4px;padding:5px;background:var(--white);border:3px solid var(--plum);border-radius:99px}
+.site-head nav a{padding:4px 20px;border-radius:99px;text-decoration:none;font-weight:700;transition:transform 140ms var(--ease-out),background-color 140ms ease}
 .site-head nav a[aria-current]{background:var(--plum);color:var(--sun)}
-.site-head nav .site-login{background:var(--white);border-color:var(--plum);margin-left:8px}
+.site .site-follow{justify-self:end;padding:7px 20px;font-size:16px}
 
 .site main{flex:1;width:100%}
 .site-wrap{width:100%;max-width:1200px;margin:0 auto;padding:44px 4% 72px}
 .site-hero{background:var(--sun)}
-.site-hero .site-wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;padding-top:36px;padding-bottom:28px}
-.site-wave{display:block;width:100%;height:48px;fill:var(--sun);margin-bottom:-12px}
+.site-hero .site-wrap{padding-top:36px;padding-bottom:28px}
+.site-hero .site-split{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.site-hero{position:relative;overflow:hidden;isolation:isolate}
+.site-layers{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.site-bubble{position:absolute;border-radius:50%;animation:site-float 9s ease-in-out infinite alternate}
+.b1{width:340px;height:340px;left:-90px;top:-70px;background:#ffdd55}
+.b2{width:230px;height:230px;right:6%;bottom:-60px;background:#ffb81f;animation-duration:12s;animation-delay:-4s}
+.b3{width:120px;height:120px;left:46%;top:8%;background:#ffe473;animation-duration:7s;animation-delay:-2s}
+.site .site-star{position:absolute;width:34px;height:34px;fill:var(--white);stroke:var(--plum);stroke-width:2.5;stroke-linejoin:round;animation:site-twirl 7s ease-in-out infinite alternate}
+.site .s1{left:41%;top:16%}
+.site .s2{left:52%;bottom:14%;width:24px;height:24px;fill:var(--tomato);animation-delay:-3s}
+.site .s3{right:5%;top:12%;width:46px;height:46px;animation-duration:9s;animation-delay:-5s}
+.site .s4{left:3%;bottom:12%;width:28px;height:28px;fill:var(--mint);animation-duration:6s;animation-delay:-1s}
+.site-waves{position:relative;height:48px;overflow:hidden;margin-bottom:-12px}
+.site .site-waves svg{position:absolute;top:0;left:0;width:200%;height:48px;stroke:none;fill:var(--sun);animation:site-wave 16s linear infinite}
+.site .site-waves .back{top:9px;opacity:.5;animation-duration:26s;animation-direction:reverse}
+@keyframes site-float{to{transform:translate3d(26px,-30px,0) scale(1.06)}}
+@keyframes site-twirl{to{transform:translate3d(-10px,-22px,0) rotate(48deg)}}
+@keyframes site-wave{to{transform:translateX(-50%)}}
 .site-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
 .site .site-button{display:inline-flex;align-items:center;gap:10px;padding:10px 26px;border:3px solid var(--plum);border-radius:99px;background:var(--white);color:var(--plum);font:800 17.6px "Baloo 2",system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform 140ms var(--ease-out),background-color 140ms ease}
 .site .site-button.hot{background:var(--tomato);color:var(--white)}
@@ -36,6 +55,7 @@
 .site-card{display:block;min-width:0;text-decoration:none}
 .site-shot{position:relative;display:grid;place-items:center;aspect-ratio:4/5;overflow:hidden;background:var(--white);border:4px solid var(--plum);border-radius:26px;transition:transform 220ms var(--ease-out)}
 .site-shot img{width:100%;height:100%;object-fit:cover}
+.site .site-shot video{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0;object-fit:cover;background:var(--plum);pointer-events:none}
 .site-play{position:absolute;right:12px;bottom:12px;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--sun);border:3px solid var(--plum)}
 .site-play svg{fill:currentColor;margin-left:3px}
 .site-card strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;margin-top:12px;font-weight:700;font-size:18.4px;line-height:1.3}
@@ -51,22 +71,105 @@
 .site-about p{max-width:55ch;font-size:20px}
 .site-note{background:var(--sun);border:4px solid var(--plum);border-radius:32px;padding:28px;transform:rotate(-2deg)}
 
-.site footer{background:var(--plum);color:var(--sun);padding:26px 4%;text-align:center;font-weight:600}
+.site-band{background:var(--white);border-block:4px solid var(--plum)}
+.site-rows{margin:20px 0 0}
+.site-rows>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 32px;align-items:baseline;padding:18px 0;border-top:3px dotted var(--plum)}
+.site-rows dt{font-size:27px;font-weight:800;line-height:1.2}
+.site-rows dd{margin:0;font-size:19px}
+.site-faq{max-width:820px}
+.site-faq h2{margin-bottom:20px}
+.site-faq details{background:var(--white);border:3px solid var(--plum);border-radius:22px;padding:4px 22px;margin-top:12px}
+.site-faq summary{cursor:pointer;font-weight:700;font-size:19px;padding:12px 0}
+.site-faq details p{margin:0 0 16px}
+
+/* Old vibes: a dim replay stage, with the chosen clip stepped forward. */
+.site-old{background:radial-gradient(ellipse 60% 55% at 50% 52%,#5b2ba0,var(--plum) 75%);border-block:4px solid var(--sun);padding:52px 0 44px;text-align:center}
+.site-old-head{padding:0 4%}
+.site .site-old h2,.site .site-old-head p{color:var(--sun)}
+.site .site-old-head p{color:var(--white)}
+.site-old .swiper{padding:30px 0 12px}
+.site-old .swiper-slide{width:clamp(230px,66vw,330px);height:auto}
+.site-old .site-card{background:var(--white);border-radius:24px;padding:10px 10px 14px;text-align:left;box-shadow:0 24px 34px -18px #000a;opacity:.55;transition:opacity 300ms ease}
+.site-old .swiper-slide-active .site-card{opacity:1}
+.site-old .site-shot{border-width:3px;border-radius:16px}
+.site-old .site-card strong,.site-old .site-card small{padding:0 4px}
+.site-old .site-card strong{min-height:2.6em}
+.site-arrows{display:flex;justify-content:center;gap:14px;margin-top:18px}
+.site .site-arrows .site-button{background:var(--sun);border-color:var(--white);padding:12px 18px}
+.site .site-arrows .site-button:disabled{opacity:.35;cursor:default}
+.site .site-old :focus-visible{outline-color:var(--sun)}
+.site .site-reset{margin-top:18px;font-size:16px}
+.site-reset svg{animation:site-rewind 700ms ease-in-out}
+@media(prefers-reduced-motion:reduce){.site-reset svg{animation:none}}
+
+/* Sort buttons: each icon gets its own gag when picked, and the cards bounce back in. */
+.site-filters{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.site .site-filters .site-button{gap:8px;padding:6px 18px;font-size:16px}
+.site .site-filters .site-button[aria-pressed=true]{background:var(--plum);color:var(--sun);animation:site-jelly 600ms var(--ease-out)}
+.site-filters [aria-pressed=true] svg{animation:site-wiggle 700ms ease-in-out}
+.site-filters .longest[aria-pressed=true] svg{animation-name:site-flip}
+.site-filters .shortest[aria-pressed=true] svg{animation-name:site-zap}
+.site-filters .oldest[aria-pressed=true] svg{animation-name:site-rewind}
+.site-filters .surprise[aria-pressed=true] svg{animation-name:site-toss}
+.site-pop-in>*{animation:site-bounce-in 450ms cubic-bezier(.34,1.56,.64,1) backwards}
+.site-pop-in>:nth-child(2){animation-delay:40ms}.site-pop-in>:nth-child(3){animation-delay:75ms}.site-pop-in>:nth-child(4){animation-delay:105ms}
+.site-pop-in>:nth-child(n+5){animation-delay:135ms}
+@keyframes site-bounce-in{from{opacity:0;transform:translateY(26px) scale(.9) rotate(-4deg)}}
+@keyframes site-jelly{30%{transform:scale(1.18,.82)}50%{transform:scale(.88,1.12)}70%{transform:scale(1.06,.95)}}
+@keyframes site-wiggle{25%{transform:rotate(-30deg) scale(1.3)}55%{transform:rotate(24deg) scale(1.2)}80%{transform:rotate(-10deg)}}
+@keyframes site-flip{60%{transform:rotate(200deg)}80%,99%{transform:rotate(180deg)}}
+@keyframes site-zap{20%{transform:translateX(-6px) skewX(20deg)}45%{transform:translateX(6px) skewX(-20deg)}70%{transform:translateX(-3px)}}
+@keyframes site-rewind{70%{transform:rotate(-360deg) scale(1.2)}99%{transform:rotate(-360deg)}}
+@keyframes site-toss{45%{transform:translateY(-12px) rotate(180deg) scale(1.3)}75%{transform:translateY(2px) rotate(360deg)}99%{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.site-pop-in>*,.site .site-filters .site-button,.site .site-filters svg{animation:none!important}}
+
+/* Hero entrance: heading, then text, then controls rise in turn. */
+.site-rise>:not(.site-rise,.site-tv,.site-note){animation:site-rise 500ms var(--ease-out) backwards}
+.site-rise>:nth-child(2){animation-delay:80ms}
+.site-rise>:nth-child(3){animation-delay:150ms}
+.site-note{animation:site-swing 700ms var(--ease-out) 150ms backwards}
+@keyframes site-rise{from{opacity:0;transform:translateY(28px)}}
+@keyframes site-swing{from{opacity:0;transform:translateY(-24px) rotate(7deg)}}
+@media(prefers-reduced-motion:reduce){.site-rise>*,.site-note{animation:none!important}}
+
+.site footer{background:var(--plum);color:var(--sun);padding:44px 4% 24px}
+.site-foot{display:grid;grid-template-columns:1.4fr 1fr 1.4fr;gap:32px;max-width:1200px;margin:0 auto}
+.site-foot>div>strong{font-size:27px;font-weight:800}
+.site footer p{color:var(--white);font-size:17px;max-width:32ch}
+.site footer h2{color:var(--sun);font-size:20px;margin:0 0 8px}
+.site-foot nav{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.site footer a{display:inline-flex;align-items:center;gap:6px;color:var(--white);text-decoration:none;font-weight:600;padding:3px 0}
+.site footer :focus-visible{outline-color:var(--sun)}
+.site footer small{max-width:1200px;margin:32px auto 0;color:var(--sun);font-size:14px}
 
 .site-head nav a:active,.site .site-button:active,.site-card:active .site-shot{transform:scale(.97)}
 @media(hover:hover) and (pointer:fine){
-  .site-head nav a:not([aria-current]):hover{border-color:var(--plum)}
-  .site .site-button:not(.hot):hover{background:var(--sun)}
+  .site-head nav a:not([aria-current]):hover{background:var(--sky)}
+  .site footer a:hover{text-decoration:underline;text-underline-offset:4px}
+  .site .site-button:not(.hot):not([aria-pressed=true]):hover{background:var(--sun)}
   .site-card:hover .site-shot{transform:translateY(-6px) rotate(-1.5deg)}
   .site-tv:hover{transform:rotate(0)}
 }
 @keyframes site-pop{from{opacity:0;transform:rotate(3deg) scale(.95)}}
 @media(max-width:799px){
-  .site-hero .site-wrap,.site-about{grid-template-columns:1fr;gap:32px}
+  .site-hero .site-split,.site-hero .site-about,.site-about{grid-template-columns:1fr;gap:32px}
   .site-tv{max-width:260px}
-  .site-head{position:static;height:auto}
-  .site-head nav a{padding:4px 12px}
-  .site-head nav .site-login{margin-left:2px}
+  .site-head{position:static;height:auto;grid-template-columns:1fr auto}
+  .site-head nav{grid-row:2;grid-column:1/-1;justify-content:space-between}
+  .site-head nav a{padding:4px 16px}
+  .site-follow{grid-row:1;grid-column:2}
+  .site-foot{grid-template-columns:1fr;gap:28px}
+  .site-rows>div{grid-template-columns:1fr}
 }
 @media(max-width:479px){.site-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.site-shot{border-width:3px;border-radius:18px}.site-play{width:40px;height:40px;right:8px;bottom:8px}.site-card strong{font-size:16px}}
-@media(prefers-reduced-motion:reduce){.site-tv{animation:none}.site-card:hover .site-shot,.site-shot{transform:none}}
+@media(prefers-reduced-motion:reduce){.site-bubble,.site .site-star,.site .site-waves svg{animation:none}.site-tv{animation:none}.site-card:hover .site-shot,.site-shot{transform:none}}
+.site-waves+.site-band{margin-top:14px}
+.site-hero .b2{bottom:6px}
+@media(max-width:479px){
+  .site-head{column-gap:8px;padding-inline:12px}
+  .site .site-name{font-size:22px;gap:8px}
+  .site-mark{width:36px;height:36px}
+  .site .site-follow{padding:5px 12px;gap:6px;font-size:15px;white-space:nowrap}
+  .site-head nav a{padding:4px 14px}
+  .site .s1{display:none}
+}

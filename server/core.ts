@@ -27,6 +27,8 @@ export function send(res: Res, value: unknown, status = 200) {
   res.end(JSON.stringify(value));
 }
 export function fail(res: Res, e: unknown) {
+  // The browser gets a safe summary; the cause stays in the server log.
+  console.error(e);
   const message = e instanceof Error && /^(Configure |Meta |AI |Invalid |Missing |Cannot |Queue |Already |Protected |Verify |Storage |No |Daily |Publishing |Database )/.test(e.message) ? e.message : 'Request failed. Check server configuration and permissions.';
   send(res, {
     error: message
