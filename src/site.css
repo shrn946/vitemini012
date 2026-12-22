@@ -327,17 +327,10 @@
 .site-deck .swiper-slide:nth-child(2) .site-deal{--frame:#ff8fc0}
 .site-deck .swiper-slide:nth-child(3) .site-deal{--frame:#ff8a3d}
 .site-deal .site-shot{width:100%;aspect-ratio:9/16;border-radius:26px}
-.site-deal strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;min-height:2.6em;line-height:1.3;font-size:17px}
-.site .site-deal .site-button{padding:5px 16px;font-size:15px;gap:8px;border-width:3px}
-.site-deal .site-button svg{width:16px;height:16px;fill:currentColor}
-.site-deal.on strong{animation:site-caption 450ms cubic-bezier(.34,1.56,.64,1)}
-.site-deal.on .site-button{animation:site-caption 450ms cubic-bezier(.34,1.56,.64,1) 80ms backwards}
-@keyframes site-caption{from{opacity:0;transform:translateY(12px) scale(.9)}}
 .site-dots{display:flex;justify-content:center;gap:6px;margin-top:22px}
 .site .site-dots button{width:16px;height:16px;margin:0;padding:0;border:3px solid var(--plum);border-radius:99px;background:var(--white);cursor:pointer;transition:width 220ms var(--ease-out),background-color 160ms ease}
 .site .site-dots button[aria-current]{width:36px;background:var(--plum)}
 @media(max-width:799px){.site-deck{max-width:240px}}
-@media(prefers-reduced-motion:reduce){.site-deal.on strong,.site-deal.on .site-button{animation:none}}
 
 /* Logo letters: candy colours, each with a plum outline so they read on yellow. */
 .site .site-word{font-size:1.12em;-webkit-text-stroke:5px var(--plum);paint-order:stroke fill;filter:drop-shadow(0 3px 0 #2b105540)}
@@ -408,20 +401,7 @@
 @keyframes site-fill{from{transform:scaleX(0)}}
 .site .site-steps,.site .site-steps li,.site .site-steps i{color:var(--plum)}
 
-/* Hero card, short and wide: the whole 9:16 picture on one side, its details on the other. */
-.site .site-deck{max-width:430px}
-.site .site-deck .swiper,.site .site-deck .swiper-slide{border-radius:28px}
-.site .site-deal{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;gap:14px;padding:10px;border-radius:28px;text-align:start}
-.site .site-deal .site-shot{aspect-ratio:9/16;border-width:3px;border-radius:20px}
-.site .site-deal .site-play{width:38px;height:38px;right:8px;bottom:8px}
-.site-words{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
-.site .site-deal strong{-webkit-line-clamp:4;min-height:0;font-size:19px}
-.site-words small{font-size:14px;font-weight:600}
-.site .site-deal .site-button{padding:5px 12px;font-size:14px;gap:6px;text-align:start;line-height:1.3}
-@media(max-width:799px){.site .site-deck{max-width:380px}.site .site-deal strong{font-size:16px}.site .site-deal{gap:10px}}
-@media(max-width:479px){.site .site-deck{max-width:calc(100% - 30px);justify-self:start}.site[dir=rtl] .site-deck{justify-self:end}}
 
-.site .site-words small{color:var(--plum)}
 .site .site-girls .site-reset{margin-top:18px;background:var(--white);border-color:var(--rose);color:var(--rose)}
 
 /* Hero words and buttons. */
@@ -495,3 +475,12 @@
 .site-facts dd{margin:0;text-align:end;min-width:0;overflow-wrap:anywhere}
 .site-line{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700}
 @media(max-width:479px){.site-avatar{width:68px;height:68px;font-size:32px}.site-stats{gap:8px}.site-stats dd{font-size:20px}.site-stats dt{font-size:12px}.site .site-tabs button{padding:6px 10px;font-size:14px}}
+
+/* Hero card: just the picture in its frame, kept narrow so it stays short. */
+.site .site-deck{max-width:236px}
+.site .site-deal{display:block;padding:10px;border-radius:30px}
+.site .site-deck .swiper,.site .site-deck .swiper-slide{border-radius:30px}
+.site-deal .site-shot{border-radius:22px}
+.site .site-deal a.site-play{color:var(--plum)}
+.site .site-controls{gap:8px}
+@media(max-width:799px){.site .site-deck{max-width:200px}}

@@ -89,7 +89,7 @@ function ToTop() {
 
 // Resting a mouse on a thumbnail plays the first few seconds. Touch screens keep the still image.
 // With `auto` the preview starts by itself, silently; pointing at it brings the sound in.
-function Shot({ video, eager, auto }: { video?: Video; eager?: boolean; auto?: boolean }) {
+function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; auto?: boolean; link?: { tabIndex: number } }) {
   const [broken, fail] = useState(false);
   const [clip, play] = useState('');
   // The thumbnail stays on top until the clip has a picture to show, so there is never a blank box.
@@ -165,7 +165,9 @@ function Shot({ video, eager, auto }: { video?: Video; eager?: boolean; auto?: b
     }} onError={stop} onTimeUpdate={e => {
       if (e.currentTarget.currentTime > 6) e.currentTarget.currentTime = 0;
     }} onEnded={e => void e.currentTarget.play()} />}
-    <span className="site-play" aria-hidden="true"><Play /></span>
+    {link && video
+      ? <a className="site-play" href={video.url} target="_blank" rel="noreferrer" tabIndex={link.tabIndex} aria-label={video.title}><Play aria-hidden="true" /></a>
+      : <span className="site-play" aria-hidden="true"><Play /></span>}
   </span>;
 }
 
@@ -235,12 +237,7 @@ function Deck({ videos }: { videos: Video[] }) {
     >
       {videos.map((v, i) => <SwiperSlide key={v.id}>
         <div className={'site-deal' + (i === active ? ' on' : '')}>
-          <Shot key={String(i === active)} video={v} eager />
-          <div className="site-words">
-            <strong dir="auto">{v.title}</strong>
-            <small>{v.published && new Date(v.published).toLocaleDateString()}{v.duration ? ' · ' + Math.round(v.duration) + 's' : ''}</small>
-            <a className="site-button" href={v.url} target="_blank" rel="noreferrer" tabIndex={i === active ? 0 : -1}><Play aria-hidden="true" />{t('watchFacebook')}</a>
-          </div>
+          <Shot key={String(i === active)} video={v} eager link={{ tabIndex: i === active ? 0 : -1 }} />
         </div>
       </SwiperSlide>)}
     </Swiper>
