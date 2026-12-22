@@ -47,6 +47,7 @@ export function Connection({
       })}>{status?.pages ? 'Reconnect' : 'Connect Facebook account'}</Button>
  {status?.pages && <>
         <button onClick={() => run(() => call('test'), 'Connection verified')}>Test connection</button>
+        <button onClick={() => window.open('https://www.facebook.com/settings?tab=business_tools', '_blank', 'noopener,noreferrer')}>Edit Page access ↗</button>
         <button onClick={() => confirm('Remove stored Facebook credentials?') && run(() => call('disconnect'))}>Disconnect</button>
       </>}</div>
   </div>;
