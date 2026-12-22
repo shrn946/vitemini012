@@ -8,6 +8,7 @@ import type { User } from '@supabase/supabase-js';
 import { Moon, Sun, ShieldCheck } from 'lucide-react';
 import './style.css';
 const App = lazy(() => import('./App'));
+const Site = lazy(() => import('./Site'));
 function Gate() {
   const [user, set] = useState<User | null>(),
     [error, warn] = useState(''),
@@ -66,8 +67,11 @@ function Gate() {
         <Button disabled={pending} className="w-full">{pending ? 'Signing in…' : 'Sign in'}</Button>
         <p role="alert">{error}</p>
       </form>}
- <small className="row">
+ <p><a href="/">Back to the site</a></p>
+      <small className="row">
         <ShieldCheck />Original files stay on your PC until you choose to upload.</small>
     </section></main>;
 }
-createRoot(document.getElementById('root')!).render(<QueryClientProvider client={client}><Gate /></QueryClientProvider>);
+// The public site is the front page. The private app lives at /login; Facebook returns to /?facebook=….
+const admin = /^\/login\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('facebook');
+createRoot(document.getElementById('root')!).render(admin ? <QueryClientProvider client={client}><Gate /></QueryClientProvider> : <Suspense fallback={null}><Site /></Suspense>);
