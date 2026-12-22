@@ -1,0 +1,12 @@
+node_modules
+dist
+.env*
+!.env.example
+.vercel
+*.log
+offline.cjs
+cache.txt
+format.cjs
+revise.cjs
+shots/
+MiniGiggles-Source.zip

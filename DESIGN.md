@@ -1,0 +1,1 @@
+Operate mode. Graphite navigation, pale grey workspace, white work surfaces, violet actions, tabular metrics. Group tools by workflow. Show unavailable measurements with a dash. Use system typography and compact Lucide icons.

@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ES2022","lib":["ES2023","DOM","DOM.Iterable"],"types":["vite/client","node"],"module":"ESNext","moduleResolution":"Bundler","strict":true,"skipLibCheck":true,"noEmit":true,"jsx":"react-jsx","noUnusedLocals":true,"allowImportingTsExtensions":true},"include":["api","src","server","tests","vite.config.ts"]}
