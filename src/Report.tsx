@@ -13,7 +13,7 @@ import { Button } from './components/ui/button';
 const table = 'video_fingerprints';
 type Item = { sha: string; files: string[]; size: number; dur: number; ai: boolean; result: 'uploaded' | 'check' | 'new'; post?: string; score: number; pics: number };
 type State = 'new' | 'check' | 'uploaded' | 'sending' | 'unsure';
-const labels: Record<State, string> = { new: 'Not uploaded', check: 'Please check', uploaded: 'Uploaded', sending: 'Uploading', unsure: 'Upload not confirmed' };
+const labels: Record<State, string> = { new: 'Not uploaded', check: 'Please check', uploaded: 'Already uploaded', sending: 'Uploading', unsure: 'Upload not confirmed' };
 type Line = Item & { state: State; name: string; folder: string; job?: Row; choice?: { same: boolean; post?: string }; match?: Clip };
 const size = 25;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -39,7 +39,7 @@ export default function Report({ posts, owner, status, run, busy, banner }: { po
   const report = useQuery({ queryKey: [table, 'report'], queryFn: () => read('report:%'), staleTime: 300000 }),
     choices = useQuery({ queryKey: [table, 'choice'], queryFn: () => read('choice:%') }),
     jobs = useRows('upload_queue');
-  const [show, filter] = useState<State | 'all'>('new'),
+  const [show, filter] = useState<State | 'all'>('all'),
     [kind, only] = useState('all'),
     [query, search] = useState(''),
     [page, turn] = useState(0),
@@ -79,10 +79,10 @@ export default function Report({ posts, owner, status, run, busy, banner }: { po
   const made = report.data?.[0]?.data.made;
   return <>
     <section>
-      <div className="stats">{(['new', 'check', 'uploaded'] as const).map(s => <button key={s} aria-pressed={show === s} className={show === s ? 'active' : ''} onClick={() => {
+      <div className="stats">{(['all', 'uploaded', 'new', 'check'] as const).map(s => <button key={s} aria-pressed={show === s} className={show === s ? 'active' : ''} onClick={() => {
         filter(s);
         turn(0);
-      }}>{labels[s]}<strong>{count(s)}</strong></button>)}</div>
+      }}>{s === 'all' ? 'All files' : labels[s]}<strong>{s === 'all' ? lines.length : count(s)}</strong></button>)}</div>
       <p>{lines.length.toLocaleString()} different videos in {lines.reduce((n, l) => n + l.files.length, 0).toLocaleString()} files from Download and Movies, compared by picture with your MiniGiggles videos on {date(made)}. Identical copies share one row. Look at a video before you upload it. Only the cover of each Facebook video is compared, so a clip used later inside a longer video can still be listed as not uploaded.</p>
       <div className="row">
         <button disabled={busy || !('showDirectoryPicker' in window)} onClick={() => run(async () => {
@@ -106,7 +106,7 @@ export default function Report({ posts, owner, status, run, busy, banner }: { po
         <select aria-label="Result" value={show} onChange={e => {
           filter(e.target.value as State);
           turn(0);
-        }}><option value="all">All results</option>{Object.entries(labels).map(([k, name]) => <option key={k} value={k}>{name} ({count(k as State)})</option>)}</select>
+        }}><option value="all">All files ({lines.length})</option>{Object.entries(labels).map(([k, name]) => <option key={k} value={k}>{name} ({count(k as State)})</option>)}</select>
         <select aria-label="Type" value={kind} onChange={e => {
           only(e.target.value);
           turn(0);
