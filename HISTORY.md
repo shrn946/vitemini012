@@ -11,14 +11,15 @@ Newest information first. Last updated 2026-12-23.
 
 ### Still to do
 
-1. Vercel: set `ENABLE_META_WRITES` to `true` for Production and redeploy. Editing, uploading, deleting and publishing comments all need it.
+1. `ENABLE_META_WRITES` was set to `true` in Vercel (reported by the owner, not checked from here). Settings, Server configuration should say "Facebook writes enabled". If not, redeploy.
 2. Upload one video from the Upload Report as a test. Uploading, deleting and comments were tested only with a simulated Facebook.
 3. Facebook Videos: press Refresh statistics. If likes and comments stay empty, press Reconnect and approve every permission. The last sync was refused reactions and comments (error 10).
 4. For AI comments and ideas: add `GEMINI_API_KEY` in Vercel and redeploy.
 5. For publishing comments: add `pages_manage_engagement` in the Meta app, then press Allow commenting.
 6. Supabase: run `supabase/migrations/003_visitors.sql`, then `004_signup_notices.sql`, if not done yet.
 7. Supabase Auth: add the live site as a redirect URL, and set up a mail service for sign-up emails.
-8. Vercel: set `CRON_SECRET` for the daily sync.
+8. Vercel: set `CRON_SECRET` for the daily sync, and `TINYFISH_API_KEY` for Find Videos, if not done yet.
+9. Google: buy a domain, add it in Vercel, then turn on SEO in Settings, Google & SEO. After that, add the site and its `sitemap.xml` in Google Search Console.
 
 ### Ideas for later
 
@@ -26,7 +27,13 @@ Newest information first. Last updated 2026-12-23.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
 
-## 2026-12-23: Upload from PC, scheduling, covers, sound and SEO
+## 2026-12-23: Video page styling and live check (commit 4829707)
+
+- The video pages (`/video/...`) showed a plain font and no logo, because `server/seo.ts` named the site font but never loaded it. They now have the site font, the logo and an All videos button.
+- The font files are in `public/fonts` as well as `src/fonts`, because the video pages need addresses that never change. Replace both copies together.
+- Checked on the live site: the home and login pages show the current styles, and a video page is hidden from Google (`noindex`) and plays in Facebook's own player. Whether those plays count as Facebook views is not confirmed by Meta.
+
+## 2026-12-23: Upload from PC, scheduling, covers, sound and SEO (commits 4d19ef9, 9b55a29, 07fe8d5)
 
 - **Upload from PC** on Facebook Videos and Upload Report: publish now, or on a date and time from 20 minutes to 29 days ahead. Facebook holds a scheduled video and publishes it itself (`video_state=SCHEDULED`), because Vercel's timer here runs only once a day. A scheduled video can be cancelled until one minute before its time.
 - The daily limit (Settings, Upload Settings, 3 by default) counts scheduled videos on the day they go live. Facebook's own limit is 30 in 24 hours.
