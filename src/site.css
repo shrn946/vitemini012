@@ -499,3 +499,15 @@
 @media(max-width:799px){.site .site-deck{max-width:260px}}
 /* Six dots need more room than the card is wide on a phone. */
 @media(max-width:799px){.site .site-deck .site-controls{position:relative;left:50%;translate:-50% 0;width:max-content}.site .site-deck .site-step{flex:none}}
+
+/* Hero card: shorter, with a loader until its picture is ready. */
+.site-stage{display:grid;justify-items:center;width:100%;min-width:0}
+.site-deal .site-shot{aspect-ratio:4/5}
+.site-deck .site-controls{min-height:40px}.site-deck>.site-deal{height:auto}
+.site-deal .site-shot{background:var(--sky)}
+.site-deal .site-shot img{transition:opacity 260ms ease}
+.site-deal .site-shot img.waiting{opacity:0}
+.site-loader{position:absolute;top:50%;left:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border:6px solid var(--white);border-top-color:var(--tomato);border-radius:50%;animation:site-spin 800ms linear infinite}
+.site-deck .swiper-slide:not(:first-child) .site-deal{animation:site-fade 320ms ease backwards}
+@keyframes site-fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.site-loader{animation-duration:2400ms}.site-deck .swiper-slide:not(:first-child) .site-deal{animation:none}}

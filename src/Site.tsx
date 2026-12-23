@@ -91,6 +91,7 @@ function ToTop() {
 // With `auto` the preview starts by itself, silently; pointing at it brings the sound in.
 function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; auto?: boolean; link?: { tabIndex: number } }) {
   const [broken, fail] = useState(false);
+  const [drawn, draw] = useState(false);
   const [clip, play] = useState('');
   // The thumbnail stays on top until the clip has a picture to show, so there is never a blank box.
   const [playing, showing] = useState(false);
@@ -115,6 +116,16 @@ function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; au
       element.play().catch(() => {});
     });
   }, [clip]);
+  // A hero card that is no longer on top goes back to its picture.
+  const covered = link?.tabIndex === -1;
+  useEffect(() => {
+    if (!covered) return;
+    hover.current.over = false;
+    clearTimeout(hover.current.timer);
+    play('');
+    showing(false);
+    wait(false);
+  }, [covered]);
   const id = video?.id;
   useEffect(() => {
     if (!auto || !id || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -158,7 +169,8 @@ function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; au
     clearTimeout(hover.current.timer);
     if (film.current) film.current.muted = true;
   }}>
-    {video?.thumb && !broken && <img src={video.thumb} alt="" loading={eager ? 'eager' : 'lazy'} onError={() => fail(true)} />}
+    {video?.thumb && !broken && <img src={video.thumb} alt="" className={eager && !drawn ? 'waiting' : ''} loading={eager ? 'eager' : 'lazy'} onLoad={() => draw(true)} onError={() => fail(true)} />}
+    {eager && !drawn && !broken && <span className="site-loader" aria-hidden="true" />}
     {clip && <video className={playing ? 'ready' : ''} src={clip} ref={film} playsInline preload="auto" onPlaying={() => {
       showing(true);
       wait(false);
@@ -238,7 +250,7 @@ function Deck({ videos }: { videos: Video[] }) {
       {videos.map((v, i) => <SwiperSlide key={v.id}>
         <div className={'site-deal' + (i === active ? ' on' : '')}>
           <span className="site-new">{t('latestVideo')}</span>
-          <Shot key={String(i === active)} video={v} eager link={{ tabIndex: i === active ? 0 : -1 }} />
+          <Shot video={v} eager link={{ tabIndex: i === active ? 0 : -1 }} />
         </div>
       </SwiperSlide>)}
     </Swiper>
@@ -509,9 +521,13 @@ export default function Site() {
                 <a className="site-button" href="#videos">{t('allVideos')}</a>
               </div>
             </div>
-            {latest ? <Deck key={lang + latest.id} videos={feed!.videos.slice(0, 6)} /> : <a className="site-tv" href={facebook} target="_blank" rel="noreferrer" aria-label={t('watchFacebook')}>
+            {/* One frame for both, so the card keeps its size and place when the videos arrive. */}
+            <div className="site-stage">{latest ? <Deck key={lang + latest.id} videos={feed!.videos.slice(0, 6)} /> : !feed && !error ? <div className="site-deck" role="status" aria-label={t('loading')}>
+              <div className="site-deal"><Shot eager /></div>
+              <div className="site-controls" />
+            </div> : <a className="site-tv" href={facebook} target="_blank" rel="noreferrer" aria-label={t('watchFacebook')}>
               <Shot />
-            </a>}
+            </a>}</div>
         </Hero>
         <nav className="site-jump" aria-label={t('sections')}>
           <button type="button" onClick={() => jumpTo('fresh')}>{t('fresh')}</button>

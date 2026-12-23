@@ -26,6 +26,13 @@ Newest information first. Last updated 2026-12-23.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
 
+## 2026-12-23: Saved search results, hero cards and website link
+
+- Find Videos: results show in a table, most viewed first. Every search is saved automatically (`video_fingerprints` rows named `find:COUNTRY:WORDS`), and opening a saved one uses no TinyFish requests. Ten more search tags, chosen from the Page's own topics.
+- Home page: hero cards are shorter, show a loader, and no longer jump when the videos arrive.
+- Dashboard: a View website link at the top opens the live site.
+- Local server: keys in `.env.local` win over older ones saved in Windows.
+
 ## 2026-12-23: Find Videos, report views and local search
 
 - Upload Report: shows views, filters and sorts by views, and edits the title and tags of uploaded videos.

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Gauge, Video, Shield, Trash2, History, Settings as Gear, PanelLeft, Bell, RefreshCw, LogOut, Bookmark, MessageCircle, Lightbulb, FolderCheck, Compass } from 'lucide-react';
+import { Gauge, Video, Shield, Trash2, History, Settings as Gear, PanelLeft, Bell, RefreshCw, LogOut, Bookmark, MessageCircle, Lightbulb, FolderCheck, Compass, Globe } from 'lucide-react';
 import { client, call, db, useRows, type Row } from './data';
 import { defaults, engagement, seoScore, type Clip, type Link } from './match';
 import { Brand, usePref, type Run } from './ui';
@@ -244,6 +244,7 @@ export default function App({
         <div className="row">
           <button aria-label="Toggle sidebar" onClick={() => fold(!collapsed)}><PanelLeft /></button>
           <b>MiniGiggles</b>
+          <a className="visit" href={import.meta.env.DEV ? 'https://vitemini012-3fn5.vercel.app/' : '/'} target="_blank" rel="noreferrer" title="Open the live MiniGiggles website" aria-label="Open the live MiniGiggles website"><Globe /><span>View website</span></a>
         </div>
         <div className="row">{theme}
           <button aria-label="Notifications" onClick={() => navigate(18)}>
