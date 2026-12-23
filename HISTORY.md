@@ -34,7 +34,7 @@ Newest information first. Last updated 2026-12-23.
 - **Website:** a new video without a cover shows a frame of the video until Facebook supplies one. The playing card has sound; browsers keep it silent until the visitor's first click or tap.
 - **Old vibes** shows different videos on every refresh, from the older half of all videos. Recently shown ones come last.
 - **Google & SEO** in Settings, off by default: a page for every video, `sitemap.xml`, `robots.txt` and cover addresses that do not expire. It needs an own domain. The page uses Facebook's own player, so plays can count as Facebook views. Facebook refuses that player for videos about an hour old, so those play from the file until it allows it.
-- Settings, Google & SEO lists every video page (Website site map). Its links open once SEO is on.
+- Settings, Google & SEO lists every video page (Website site map). Its links also work while SEO is off; the pages then carry `noindex`.
 - Tested with a simulated Facebook only. No video was uploaded, scheduled or cancelled on the real Page.
 
 ## 2026-12-23: Admin styling, automatic sync and missing covers

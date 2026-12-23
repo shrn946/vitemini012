@@ -1,7 +1,8 @@
 import { graph, type Req, type Res } from '../server/core.js';
 import { allPosts, publicPage, seoOf } from '../server/public.js';
 import { playable, robots, sitemap, toPost, videoPage, videoPath } from '../server/seo.js';
-// /video/…, /cover/….jpg, /clip/….mp4, /sitemap.xml and /robots.txt. All of them answer 404 until SEO is on in Settings.
+// /video/…, /cover/….jpg, /clip/….mp4, /sitemap.xml and /robots.txt. Until SEO is on in Settings the last two answer 404,
+// and the video pages open from the app's own list but ask Google not to list them.
 export default async function seoPages(req: Req, res: Res) {
   const end = (status: number, type: string, body: string | Buffer, cache = 'no-store') => {
     res.writeHead(status, { 'Content-Type': type, 'Cache-Control': cache });
@@ -19,10 +20,12 @@ export default async function seoPages(req: Req, res: Res) {
       slug = String(query?.slug ?? asked.get('slug') ?? '');
     const site = await publicPage();
     const seo = site && await seoOf(site);
-    if (!site || !seo) return missing();
-    const page = 'public, s-maxage=600, stale-while-revalidate=600';
-    if (kind === 'robots') return end(200, 'text/plain; charset=utf-8', robots(seo), page);
-    if (kind === 'sitemap') return end(200, 'application/xml; charset=utf-8', sitemap(await allPosts(site), seo, site.page.name), page);
+    if (!site || !seo && (kind === 'robots' || kind === 'sitemap')) return missing();
+    if (!seo) res.setHeader('X-Robots-Tag', 'noindex');
+    // Kept only briefly while SEO is off, so Google never meets an old "do not list" page after it is switched on.
+    const page = seo ? 'public, s-maxage=600, stale-while-revalidate=600' : 'public, s-maxage=30';
+    if (seo && kind === 'robots') return end(200, 'text/plain; charset=utf-8', robots(seo), page);
+    if (seo && kind === 'sitemap') return end(200, 'application/xml; charset=utf-8', sitemap(await allPosts(site), seo, site.page.name), page);
     const digits = slug.match(/(\d{5,30})$/)?.[1];
     if (!digits) return missing();
     const posts = () => site.db.from('facebook_posts').select('id,data').eq('owner', site.owner).eq('data->>page', site.page.id).eq('data->>source', 'Graph');

@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { defaultPage, seal } from '../server/core.ts';
+import seoPages from '../api/seo.ts';
 import { host, playable, readSeo, robots, sitemap, videoPage, videoPath } from '../server/seo.ts';
 const seo = { domain: 'minigiggles.com', title: 'T', about: 'A' };
 const post = { id: '12_122135638455421310', title: 'Ice Cream Ka Bill Aaya! 🍦😂 | </script><b>', description: 'Hi & "bye"\n#fun', url: 'https://www.facebook.com/reel/1/', thumb: 'https://x.fbcdn.net/a.jpg', published: '2026-12-23T08:26:09+0000', duration: 10.026 };
@@ -41,4 +44,37 @@ test("Facebook's player is used only when it has the video", async () => {
   }
   globalThis.fetch = real;
   assert.deepEqual(got, [true, false, false]);
+});
+test('with SEO off a video page opens but is hidden from Google, and nothing is offered to it', async () => {
+  Object.assign(process.env, { VITE_SUPABASE_URL: 'https://db.example.co', SUPABASE_SERVICE_ROLE_KEY: 'k', TOKEN_ENCRYPTION_KEY: randomBytes(32).toString('base64') });
+  const id = defaultPage + '_122135638455421310', row = { id, data: { ...post, page: defaultPage, source: 'Graph' } };
+  let settings: object = {};
+  // The database library looks for this on start; Node 20 does not have it, the live server does.
+  (globalThis as { WebSocket?: unknown }).WebSocket ??= class {};
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const u = new URL(input instanceof Request ? input.url : input), table = u.pathname.split('/').at(-1);
+    if (u.hostname === 'www.facebook.com') return new Response('no');
+    return Response.json(table === 'facebook_connections' ? [{ owner: 'o', data: { secret: seal({ pages: [{ id: defaultPage, name: 'MiniGiggles', access_token: 't' }] }) } }]
+      : table === 'app_settings' ? [{ data: settings }] : u.searchParams.has('id') ? u.searchParams.get('id') === 'eq.' + id ? [row] : [] : []);
+  }) as typeof fetch;
+  const ask = async (query: string) => {
+    const got = { status: 0, body: '', headers: {} as Record<string, string> };
+    const res = { setHeader: (k: string, v: string) => (got.headers[k] = v), writeHead: (s: number, h: object) => (got.status = s, Object.assign(got.headers, h)), end: (b?: string) => (got.body = String(b || '')) };
+    await seoPages({ url: '/api/seo?' + query } as never, res as never);
+    return got;
+  };
+  const slug = videoPath({ ...post, id }).slice(7);
+  const off = await ask('kind=video&slug=' + slug);
+  assert.equal(off.status, 200);
+  assert.equal(off.headers['X-Robots-Tag'], 'noindex');
+  assert.match(off.body, /content="noindex"/);
+  assert.doesNotMatch(off.body, /canonical|ld\+json|og:url/);
+  for (const q of ['kind=sitemap', 'kind=robots', 'kind=video&slug=x-99999']) assert.equal((await ask(q)).status, 404, q);
+  settings = { seo: true, domain: 'minigiggles.com' };
+  const on = await ask('kind=video&slug=' + slug);
+  assert.equal(on.headers['X-Robots-Tag'], undefined);
+  assert.match(on.body, /rel="canonical" href="https:\/\/minigiggles\.com/);
+  assert.equal((await ask('kind=sitemap')).status, 200);
+  globalThis.fetch = real;
 });
