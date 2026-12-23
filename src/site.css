@@ -202,6 +202,12 @@
 @media(max-width:479px){.site-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.site-shot{border-width:3px;border-radius:18px}.site-play{width:40px;height:40px;right:8px;bottom:8px}.site-card strong{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.site-bubble,.site .site-star,.site .site-waves svg{animation:none}.site-tv{animation:none}.site-card:hover .site-shot,.site-shot{transform:none}}
 .site-waves+.site-band{margin-top:14px}
+/* Topic pages: a second heading under a list, the text about a topic, and the topics of one video. */
+/* It rises into place over the links below, so it must not catch their clicks. */
+.site .site-next{margin-top:64px;pointer-events:none}
+.site .site-text{max-width:60ch}
+.site-label{display:block;margin-top:28px;font-weight:800}
+.site-label+.site-filters{margin-top:10px}
 .site-hero .b2{bottom:6px}
 @media(max-width:479px){
   .site-head{column-gap:8px;padding-inline:12px}

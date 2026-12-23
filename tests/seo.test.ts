@@ -3,8 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { defaultPage, seal } from '../server/core.ts';
+import { inTopic, topicAt, topics, topicsOf } from '../server/topics.ts';
 import seoPages from '../api/seo.ts';
-import { host, playable, readSeo, robots, sitemap, videoPage, videoPath } from '../server/seo.ts';
+import { host, playable, readSeo, robots, sitemap, topicPage, videoPage, videoPath } from '../server/seo.ts';
 const seo = { domain: 'minigiggles.com', title: 'T', about: 'A' };
 const post = { id: '12_122135638455421310', title: 'Ice Cream Ka Bill Aaya! 🍦😂 | </script><b>', description: 'Hi & "bye"\n#fun', url: 'https://www.facebook.com/reel/1/', thumb: 'https://x.fbcdn.net/a.jpg', published: '2026-12-23T08:26:09+0000', duration: 10.026 };
 test('SEO stays off until it is switched on with a real domain', () => {
@@ -34,6 +35,30 @@ test('the video page is complete and cannot be broken by a title', () => {
   assert.match(html, /<video class="player"[^>]+src="\/clip\/122135638455421310\.mp4"/);
   assert.match(html, /<\/video><a class="button fan" href="https:\/\/www\.facebook\.com\/theminigiggles"/);
   assert.match(videoPage(post, [], 'MiniGiggles', seo, true), /<iframe[^>]+facebook\.com\/plugins\/video\.php\?href=https%3A%2F%2Fwww\.facebook\.com%2Freel%2F1%2F/);
+});
+test('a video joins a topic by hashtag or by a clear word in its title', () => {
+  const find = (title: string, description = '') => topicsOf({ title, description }).map(t => t.slug);
+  assert.deepEqual(find('Roti gol nahi', 'Hi #FoodieKids #MiniGiggles'), ['food']);
+  assert.deepEqual(find('Doctor Sahab Aur Chai'), ['food', 'doctor']);
+  // Part of a word, or a word that is only in the text, is not enough.
+  assert.deepEqual(find('Chaiwala', 'ek doctor aaya #FoodieKidsClub'), []);
+  assert.equal(inTopic(topicAt('/topic/food/')!, [{ title: 'Chai', description: '' }, { title: 'x', description: '' }]).length, 1);
+  assert.equal(topicAt('topic/nothing'), undefined);
+});
+test('every topic page has its own address, title and texts, and is in the sitemap', () => {
+  const map = sitemap([], seo, 'MiniGiggles');
+  for (const key of ['slug', 'title', 'about', 'intro', 'more', 'heading'] as const) assert.equal(new Set(topics.map(t => t[key])).size, topics.length, key);
+  for (const t of topics) {
+    assert.ok(t.title.length <= 60 && t.about.length <= 155 && /^[a-z-]+$/.test(t.slug), t.slug);
+    assert.ok(map.includes('<loc>https://minigiggles.com/topic/' + t.slug + '</loc>'));
+    assert.ok(headTags('topic/' + t.slug).includes('canonical" href="https://theminigiggles.com/topic/' + t.slug));
+  }
+  const html = topicPage(topics[0], Array(30).fill(post), 'MiniGiggles', seo);
+  assert.ok(!html.includes('<b>'));
+  assert.equal(html.match(/<li>/g)!.length, 24);
+  assert.equal(JSON.parse(html.match(/id="topic">(.*?)<\/script>/s)![1]).videos.length, 24);
+  assert.equal(JSON.parse(html.match(/ld\+json">(.*?)<\/script>/s)![1])['@graph'][1].itemListElement[2].item, 'https://minigiggles.com/topic/food');
+  assert.match(topicPage(topics[0], [post], 'MiniGiggles', null), /content="noindex"/);
 });
 test('the sitemap lists videos that have a cover', () => {
   const map = sitemap([post, { ...post, id: '12_66666', thumb: undefined }], seo, 'MiniGiggles');
@@ -99,12 +124,13 @@ test('with SEO off a video page opens but is hidden from Google, and nothing is 
   assert.equal(on.headers['X-Robots-Tag'], undefined);
   assert.match(on.body, /rel="canonical" href="https:\/\/minigiggles\.com/);
   assert.equal((await ask('kind=sitemap')).status, 200);
+  assert.equal((await ask('kind=topic&slug=nothing')).status, 404);
   globalThis.fetch = real;
 });
 test('every main page has its own title and description, and private ones are not listed', () => {
   const listed = Object.keys(heads).filter(page => !heads[page].hidden);
-  assert.deepEqual(listed, ['', 'videos', 'gallery', 'about', 'privacy']);
-  assert.equal(new Set(listed.map(page => heads[page].title)).size, 5);
+  assert.deepEqual(listed, ['', 'videos', 'topics', 'gallery', 'about', 'privacy']);
+  assert.equal(new Set(listed.map(page => heads[page].title)).size, 6);
   for (const page of listed) {
     assert.ok(heads[page].title.length <= 60 && heads[page].about.length <= 155, page);
     assert.match(headTags(page), new RegExp('rel="canonical" href="https://theminigiggles.com/' + page + '"'));

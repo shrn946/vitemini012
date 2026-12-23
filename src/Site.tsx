@@ -18,7 +18,9 @@ import { answer, decide, start } from './analytics';
 import Cookies from './Cookies';
 import Privacy, { updated } from './Privacy';
 import { related } from './related';
-import { address, heads } from '../server/heads';
+import { address, headOf } from '../server/heads';
+import { inTopic, topicAt } from '../server/topics';
+import { TopicEnd, TopicGrid, TopicLinks, VideoTopics } from './Topics';
 import Gallery, { type Picture } from './Gallery';
 import { useLikes, useVisitor, Visitor } from './likes';
 import { arrival, db } from './data';
@@ -29,17 +31,22 @@ gsap.registerPlugin(ScrollTrigger);
 type Video = { id: string; title: string; description: string; url: string; thumb?: string; published?: string; duration?: number; page?: string };
 type Feed = { seo?: { domain: string; title: string; about: string }; name: string; pages?: { name: string; url: string }[]; videos: Video[]; pictures?: Picture[] };
 const pages: [string, Key][] = [['', 'home'], ['videos', 'videos'], ['gallery', 'gallery'], ['about', 'about']];
-const views = ['videos', 'gallery', 'about', 'account', 'register', 'privacy'];
+const views = ['videos', 'topics', 'gallery', 'about', 'account', 'register', 'privacy'];
 // On /video/… the server puts the video, its neighbours and the choice of player into the page.
 type Watch = { name: string; video: Video; more: Video[]; player: string };
 const watch: Watch | null = JSON.parse(document.getElementById('watch')?.textContent || 'null');
+// On /topic/… it puts the newest videos of the topic there, to show until the whole list has arrived.
+const preset: { name: string; videos: Video[] } | null = JSON.parse(document.getElementById('topic')?.textContent || 'null');
+const presetView = location.pathname.replace(/^\/|\/$/g, '');
 // Links from before the pages had their own addresses, such as /#videos.
 const old = () => {
   const id = location.hash.slice(1).replace('pictures', 'gallery');
   if (!watch && views.includes(id)) history.replaceState(null, '', '/' + id);
 };
 old();
-const section = () => watch ? 'watch' : views.find(id => location.pathname.replace(/\/$/, '') === '/' + id) || '';
+const viewAt = (path: string) => path.replace(/^\/|\/$/g, '');
+const known = (path: string) => views.includes(viewAt(path)) || !!topicAt(path);
+const section = () => watch ? 'watch' : known(location.pathname) ? viewAt(location.pathname) : '';
 const verifying = arrival.get('type') === 'signup';
 const staleLink = arrival.has('error_description');
 // Videos carry no category, so the girls' shelf is picked from the words in each title and description.
@@ -416,6 +423,27 @@ function Hero({ children, className = '' }: { children: React.ReactNode; classNa
   </>;
 }
 
+function SortBar({ now, pick }: { now: string; pick: (id: string) => void }) {
+  return <div className="site-filters" role="group" aria-label={t('sort')}>
+    {filters.map(({ id, Icon }) => <button key={id} type="button" className={'site-button ' + id} aria-pressed={now === id} onClick={() => pick(id)}><Icon aria-hidden="true" />{t(id)}</button>)}
+  </div>;
+}
+
+// The videos of one topic, with their own sorting.
+function TopicVideos({ videos }: { videos: Video[] }) {
+  const [sort, order] = useState({ filter: 'newest', turn: 0, mix: [] as Video[] });
+  const [limit, more] = useState(24);
+  const sorted = sort.filter === 'surprise' ? sort.mix : arrange(videos, sort.filter);
+  return <>
+    <SortBar now={sort.filter} pick={id => {
+      order({ filter: id, turn: sort.turn + 1, mix: id === 'surprise' ? shuffled(videos) : [] });
+      more(24);
+    }} />
+    <div className="site-grid site-pop-in" key={sort.filter + sort.turn}>{sorted.slice(0, limit).map(v => <Card key={v.id} video={v} />)}</div>
+    {sorted.length > limit && <button type="button" className="site-button" onClick={() => more(limit + 24)}>{t('showMore')}</button>}
+  </>;
+}
+
 // Stays the same while the page is open, so nothing moves when the list is refreshed.
 let mix: string[] = [];
 export default function Site() {
@@ -437,7 +465,7 @@ export default function Site() {
     const click = (e: MouseEvent) => {
       const link = (e.target as Element).closest?.('a');
       if (watch || !link || link.target || link.origin !== location.origin || link.hash || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-      if (link.pathname !== '/' && !views.includes(link.pathname.slice(1))) return;
+      if (link.pathname !== '/' && !known(link.pathname)) return;
       e.preventDefault();
       if (link.pathname !== location.pathname) history.pushState(null, '', link.pathname);
       show(section());
@@ -472,7 +500,7 @@ export default function Site() {
       document.removeEventListener('click', click);
     };
   }, []);
-  const name = feed?.name || watch?.name || 'Mini Giggles';
+  const name = feed?.name || watch?.name || preset?.name || 'Mini Giggles';
   const visitor = useVisitor();
   // Visitors see the two account links; once signed in they see their likes instead.
   const menu: [string, Key][] = [...pages, ...(visitor.user ? [['account', 'account']] : [['account', 'signIn'], ['register', 'register']]) as [string, Key][]];
@@ -518,7 +546,7 @@ export default function Site() {
   useEffect(() => {
     // A video page keeps the title and address the server gave it.
     if (watch) return;
-    const page = heads[view], seo = view ? undefined : feed?.seo;
+    const page = headOf(view), seo = view ? undefined : feed?.seo;
     document.title = seo?.title || page.title;
     // The page arrived with these tags. They follow when the visitor goes to another page.
     document.querySelector('meta[name=description]')?.setAttribute('content', seo?.about || page.about);
@@ -535,12 +563,12 @@ export default function Site() {
   const byId = new Map(feed?.videos.map(v => [v.id, v]));
   const others = !watch ? [] : feed ? mix.flatMap(id => byId.get(id) || []) : error ? watch.more : [];
   const list = error ? <p role="alert">{t('unavailable')}</p> : !feed ? <div className="site-grid" role="status" aria-label={t('loading')}>{[0, 1, 2, 3].map(i => <div className="site-blank" key={i} />)}</div> : !shown.length ? <p>{query ? t('noMatch', { query }) : t('empty')}</p> : <div className="site-grid site-pop-in" key={sort.filter + sort.turn}>{shown.map(v => <Card key={v.id} video={v} />)}</div>;
-  const bar = <div className="site-filters" role="group" aria-label={t('sort')}>
-    {filters.map(({ id, Icon }) => <button key={id} type="button" className={'site-button ' + id} aria-pressed={sort.filter === id} onClick={() => {
-      order({ filter: id, turn: sort.turn + 1, mix: id === 'surprise' ? shuffled(feed?.videos || []) : [] });
-      more(24);
-    }}><Icon aria-hidden="true" />{t(id)}</button>)}
-  </div>;
+  const bar = <SortBar now={sort.filter} pick={id => {
+    order({ filter: id, turn: sort.turn + 1, mix: id === 'surprise' ? shuffled(feed?.videos || []) : [] });
+    more(24);
+  }} />;
+  const topic = topicAt(view);
+  const early = topic && (feed ? inTopic(topic, feed.videos) : view === presetView ? preset?.videos : undefined);
   return <Visitor.Provider value={visitor}><div className="site" lang="en">
     <header className="site-head">
       <Logo name={name} />
@@ -573,6 +601,7 @@ export default function Site() {
         </Hero>
         <nav className="site-jump" aria-label={t('sections')}>
           <button type="button" onClick={() => jumpTo('fresh')}>{t('fresh')}</button>
+          <button type="button" onClick={() => jumpTo('topics')}>{t('topics')}</button>
           {older.length > 0 && <button type="button" onClick={() => jumpTo('old')}>{t('oldVibes')}</button>}
           {girls.length > 0 && <button type="button" onClick={() => jumpTo('girls')}>{t('girls')}</button>}
           <button type="button" onClick={() => jumpTo('subscribe')}>{t('subscribeShort')}</button>
@@ -582,6 +611,8 @@ export default function Site() {
           {bar}
           {list}
           {found.length > 8 && <a className="site-button" href="/videos">{t('seeAll', { count: found.length })}</a>}
+          <h2 className="site-next" id="topics">{t('topicsTitle')}</h2>
+          <TopicLinks />
         </div>
         {older.length > 0 && <Carousel pool={older} />}
         {girls.length > 0 && <Girls pool={girls} />}
@@ -601,6 +632,7 @@ export default function Site() {
               <a className="site-button" href="/videos">{t('allVideos')}</a>
             </div>
             <Share title={watch.video.title} />
+            <VideoTopics video={watch.video} />
           </div>
         </Hero>
         <div className="site-wrap">
@@ -617,12 +649,29 @@ export default function Site() {
           search(e.target.value);
           more(24);
         }} /></label>
+        <div className="site-actions"><a className="site-button" href="/topics">{t('topicsTitle')}</a></div>
         </Hero>
         <div className="site-wrap">
         {bar}
         {list}
         {found.length > limit && <button className="site-button" onClick={() => more(limit + 24)}>{t('showMore')}</button>}
         </div>
+      </>}
+      {view === 'topics' && <>
+        <Hero>
+          <h1>{t('topicsTitle')}</h1>
+          <p>{t('topicsText')}</p>
+        </Hero>
+        <div className="site-wrap">{feed && !error ? <TopicGrid videos={feed.videos} /> : <>{list}{error && <TopicLinks />}</>}</div>
+      </>}
+      {topic && <>
+        <Hero>
+          <h1>{topic.heading}</h1>
+          <p>{topic.intro}</p>
+          <div className="site-actions"><a className="site-button" href="/topics">{t('allTopics')}</a></div>
+        </Hero>
+        <div className="site-wrap">{early ? <TopicVideos key={view} videos={early} /> : list}</div>
+        <TopicEnd topic={topic} />
       </>}
       {view === 'gallery' && <>
         <Hero>
@@ -699,6 +748,7 @@ export default function Site() {
         <nav aria-label={t('explore')}>
           <h2>{t('explore')}</h2>
           {menu.map(([id, label]) => <a key={id} href={'/' + id}>{t(label)}</a>)}
+          <a href="/topics">{t('topics')}</a>
         </nav>
         <nav aria-label={t('ourPages')}>
           <h2>{t('ourPages')}</h2>

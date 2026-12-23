@@ -2,6 +2,13 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-24: topic pages
+
+- 16 pages such as `/topic/food`, and `/topics` with all of them. Everything about a topic (name, texts, hashtags, title words) is in `server/topics.ts`; adding one there is enough.
+- A video belongs to a topic by its hashtags, or by a word in its title. New videos join by themselves.
+- `/topic/...` is made by the server (`topicPage` in `server/seo.ts`), like the video pages. `/topics` is a normal page (`server/heads.ts`).
+- Links: home page, Videos page, footer, and "More like this" on each video page. All topics are in the sitemap.
+
 ## Where things stand
 
 - **Live site:** https://theminigiggles.com (public site on the front page, admin app at `/login`). `www` redirects to it.
