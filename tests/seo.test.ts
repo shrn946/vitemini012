@@ -15,8 +15,9 @@ test('SEO stays off until it is switched on with a real domain', () => {
   assert.equal(readSeo({ seo: true, domain: 'minigiggles.com' })!.domain, 'minigiggles.com');
 });
 test('a video keeps one readable address', () => {
-  assert.equal(videoPath(post), '/video/ice-cream-ka-bill-aaya-122135638455421310');
+  assert.equal(videoPath(post), '/video/ice-cream-ka-bill-aaya-135638455');
   assert.equal(videoPath({ id: '12_99999', title: 'بچے' }), '/video/99999');
+  assert.equal(videoPath({ id: '12_122135638455421310', title: 'Abcdefghijklmnopqrstuvwxyz abcdefghijk' }), '/video/abcdefghijklmnopqrstuvwxyz-135638455');
 });
 test('the video page is complete and cannot be broken by a title', () => {
   const html = videoPage(post, [{ ...post, id: '12_55555', title: 'Next' }], 'MiniGiggles', seo);
@@ -35,7 +36,7 @@ test('the video page is complete and cannot be broken by a title', () => {
 test('the sitemap lists videos that have a cover', () => {
   const map = sitemap([post, { ...post, id: '12_66666', thumb: undefined }], seo, 'MiniGiggles');
   assert.equal(map.match(/<video:video>/g)!.length, 1);
-  assert.match(map, /<loc>https:\/\/minigiggles\.com\/video\/ice-cream-ka-bill-aaya-122135638455421310<\/loc>/);
+  assert.match(map, /<loc>https:\/\/minigiggles\.com\/video\/ice-cream-ka-bill-aaya-135638455<\/loc>/);
   assert.match(robots(seo), /Sitemap: https:\/\/minigiggles\.com\/sitemap\.xml/);
 });
 test("Facebook's player is used only when it has the video", async () => {
@@ -59,7 +60,7 @@ test('with SEO off a video page opens but is hidden from Google, and nothing is 
     const u = new URL(input instanceof Request ? input.url : input), table = u.pathname.split('/').at(-1);
     if (u.hostname === 'www.facebook.com') return new Response('no');
     return Response.json(table === 'facebook_connections' ? [{ owner: 'o', data: { secret: seal({ pages: [{ id: defaultPage, name: 'MiniGiggles', access_token: 't' }] }) } }]
-      : table === 'app_settings' ? [{ data: settings }] : u.searchParams.has('id') ? u.searchParams.get('id') === 'eq.' + id ? [row] : [] : []);
+      : table === 'app_settings' ? [{ data: settings }] : u.searchParams.has('id') ? ['eq.' + id, 'like.' + defaultPage + '____135638455______'].includes(u.searchParams.get('id')!) ? [row] : [] : []);
   }) as typeof fetch;
   const ask = async (query: string) => {
     const got = { status: 0, body: '', headers: {} as Record<string, string> };
@@ -73,6 +74,8 @@ test('with SEO off a video page opens but is hidden from Google, and nothing is 
   assert.equal(off.headers['X-Robots-Tag'], 'noindex');
   assert.match(off.body, /content="noindex"/);
   assert.doesNotMatch(off.body, /canonical|ld\+json|og:url/);
+  const old = await ask('kind=video&slug=ice-cream-ka-bill-aaya-122135638455421310');
+  assert.deepEqual([old.status, old.headers.Location], [301, '/video/' + slug]);
   for (const q of ['kind=sitemap', 'kind=robots', 'kind=video&slug=x-99999']) assert.equal((await ask(q)).status, 404, q);
   settings = { seo: true, domain: 'minigiggles.com' };
   const on = await ask('kind=video&slug=' + slug);

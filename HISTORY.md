@@ -26,6 +26,15 @@ Newest information first. Last updated 2026-12-24.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
 
+## 2026-12-24: Video SEO page, shorter addresses and the new video page
+
+- **Video SEO** (local app only, `npm run dev`): edits the website's own title, description and tags of each video. It saves to `server/texts.ts`; commit and push to put the changes live. Facebook posts are never changed from there.
+- New Facebook videos appear on the website by themselves with their Facebook text, and in Video SEO under Needs text.
+- `server/texts.ts` starts with suggested texts for all 1,025 videos, written from titles and captions without watching the videos.
+- One Roman Urdu text per video, not one per site language: three near-identical pages per video could count against the site.
+- Video addresses are shorter, like `/video/ice-cream-ka-bill-aaya-135638455`. They come from the Facebook title, so editing a website title does not move the page. Old addresses redirect.
+- Video pages have the full site header, and More giggles plays by itself, one card at a time (commit 0cd7f88).
+
 ## 2026-12-24: Own domain, one Vercel project and SEO on
 
 - theminigiggles.com opened without videos because it was attached to a Vercel project that had no keys.

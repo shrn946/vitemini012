@@ -1,6 +1,6 @@
 import { graph, type Req, type Res } from '../server/core.js';
-import { allPosts, publicPage, seoOf } from '../server/public.js';
-import { playable, robots, sitemap, toPost, videoPage, videoPath } from '../server/seo.js';
+import { allPosts, publicPage, publicPost, seoOf } from '../server/public.js';
+import { playable, robots, sitemap, videoPage } from '../server/seo.js';
 // /video/…, /cover/….jpg, /clip/….mp4, /sitemap.xml and /robots.txt. Until SEO is on in Settings the last two answer 404,
 // and the video pages open from the app's own list but ask Google not to list them.
 export default async function seoPages(req: Req, res: Res) {
@@ -29,17 +29,19 @@ export default async function seoPages(req: Req, res: Res) {
     const digits = slug.match(/(\d{5,30})$/)?.[1];
     if (!digits) return missing();
     const posts = () => site.db.from('facebook_posts').select('id,data').eq('owner', site.owner).eq('data->>page', site.page.id).eq('data->>source', 'Graph');
-    const { data: row, error } = await posts().eq('id', site.page.id + '_' + digits).maybeSingle();
+    const { data: row, error } = await (digits.length === 9
+      // Each _ stands for any one character: the digits that a short address leaves out.
+      ? posts().like('id', site.page.id + '____' + digits + '______') : posts().eq('id', site.page.id + '_' + digits)).limit(1).maybeSingle();
     if (error) throw Error('Database read failed');
     if (!row || row.data.deleted || !row.data.url) return missing();
     if (kind === 'video') {
-      const post = toPost(row.id, row.data);
-      if ('/video/' + slug !== videoPath(post)) return go(301, videoPath(post), page);
+      const post = publicPost(row.id, row.data);
+      if ('/video/' + slug !== post.page) return go(301, post.page!, page);
       const embed = playable(post);
       const older = await posts().lt('data->>published', post.published || '').order('data->>published', { ascending: false }).limit(4),
         newer = await posts().gt('data->>published', post.published || '').order('data->>published').limit(4);
       if (older.error || newer.error) throw Error('Database read failed');
-      const more = [...newer.data.reverse(), ...older.data].filter(r => !r.data.deleted && r.data.url && r.data.thumb).map(r => toPost(r.id, r.data));
+      const more = [...newer.data.reverse(), ...older.data].filter(r => !r.data.deleted && r.data.url && r.data.thumb).map(r => publicPost(r.id, r.data));
       return end(200, 'text/html; charset=utf-8', videoPage(post, more, site.page.name, seo, await embed), page);
     }
     const video = /^\d+$/.test(row.data.video || '') ? row.data.video as string : '';

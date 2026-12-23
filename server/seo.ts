@@ -1,6 +1,6 @@
 // One page per video for Google, plus the sitemap. Everything here is plain text building; api/seo.ts reads the data.
 export type Seo = { domain: string; title: string; about: string };
-export type Post = { id: string; title: string; description: string; url: string; thumb?: string; published?: string; duration?: number };
+export type Post = { id: string; title: string; description: string; url: string; thumb?: string; published?: string; duration?: number; page?: string };
 // Accepts "https://www.example.com/" as typed by a person and keeps only the host name.
 export function host(value: unknown) {
   const h = String(value || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '');
@@ -23,14 +23,23 @@ export const toPost = (id: string, p: any): Post => ({
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 // Characters XML does not allow at all would make the whole sitemap unreadable.
 const xml = (s: unknown) => esc(String(s ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, ''));
-const cut = (s: string, max: number) => [...s].length > max ? [...s].slice(0, max - 1).join('').trimEnd() + '…' : s;
+export const cut = (s: string, max: number) => [...s].length > max ? [...s].slice(0, max - 1).join('').trimEnd() + '…' : s;
 const number = (id: string) => id.split('_').at(-1)!;
 // Titles repeat emojis and a "| Funny AI Kids Video" ending, which only use up room in a search result.
-const clean = (s: string) => s.replace(/\p{Extended_Pictographic}|\ufe0f|\u200d/gu, '').replace(/\s+/g, ' ').trim();
+export const clean = (s: string) => s.replace(/\p{Extended_Pictographic}|\ufe0f|\u200d/gu, '').replace(/\s+/g, ' ').trim();
+// Facebook's 18 digits start and end the same for every video of the Page. The nine in between are enough for an address.
+export const short = (id: string) => number(id).replace(/^\d{3}(\d{9})\d{6}$/, '$1');
+// The words come from the Facebook title, so an address stays the same when the website's own title is improved.
 export function videoPath(p: { id: string; title: string }) {
-  const slug = p.title.split('|')[0].normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, 60).replace(/-+$/, '');
-  return '/video/' + (slug ? slug + '-' : '') + number(p.id);
+  const words = p.title.split('|')[0].normalize('NFKD').toLowerCase().match(/[a-z0-9]+/g) || [];
+  let slug = '';
+  for (const w of words.slice(0, 5)) {
+    if ((slug + w).length > 30) break;
+    slug += w + '-';
+  }
+  return '/video/' + slug + short(p.id);
 }
+const pathOf = (p: Post) => p.page ?? videoPath(p);
 export const coverPath = (id: string) => '/cover/' + number(id) + '.jpg';
 export const clipPath = (id: string) => '/clip/' + number(id) + '.mp4';
 // Facebook's own player, so a play happens at Facebook and not in a copy of the file.
@@ -45,7 +54,7 @@ export async function playable(p: Post) {
   }
 }
 const iso = (d?: string) => d && !Number.isNaN(Date.parse(d)) ? new Date(d).toISOString() : undefined;
-function about(p: Post, name: string) {
+export function about(p: Post, name: string) {
   const text = clean(p.description.replace(/#[\p{L}\d_]+/gu, ' '));
   return cut(text.length > 40 ? text : (clean(p.title) + '. A short, funny AI-made cartoon video from ' + name + '.'), 155);
 }
@@ -57,12 +66,12 @@ const fonts = face('baloo-2-latin', 'U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,
 // Inside a script tag "<" could end it early.
 const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
 // What src/Site.tsx needs to show a video as a card, with addresses that do not expire.
-const card = (p: Post) => ({ ...p, thumb: p.thumb && coverPath(p.id), page: videoPath(p) });
+const card = (p: Post) => ({ ...p, thumb: p.thumb && coverPath(p.id), page: pathOf(p) });
 // The page is complete on its own, for Google and for slow connections. The full site then takes its place (src/main.tsx).
 export function videoPage(p: Post, more: Post[], name: string, seo: Seo | null, embed = false) {
   // Without SEO the page can be looked at, but it tells Google not to list it and names no address of its own.
   const site = seo ? 'https://' + seo.domain : '',
-    link = site + videoPath(p),
+    link = site + pathOf(p),
     heading = clean(p.title) || 'Video',
     text = about(p, name),
     date = iso(p.published);
@@ -92,14 +101,14 @@ ${!seo ? '' : `<meta property="og:type" content="video.other"><meta property="og
     ? `<noscript><iframe class="player" title="${esc(heading)}" src="${esc(playerUrl(p))}" allowfullscreen></iframe></noscript><img class="player" alt="" src="${coverPath(p.id)}">`
     : `<video class="player" controls playsinline preload="none" poster="${coverPath(p.id)}" src="${clipPath(p.id)}"></video>`}</div>
 <div><h1 dir="auto">${esc(p.title)}</h1>${date ? `<p><time datetime="${date}">${new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time></p>` : ''}<p dir="auto">${esc(p.description)}</p><a class="button" href="${esc(p.url)}" rel="noreferrer">Watch on Facebook</a></div></div></div>
-${more.length ? `<div class="wrap"><h2>More giggles</h2><ul>${more.map(m => `<li><a href="${esc(videoPath(m))}"><img loading="lazy" alt="" src="${coverPath(m.id)}">${esc(cut(clean(m.title), 70))}</a></li>`).join('')}</ul></div>` : ''}</main></div>
+${more.length ? `<div class="wrap"><h2>More giggles</h2><ul>${more.map(m => `<li><a href="${esc(pathOf(m))}"><img loading="lazy" alt="" src="${coverPath(m.id)}">${esc(cut(clean(m.title), 70))}</a></li>`).join('')}</ul></div>` : ''}</main></div>
 <script type="application/json" id="watch">${json({ name, video: card(p), more: more.map(card), player: embed ? playerUrl(p) : '' })}</script></body></html>`;
 }
 export function sitemap(posts: Post[], seo: Seo, name: string) {
   const site = 'https://' + seo.domain;
   const entry = (p: Post) => {
     const date = iso(p.published);
-    return `<url><loc>${xml(site + videoPath(p))}</loc><video:video><video:thumbnail_loc>${xml(site + coverPath(p.id))}</video:thumbnail_loc><video:title>${xml(cut(clean(p.title) || 'Video', 100))}</video:title><video:description>${xml(about(p, name))}</video:description><video:content_loc>${xml(site + clipPath(p.id))}</video:content_loc>${p.duration ? `<video:duration>${Math.max(1, Math.round(p.duration))}</video:duration>` : ''}${date ? `<video:publication_date>${date}</video:publication_date>` : ''}</video:video></url>`;
+    return `<url><loc>${xml(site + pathOf(p))}</loc><video:video><video:thumbnail_loc>${xml(site + coverPath(p.id))}</video:thumbnail_loc><video:title>${xml(cut(clean(p.title) || 'Video', 100))}</video:title><video:description>${xml(about(p, name))}</video:description><video:content_loc>${xml(site + clipPath(p.id))}</video:content_loc>${p.duration ? `<video:duration>${Math.max(1, Math.round(p.duration))}</video:duration>` : ''}${date ? `<video:publication_date>${date}</video:publication_date>` : ''}</video:video></url>`;
   };
   // A video without a cover would be rejected, so it joins once it has one.
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"><url><loc>${site}/</loc></url>${posts.filter(p => p.thumb).map(entry).join('')}</urlset>`;

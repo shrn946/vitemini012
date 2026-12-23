@@ -1,6 +1,5 @@
 import { admin, graph, store, type Req, type Res } from '../server/core.js';
 import { allPosts, publicPage, seoOf } from '../server/public.js';
-import { videoPath } from '../server/seo.js';
 import { refresh } from '../server/meta.js';
 
 // Public, read-only feed for /site. It returns only fields already visible on the Facebook Page.
@@ -48,7 +47,7 @@ export default async function site(req: Req, res: Res) {
     }
     const seo = await seoOf(site);
     // With SEO on, the cards lead to each video's own page here, so Google and visitors can find them.
-    const videos = (await allPosts(site)).map(v => seo ? { ...v, page: videoPath(v) } : v);
+    const videos = (await allPosts(site)).map(v => seo ? v : { ...v, page: undefined });
     // Names and addresses of the connected Pages, for the footer. Tokens never leave the server.
     const pages = connection.pages.map((p: { id: string; name: string }) => ({ name: p.name, url: 'https://www.facebook.com/' + p.id }));
     reply({ name: page.name, pages, videos, ...(seo ? { seo } : {}) });
