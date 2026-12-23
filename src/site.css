@@ -544,3 +544,13 @@
 .site .site-cookies .site-button{flex:1;justify-content:center;padding:6px 16px;font-size:16px;white-space:nowrap}
 .site footer .site-link{color:inherit;font-size:inherit}
 @media(max-width:799px){.site-cookies{inset-inline-start:10px;bottom:10px;width:calc(100% - 76px);padding:12px 14px}}
+/* Privacy policy: plain reading text. */
+.site-policy{max-width:820px}
+.site .site-policy h2{margin:36px 0 0;font-size:28px}
+.site .site-policy h2:first-child{margin-top:0}
+.site .site-policy h3{margin:18px 0 0;color:var(--plum);font-size:20px}
+.site .site-policy p{margin-top:8px}
+.site-policy ul{margin:10px 0 0;padding-inline-start:24px;list-style:disc}
+.site .site-policy li{margin-top:4px;color:var(--plum)}
+.site .site-policy p a{color:var(--plum);font-weight:700}
+.site footer small a{color:inherit}

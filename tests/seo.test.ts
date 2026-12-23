@@ -102,8 +102,8 @@ test('with SEO off a video page opens but is hidden from Google, and nothing is 
 });
 test('every main page has its own title and description, and private ones are not listed', () => {
   const listed = Object.keys(heads).filter(page => !heads[page].hidden);
-  assert.deepEqual(listed, ['', 'videos', 'gallery', 'about']);
-  assert.equal(new Set(listed.map(page => heads[page].title)).size, 4);
+  assert.deepEqual(listed, ['', 'videos', 'gallery', 'about', 'privacy']);
+  assert.equal(new Set(listed.map(page => heads[page].title)).size, 5);
   for (const page of listed) {
     assert.ok(heads[page].title.length <= 60 && heads[page].about.length <= 155, page);
     assert.match(headTags(page), new RegExp('rel="canonical" href="https://theminigiggles.com/' + page + '"'));

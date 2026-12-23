@@ -16,6 +16,7 @@ import Subscribe from './Subscribe';
 import { AutoplaySwitch, Player, Share, useAutoplay } from './Watch';
 import { answer, decide, start } from './analytics';
 import Cookies from './Cookies';
+import Privacy, { updated } from './Privacy';
 import { related } from './related';
 import { address, heads } from '../server/heads';
 import Gallery, { type Picture } from './Gallery';
@@ -28,7 +29,7 @@ gsap.registerPlugin(ScrollTrigger);
 type Video = { id: string; title: string; description: string; url: string; thumb?: string; published?: string; duration?: number; page?: string };
 type Feed = { seo?: { domain: string; title: string; about: string }; name: string; pages?: { name: string; url: string }[]; videos: Video[]; pictures?: Picture[] };
 const pages: [string, Key][] = [['', 'home'], ['videos', 'videos'], ['gallery', 'gallery'], ['about', 'about']];
-const views = ['videos', 'gallery', 'about', 'account', 'register'];
+const views = ['videos', 'gallery', 'about', 'account', 'register', 'privacy'];
 // On /video/… the server puts the video, its neighbours and the choice of player into the page.
 type Watch = { name: string; video: Video; more: Video[]; player: string };
 const watch: Watch | null = JSON.parse(document.getElementById('watch')?.textContent || 'null');
@@ -498,7 +499,7 @@ export default function Site() {
   useEffect(() => {
     const media = gsap.matchMedia();
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.utils.toArray<HTMLElement>('.site-wrap:not(.site-rise) > h2:not(.site-girls h2), .site-grid, .site-wall, .site-rows > div, .site-faq details, .site-old-head, .site-old .swiper, .site-girls p, .site-subscribe > *, .site-foot > *').forEach(element => {
+      gsap.utils.toArray<HTMLElement>('.site-wrap:not(.site-rise) > h2:not(.site-girls h2, .site-policy h2), .site-grid, .site-wall, .site-rows > div, .site-faq details, .site-old-head, .site-old .swiper, .site-girls p, .site-subscribe > *, .site-foot > *').forEach(element => {
         gsap.from(element, { y: 56, opacity: 0, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: element, start: 'top 90%', once: true } });
       });
       // Girl Gang: the title pops, cards are dealt in one by one, and the hearts drift at their own speeds.
@@ -662,6 +663,13 @@ export default function Site() {
           <details><summary>{t('q3')}</summary><p>{t('a3')} <a href={facebook} target="_blank" rel="noreferrer">{t('followFacebook')}</a></p></details>
         </div>
       </>}
+      {view === 'privacy' && <>
+        <Hero>
+          <h1>{t('privacy')}</h1>
+          <p>{t('lastUpdated', { date: updated })}</p>
+        </Hero>
+        <Privacy facebook={facebook} settings={() => ask(true)} />
+      </>}
       {(view === 'account' || view === 'register') && <>
         <Hero>
           {visitor.user ? <AccountHeader user={visitor.user} videos={mine} /> : <>
@@ -694,7 +702,7 @@ export default function Site() {
           {(feed?.pages?.length ? feed.pages : [{ name, url: facebook }]).map(p => <a key={p.url} href={p.url} target="_blank" rel="noreferrer">{p.name}<ArrowUpRight /></a>)}
         </nav>
       </div>
-      <small>© {new Date().getFullYear()} {name} · <button type="button" className="site-link" onClick={() => ask(true)}>{t('cookies')}</button></small>
+      <small>© {new Date().getFullYear()} {name} · <a href="/privacy">{t('privacy')}</a> · <button type="button" className="site-link" onClick={() => ask(true)}>{t('cookies')}</button></small>
     </footer>
     {asking && <Cookies choose={yes => {
       decide(yes);

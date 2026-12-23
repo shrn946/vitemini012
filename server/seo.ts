@@ -111,6 +111,6 @@ export function sitemap(posts: Post[], seo: Seo, name: string) {
     return `<url><loc>${xml(site + pathOf(p))}</loc><video:video><video:thumbnail_loc>${xml(site + coverPath(p.id))}</video:thumbnail_loc><video:title>${xml(cut(clean(p.title) || 'Video', 100))}</video:title><video:description>${xml(about(p, name))}</video:description><video:content_loc>${xml(site + clipPath(p.id))}</video:content_loc>${p.duration ? `<video:duration>${Math.max(1, Math.round(p.duration))}</video:duration>` : ''}${date ? `<video:publication_date>${date}</video:publication_date>` : ''}</video:video></url>`;
   };
   // A video without a cover would be rejected, so it joins once it has one.
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">${['', 'videos', 'gallery', 'about'].map(p => `<url><loc>${site}/${p}</loc></url>`).join('')}${posts.filter(p => p.thumb).map(entry).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">${['', 'videos', 'gallery', 'about', 'privacy'].map(p => `<url><loc>${site}/${p}</loc></url>`).join('')}${posts.filter(p => p.thumb).map(entry).join('')}</urlset>`;
 }
 export const robots = (seo: Seo) => `User-agent: *\nDisallow: /login\n\nSitemap: https://${seo.domain}/sitemap.xml\n`;
