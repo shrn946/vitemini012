@@ -8,6 +8,7 @@ import SiteMap from './SiteMap';
 import { host } from '../server/seo';
 import type { Run } from './ui';
 const tabs = ['General', 'Facebook Integration', 'AI Providers', 'Local Folder Settings', 'Matching Sensitivity', 'Performance Rules', 'Upload Settings', 'Scheduling', 'Notifications', 'Storage Management', 'Security', 'Google & SEO'];
+const ownDomain = () => /(^|\.)vercel\.app$/.test(location.hostname) ? '' : host(location.hostname).replace(/^www\./, '');
 const keys: (keyof Config)[][] = [['language', 'zone'], [], ['provider', 'model'], ['subfolders'], ['high', 'possible', 'review'], ['protect', 'keep', 'improve', 'edit', 'days'], ['limit'], ['slots'], ['notifications'], ['thumbs'], [], ['domain', 'siteTitle', 'siteAbout', 'seo']];
 const labels = {
   language: 'Metadata language',
@@ -27,7 +28,7 @@ const labels = {
   slots: 'Time slots, comma separated',
   notifications: 'Show notification count',
   thumbs: 'Save compressed thumbnails',
-  domain: 'Your domain, for example minigiggles.com',
+  domain: 'Your domain, for example theminigiggles.com',
   siteTitle: 'Home page title on Google',
   siteAbout: 'Home page description on Google',
   seo: 'Turn on a Google page for every video'
@@ -116,8 +117,10 @@ export default function Settings({
             'Claude': 'claude-sonnet-4-6',
             'OpenAI': 'gpt-4.1-mini'
           } as Record<string, string>)[e.target.value]
-        })}>{['Gemini', 'Claude', 'OpenAI'].map(p => <option key={p}>{p}</option>)}</select> : typeof c[k] === 'boolean' ? <input type="checkbox" checked={Boolean(c[k])} disabled={k === 'seo' && !c.seo && !host(c.domain)} onChange={e => change({
+        })}>{['Gemini', 'Claude', 'OpenAI'].map(p => <option key={p}>{p}</option>)}</select> : typeof c[k] === 'boolean' ? <input type="checkbox" checked={Boolean(c[k])} onChange={e => change({
           ...c,
+          // An empty domain box is filled with the address this app is open on, when that is an own domain.
+          ...(k === 'seo' && e.target.checked && !c.domain.trim() ? { domain: ownDomain() } : {}),
           [k]: e.target.checked
         })} /> : <input type={typeof c[k] === 'number' ? 'number' : 'text'} value={String(c[k])} onChange={e => change({
           ...c,
@@ -128,7 +131,7 @@ export default function Settings({
           timeZone: c.zone
         });
         if (!(100 >= c.high && c.high > c.possible && c.possible > c.review && c.review > 0 && c.protect >= c.keep && c.keep > c.improve && c.improve > c.edit && c.edit > 0 && c.days >= 0 && Number.isInteger(c.limit) && c.limit >= 1 && c.limit <= 30 && c.slots.split(',').every(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t.trim())))) throw Error('Check thresholds, daily limit and HH:mm slots.');
-        if ((c.seo || c.domain.trim()) && !host(c.domain)) throw Error('Type your domain like minigiggles.com, or turn SEO off.');
+        if ((c.seo || c.domain.trim()) && !host(c.domain)) throw Error('Type your domain in the Your domain box, like theminigiggles.com, or untick the Google page option.');
         await save('app_settings', 'main', { ...c, domain: host(c.domain) });
       }, 'Preferences saved')}>Save settings</Button>}</div>
  {tab === 11 && <SiteMap posts={posts} config={config} page={status?.selected} />}
