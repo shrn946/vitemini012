@@ -14,7 +14,7 @@ export default function SiteMap({ posts, config, page }: { posts: Clip[]; config
   const found = all.filter(p => (p.title + ' ' + p.path).toLowerCase().includes(query.trim().toLowerCase()));
   const pages = Math.max(1, Math.ceil(found.length / size)),
     now = Math.min(at, pages - 1);
-  const site = domain ? 'https://' + domain : import.meta.env.DEV ? 'https://vitemini012-3fn5.vercel.app' : '';
+  const site = domain ? 'https://' + domain : import.meta.env.DEV ? 'https://theminigiggles.com' : '';
   const link = (path: string, name: string) => <a className="open" href={site + path} target="_blank" rel="noreferrer" aria-label={'Open page: ' + name}>Open page ↗</a>;
   return <section className="library sitemap">
     <h3>Website site map</h3>

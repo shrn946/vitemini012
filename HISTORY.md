@@ -1,31 +1,39 @@
 # Project history
 
-Newest information first. Last updated 2026-12-23.
+Newest information first. Last updated 2026-12-24.
 
 ## Where things stand
 
-- **Live site:** https://vitemini012-3fn5.vercel.app (public site on the front page, admin app at `/login`). Vercel project: `vitemini012-3fn5`.
+- **Live site:** https://theminigiggles.com (public site on the front page, admin app at `/login`). `www` redirects to it.
+- **Vercel project:** `minigiggles`, the only one for this site. It holds all the keys: do not delete it. The older `vitemini012` and `vitemini012-3fn5` projects are gone.
 - **Repository:** `shrn946/vitemini012`. The local remote still uses the old name `minigiggles`, which works.
 - **Facebook:** the MiniGiggles Page connects, and is the default Page.
 - **Everything built so far is pushed to `main`.**
 
 ### Still to do
 
-1. `ENABLE_META_WRITES` was set to `true` in Vercel (reported by the owner, not checked from here). Settings, Server configuration should say "Facebook writes enabled". If not, redeploy.
-2. Upload one video from the Upload Report as a test. Uploading, deleting and comments were tested only with a simulated Facebook.
-3. Facebook Videos: press Refresh statistics. If likes and comments stay empty, press Reconnect and approve every permission. The last sync was refused reactions and comments (error 10).
-4. For AI comments and ideas: add `GEMINI_API_KEY` in Vercel and redeploy.
-5. For publishing comments: add `pages_manage_engagement` in the Meta app, then press Allow commenting.
-6. Supabase: run `supabase/migrations/003_visitors.sql`, then `004_signup_notices.sql`, if not done yet.
-7. Supabase Auth: add the live site as a redirect URL, and set up a mail service for sign-up emails.
-8. Vercel: set `CRON_SECRET` for the daily sync, and `TINYFISH_API_KEY` for Find Videos, if not done yet.
-9. Google: buy a domain, add it in Vercel, then turn on SEO in Settings, Google & SEO. After that, add the site and its `sitemap.xml` in Google Search Console.
+1. Google Search Console: add theminigiggles.com and submit `https://theminigiggles.com/sitemap.xml`.
+2. Supabase Auth: set the Site URL to `https://theminigiggles.com`, add it to the redirect URLs, and set up a mail service for sign-up emails.
+3. Upload one video as a test. Uploading, scheduling, deleting and comments were tested only with a simulated Facebook.
+4. Facebook Videos: press Refresh statistics. If likes and comments stay empty, press Reconnect and approve every permission.
+5. For publishing comments and own covers: add `pages_manage_engagement` in the Meta app, then press Allow commenting.
+6. For AI comments and ideas: add `GEMINI_API_KEY` in Vercel and redeploy.
+7. Supabase: run `supabase/migrations/003_visitors.sql`, then `004_signup_notices.sql`, if not done yet.
 
 ### Ideas for later
 
 - YouTube trends.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
+
+## 2026-12-24: Own domain, one Vercel project and SEO on
+
+- theminigiggles.com opened without videos because it was attached to a Vercel project that had no keys.
+- The project that held the keys was then deleted, so the settings were rebuilt on `minigiggles`. The database was not affected. `TOKEN_ENCRYPTION_KEY` was lost and replaced, which is why Facebook had to be connected again.
+- `minigiggles` is also linked to a second Supabase database, `supabase-erin-engine`, which this app does not use. `SUPABASE_SERVICE_ROLE_KEY` was replaced by hand with the key for the video database. If that link is ever renewed, check this key first.
+- Settings only reach the live site after a redeploy.
+- SEO is on: 1,025 video pages, `sitemap.xml` and `robots.txt` were checked on the live site.
+- Settings, Google & SEO: the Google page option is no longer locked, and an empty domain box is filled in (commit 92a04a5).
 
 ## 2026-12-23: Video page styling and live check (commit 4829707)
 

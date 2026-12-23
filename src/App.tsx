@@ -269,7 +269,7 @@ export default function App({
         <div className="row">
           <button aria-label="Toggle sidebar" onClick={() => fold(!collapsed)}><PanelLeft /></button>
           <b className="on-phone">MiniGiggles</b>
-          <a className="visit" href={import.meta.env.DEV ? 'https://vitemini012-3fn5.vercel.app/' : '/'} target="_blank" rel="noreferrer" title="Open the live MiniGiggles website" aria-label="Open the live MiniGiggles website"><Globe /><span>View website</span></a>
+          <a className="visit" href={import.meta.env.DEV ? 'https://theminigiggles.com/' : '/'} target="_blank" rel="noreferrer" title="Open the live MiniGiggles website" aria-label="Open the live MiniGiggles website"><Globe /><span>View website</span></a>
         </div>
         <div className="row">{theme}
           <button aria-label="Notifications" onClick={() => navigate(18)}>

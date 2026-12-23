@@ -27,7 +27,7 @@ export default defineConfig({
  resolve:{alias:offline?{recharts:resolve('src/chartFallback.tsx'),stream:resolve('src/browserStream.ts')}:{}},
  plugins:[react(),tailwind(),api],
  // The public video feed is borrowed from the live site.
- server:{proxy:{'/api/site':{target:'https://vitemini012-3fn5.vercel.app',changeOrigin:true}}},
+ server:{proxy:{'/api/site':{target:'https://theminigiggles.com',changeOrigin:true}}},
  worker:{format:'es'},
  build:{rollupOptions:{output:{manualChunks(id){
  if(id.includes('/node_modules/@supabase/'))return 'database'
