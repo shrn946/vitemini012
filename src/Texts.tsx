@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
+import { Search, Sparkles } from 'lucide-react';
 import { about, clean, cut, toPost, videoPath } from '../server/seo';
 import { tagList, type Texts as All } from '../server/textfile';
 import { client } from './data';
@@ -11,7 +11,7 @@ import { Button } from './components/ui/button';
 const size = 20;
 const name = 'MiniGiggles';
 type Saved = { texts: All; waiting: string[] };
-async function ask(body?: object): Promise<Saved> {
+async function ask<T = Saved>(body?: object): Promise<T> {
   const r = await fetch('/api/texts', body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await r.json();
   if (!r.ok) throw Error(data.error);
@@ -22,7 +22,24 @@ function Editor({ clip, saved, run, busy, close }: { clip: Clip; saved?: [string
   const [title, setTitle] = useState(saved?.[0] ?? ''),
     [description, setDescription] = useState(saved?.[1] ?? ''),
     [tags, setTags] = useState(saved?.[2] ?? '');
+  const [writing, wait] = useState(''),
+    [problem, warn] = useState('');
   const post = toPost(clip.id, clip);
+  async function write(writer: string) {
+    if ((title.trim() || description.trim()) && !confirm('Replace the text in the boxes?')) return;
+    wait(writer);
+    warn('');
+    try {
+      const { text } = await ask<{ text: [string, string, string] }>({ id: clip.id, writer, post: (clip.description || post.title).slice(0, 3000) });
+      setTitle(text[0]);
+      setDescription(text[1]);
+      setTags(text[2]);
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      wait('');
+    }
+  }
   const preview = { ...post, title: title.trim() || post.title, description: description.trim() || post.description };
   const send = (body: object, message: string) => run(async () => {
     client.setQueryData(['texts'], await ask({ id: clip.id, ...body }));
@@ -33,12 +50,15 @@ function Editor({ clip, saved, run, busy, close }: { clip: Clip; saved?: [string
     send({ title, description, tags }, 'Saved on this computer. It goes live after you push.');
   }}>
     <details open={!saved}><summary>Text on Facebook</summary><p dir="auto">{clip.description || post.title}</p></details>
+    <div className="row">{[['claude', 'Claude'], ['codex', 'Codex']].map(([id, label]) => <button key={id} type="button" disabled={!!writing} onClick={() => write(id)}><Sparkles />{writing === id ? label + ' is writing…' : 'Write with ' + label}</button>)}</div>
+    <small role="status">{writing ? 'This can take up to two minutes.' : 'Fills in the boxes from the Facebook text, using the program on this computer. Check it, then press Save.'}</small>
+    {problem && <p role="alert">{problem}</p>}
     <label>Title<input autoFocus required dir="auto" maxLength={120} value={title} onChange={e => setTitle(e.target.value)} /><Count text={title} best={60} /></label>
     <label>Description<textarea required dir="auto" rows={3} maxLength={500} value={description} onChange={e => setDescription(e.target.value)} /><Count text={description} best={155} /></label>
     <label>Tags<input dir="auto" value={tags} placeholder="#UrduComedy #FunnyKids #MiniGiggles" onChange={e => setTags(e.target.value)} onBlur={() => setTags(tagList(tags).join(' '))} /><small>3 to 5 tags are enough.</small></label>
     <div className="google"><small>How it can look on Google</small><small>theminigiggles.com{videoPath(post)}</small><b dir="auto">{cut(clean(preview.title), 60)} | {name}</b><p dir="auto">{about(preview, name)}</p></div>
     <div className="row">
-      <Button type="submit" disabled={busy}>Save</Button>
+      <Button type="submit" disabled={busy || !!writing}>Save</Button>
       <button type="button" onClick={close}>Cancel</button>
       {saved && <button type="button" disabled={busy} onClick={() => confirm('Remove this text? The website will show the Facebook text instead.') && send({ remove: true }, 'Removed on this computer. The website changes after you push.')}>Use Facebook text</button>}
     </div>

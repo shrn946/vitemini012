@@ -29,6 +29,7 @@ Newest information first. Last updated 2026-12-24.
 ## 2026-12-24: Video SEO page, shorter addresses and the new video page
 
 - **Video SEO** (local app only, `npm run dev`): edits the website's own title, description and tags of each video. It saves to `server/texts.ts`; commit and push to put the changes live. Facebook posts are never changed from there.
+- Write with Claude / Write with Codex fill in the boxes from the Facebook text, using the command line programs on this PC (`server/writer.ts`). Nothing is saved until Save is pressed.
 - New Facebook videos appear on the website by themselves with their Facebook text, and in Video SEO under Needs text.
 - `server/texts.ts` starts with suggested texts for all 1,025 videos, written from titles and captions without watching the videos.
 - One Roman Urdu text per video, not one per site language: three near-identical pages per video could count against the site.

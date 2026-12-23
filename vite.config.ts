@@ -5,6 +5,7 @@ import {existsSync,renameSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {execFile} from 'node:child_process'
 import {changed,check,format,parse} from './server/textfile.ts'
+import {write} from './server/writer.ts'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 const offline=!existsSync('node_modules/recharts')
@@ -37,6 +38,11 @@ const texts:Plugin={name:'local-texts',apply:'serve',configureServer(server){
  let text='';for await(const part of req){text+=part;if(text.length>1e4)return reply(413,{error:'Request too large'})}
  const body=JSON.parse(text)
  if(!/^\d+_\d+$/.test(body.id))return reply(400,{error:'Unknown video.'})
+ if(body.writer){
+ // Only a suggestion for the boxes on the page. Nothing is saved here.
+ try{return reply(200,{text:await write(String(body.writer),String(body.post||''),Object.entries(parse(readFileSync(file,'utf8'))).filter(([id])=>id!==body.id).slice(5,9).map(e=>e[1]))})}
+ catch(e){return reply(502,{error:(e as Error).message})}
+ }
  let entry
  try{entry=body.remove?undefined:check(body)}catch(e){return reply(400,{error:(e as Error).message})}
  const all=parse(readFileSync(file,'utf8'))

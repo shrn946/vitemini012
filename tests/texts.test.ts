@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { publicPost } from '../server/public.ts';
 import { short } from '../server/seo.ts';
 import { changed, check, format, parse } from '../server/textfile.ts';
+import { answer, prompt, write } from '../server/writer.ts';
 import { texts } from '../server/texts.ts';
 test('the text file survives being read and saved, whatever a title holds', () => {
   assert.deepEqual(parse(readFileSync('server/texts.ts', 'utf8')), texts);
@@ -30,4 +31,10 @@ test('the website shows its own text, or that of Facebook, at an address that do
 });
 test('git tells which videos are not pushed yet', () => {
   assert.deepEqual(changed('--- a/x\n+++ b/x\n@@ -1 +1 @@\n-"1_2": ["a"],\n+"1_2": ["b"],\n+"1_3": ["c"],\n'), ['1_2', '1_3']);
+});
+test('an answer from Claude or Codex is used only when it is a complete text', async () => {
+  assert.deepEqual(answer('Here:\n```json\n{"title":"A","description":"B","tags":"#C"}\n```'), ['A', 'B', '#C']);
+  for (const bad of ['', 'no', '{"title":"A"}', '{"title":"A","description":"B","tags":"#a-b"}']) assert.throws(() => answer(bad));
+  assert.ok(prompt('say "hi"\n" & del', []).includes('"say \\"hi\\"\\n\\" & del"'));
+  await assert.rejects(write('constructor', 'x', []), /Choose/);
 });
