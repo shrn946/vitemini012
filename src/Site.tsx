@@ -11,7 +11,7 @@ import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Heart, History, Ho
 import './site.css';
 import { SignIn } from './Account';
 import { AccountHeader, Dashboard } from './AccountPage';
-import { hear, hush, silence, useSound } from './sound';
+import { point, show as begin, hush, silence, useSound } from './sound';
 import Subscribe from './Subscribe';
 import { AutoplaySwitch, Player, Share, useAutoplay } from './Watch';
 import { related } from './related';
@@ -116,7 +116,7 @@ function ToTop() {
 }
 
 // Resting a mouse on a thumbnail plays the first few seconds. Touch screens keep the still image.
-// With `auto` the preview starts by itself.
+// With `auto` the preview starts by itself, without sound.
 function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; auto?: boolean; link?: { tabIndex: number } }) {
   const [broken, fail] = useState(false);
   const [drawn, draw] = useState(false);
@@ -137,7 +137,7 @@ function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; au
   useEffect(() => {
     const element = film.current;
     if (!element) return;
-    hear(element);
+    begin(element, hover.current.over);
     return () => silence(element);
   }, [clip]);
   // A hero card that is no longer on top goes back to its picture.
@@ -184,7 +184,7 @@ function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; au
     hover.current.over = true;
     const running = film.current;
     if (running) {
-      hear(running);
+      point(running, true);
       return;
     }
     // A very short pause, so sweeping across the grid does not request every video.
@@ -199,6 +199,7 @@ function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; au
     if (!auto) return stop();
     hover.current.over = false;
     clearTimeout(hover.current.timer);
+    if (film.current) point(film.current, false);
   }}>
     {video?.thumb && !broken && <img src={video.thumb} alt="" className={eager && !drawn ? 'waiting' : ''} loading={eager ? 'eager' : 'lazy'} onLoad={() => draw(true)} onError={() => fail(true)} />}
     {/* No cover, or one that no longer opens: a smile instead of an empty box. */}
@@ -231,34 +232,6 @@ function Card({ video, auto }: { video: Video; auto?: boolean }) {
     <small>{video.published && new Date(video.published).toLocaleDateString()}{video.duration ? ' · ' + Math.round(video.duration) + 's' : ''}</small>
     </a>
   </div>;
-}
-
-// Under a video the cards on screen take turns to play, one at a time, so a page never loads a whole grid of films.
-function Parade({ videos }: { videos: Video[] }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [inView, see] = useState<string[]>([]);
-  const [playing, turn] = useState('');
-  const [resting, rest] = useState(false);
-  const ids = videos.map(v => v.id).join();
-  useEffect(() => {
-    const visible = new Set<string>(), order = ids.split(',');
-    const watcher = new IntersectionObserver(entries => {
-      for (const e of entries) visible[e.isIntersecting ? 'add' : 'delete'](order[[...box.current!.children].indexOf(e.target)]);
-      see(order.filter(id => visible.has(id)));
-    }, { threshold: .6 });
-    for (const card of box.current?.children || []) watcher.observe(card);
-    return () => watcher.disconnect();
-  }, [ids]);
-  const now = inView.includes(playing) ? playing : inView[0] || '';
-  // The card under the mouse plays by itself, so nothing else starts meanwhile.
-  useEffect(() => {
-    if (!now || resting) return;
-    const timer = setTimeout(() => turn(inView[(inView.indexOf(now) + 1) % inView.length]), 7000);
-    return () => clearTimeout(timer);
-  }, [now, resting, inView]);
-  return <div className="site-grid" ref={box} onPointerEnter={e => {
-    if (e.pointerType === 'mouse') rest(true);
-  }} onPointerLeave={() => rest(false)}>{videos.map(v => <Card key={v.id} video={v} auto={v.id === now} />)}</div>;
 }
 
 // Words bounce in one at a time; a squiggle then draws itself under the second line.
@@ -630,7 +603,7 @@ export default function Site() {
         </Hero>
         <div className="site-wrap">
           <h2>{t('moreGiggles')}</h2>
-          {others.length ? <Parade videos={others.slice(0, limit)} /> : !error && list}
+          {others.length ? <div className="site-grid">{others.slice(0, limit).map(v => <Card key={v.id} video={v} />)}</div> : !error && list}
           {others.length > limit && <button className="site-button" onClick={() => more(limit + 24)}>{t('showMore')}</button>}
         </div>
       </>}

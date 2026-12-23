@@ -28,6 +28,7 @@ Newest information first. Last updated 2026-12-24.
 
 ## 2026-12-24: Gallery and normal addresses
 
+- **Sound:** on by default, but a card is heard only while the mouse is on it. Cards under **More giggles** play only on hover. The middle card of **Old vibes** still plays by itself, silently (`src/sound.ts`). A video page's own player keeps its own sound.
 - **Pictures is now called Gallery**, at `/gallery`. The newest picture is large, and every picture has a full frame with its text inside. The old hover showed the grey button colour of the admin app.
 - **Pages have normal addresses**: `/videos`, `/gallery`, `/about`, `/account` and `/register` (rewrites in `vercel.json`). Old links with `#` still work. Each page has its own title for Google, and the public ones are in the sitemap.
 - **More giggles** on a video page has no filter buttons. It shows related videos (shared words and tags, `src/related.ts`) in a new random mix each time.
