@@ -13,7 +13,7 @@ import { SignIn } from './Account';
 import { AccountHeader, Dashboard } from './AccountPage';
 import { point, show as begin, hush, silence, useSound } from './sound';
 import Subscribe from './Subscribe';
-import { AutoplaySwitch, Player, Share, useAutoplay } from './Watch';
+import { Follow, AutoplaySwitch, Player, Share, useAutoplay } from './Watch';
 import { answer, decide, start } from './analytics';
 import Cookies from './Cookies';
 import Privacy, { updated } from './Privacy';
@@ -588,7 +588,10 @@ export default function Site() {
       </>}
 {watch && <>
         <Hero className="site-watch">
-          <Player video={watch.video} player={watch.player} auto={auto} />
+          <div>
+            <Player video={watch.video} player={watch.player} auto={auto} />
+            <Follow to={facebook} />
+          </div>
           <div>
             <h1 dir="auto">{watch.video.title}</h1>
             <small>{watch.video.published && new Date(watch.video.published).toLocaleDateString()}{watch.video.duration ? ' · ' + Math.round(watch.video.duration) + 's' : ''}</small>

@@ -58,6 +58,11 @@ export function Player({ video, player, auto }: { video: Film; player: string; a
       count('video_play', { video_title: video.title, started: auto ? 'auto' : 'visitor' });
     }} onPause={() => hush(false)} src={'/clip/' + video.id.split('_').at(-1) + '.mp4'} />;
 }
+const letter = <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />;
+// Right under the video, where people look when it ends. server/seo.ts has the same button for the first moment of the page.
+export function Follow({ to }: { to: string }) {
+  return <a className="site-button site-fan" href={to} target="_blank" rel="noreferrer" onClick={() => count('follow_facebook', { item_id: location.pathname })}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{letter}</svg>{t('followUs')}</a>;
+}
 export function AutoplaySwitch({ on, flip }: { on: boolean; flip: () => void }) {
   // The words show for a moment after a tap, because a phone has no hover.
   const [told, tell] = useState(0);
@@ -82,7 +87,7 @@ export function Share({ title }: { title: string }) {
   const shared = (method: string) => count('share', { method, content_type: 'video', item_id: location.pathname });
   const places = [
     { name: 'WhatsApp', kind: 'whatsapp', href: 'https://wa.me/?text=' + text + '%0A' + link, icon: <><path d="M3 21l1.5-4.4A9 9 0 1 1 7.6 19.7z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path transform="translate(7.1 6.9) scale(.41)" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></> },
-    { name: 'Facebook', kind: 'facebook', href: 'https://www.facebook.com/sharer/sharer.php?u=' + link, icon: <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /> },
+    { name: 'Facebook', kind: 'facebook', href: 'https://www.facebook.com/sharer/sharer.php?u=' + link, icon: letter },
     { name: 'X', kind: 'x', href: 'https://x.com/intent/post?text=' + text + '&url=' + link, icon: <path transform="translate(2.4 2.4) scale(.8)" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /> }
   ];
   return <div className="site-share" role="group" aria-label={t('share')}>

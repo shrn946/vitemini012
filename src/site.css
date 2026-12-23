@@ -486,6 +486,8 @@
 .site-hero .site-watch{display:grid;grid-template-columns:minmax(0,352px) minmax(0,1fr);gap:44px;align-items:center}
 .site-rise.site-watch>*{animation:none}
 .site .site-player{display:block;width:100%;height:auto;max-width:352px;max-height:none;aspect-ratio:352/626;object-fit:cover;margin:0 auto;background:var(--plum);border:0;border-radius:28px;box-shadow:0 0 0 4px var(--plum),0 14px 30px #2b105533}
+.site .site-button.site-fan{display:flex;justify-content:center;max-width:360px;margin:20px auto 0;background:#1259c3;color:var(--white)}.site .site-fan svg{width:22px;height:22px}
+@media(hover:hover){.site .site-button.site-fan:not(.hot):not([aria-pressed=true]):hover{background:#0d469b}}
 .site .site-watch h1{font-size:clamp(28px,3.6vw,46px);line-height:1.15;margin:0 0 12px;text-wrap:balance}
 .site-watch p{white-space:pre-line;overflow-wrap:anywhere;max-width:60ch}
 .site-watch small{font-weight:700}

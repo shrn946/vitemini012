@@ -26,6 +26,10 @@ Newest information first. Last updated 2026-12-24.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
 
+## 2026-12-24: Follow button on video pages
+
+- **Follow us on Facebook** stands right under the video (`Follow` in `src/Watch.tsx`, and in `server/seo.ts`). Google Analytics counts it as `follow_facebook`.
+
 ## 2026-12-24: Subscribers page and emails
 
 - **Subscribers** in the admin app lists the addresses from the Subscribe form and sends emails to them through Resend (`server/mail.ts`, `server/letter.ts`, `src/Subscribers.tsx`). It can preview, send a test to yourself, copy, download and delete.

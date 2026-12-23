@@ -32,6 +32,7 @@ test('the video page is complete and cannot be broken by a title', () => {
   assert.match(html, /rel="canonical" href="https:&#47;|rel="canonical" href="https:\/\/minigiggles\.com\/video\/ice-cream/);
   assert.match(html, /href="\/video\/next-55555"/);
   assert.match(html, /<video class="player"[^>]+src="\/clip\/122135638455421310\.mp4"/);
+  assert.match(html, /<\/video><a class="button fan" href="https:\/\/www\.facebook\.com\/theminigiggles"/);
   assert.match(videoPage(post, [], 'MiniGiggles', seo, true), /<iframe[^>]+facebook\.com\/plugins\/video\.php\?href=https%3A%2F%2Fwww\.facebook\.com%2Freel%2F1%2F/);
 });
 test('the sitemap lists videos that have a cover', () => {

@@ -69,6 +69,7 @@ const words = {
   neverMiss: 'Never miss one',
   neverText: 'New videos land on our Facebook Page.',
   followFacebook: 'Follow on Facebook',
+  followUs: 'Follow us on Facebook',
   find: 'What you’ll find',
   desi: 'Desi comedy',
   desiText: 'Jokes and comebacks in Urdu and Punjabi.',
