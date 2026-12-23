@@ -13,12 +13,12 @@ Newest information first. Last updated 2026-12-24.
 ### Still to do
 
 1. Google Search Console: verified with a DNS text record and the sitemap submitted on 2026-12-24. Keep that record. Look at **Pages** after a week.
-2. Supabase Auth: set the Site URL to `https://theminigiggles.com`, add it to the redirect URLs, and set up a mail service for sign-up emails.
+2. Supabase Auth: the Site URL, redirect URLs and sending through Resend (SMTP) were set on 2026-12-24. Register once with a new address to check the whole way.
 3. Upload one video as a test. Uploading, scheduling, deleting and comments were tested only with a simulated Facebook.
 4. Facebook Videos: press Refresh statistics. If likes and comments stay empty, press Reconnect and approve every permission.
 5. For publishing comments and own covers: add `pages_manage_engagement` in the Meta app, then press Allow commenting.
 6. For AI comments and ideas: add `GEMINI_API_KEY` in Vercel and redeploy.
-7. Resend: the domain and the key are in place. Check that the first emails arrive.
+7. Emails to hello@theminigiggles.com arrive in Resend, Inboxes. Look in its Spam folder every week. The MX record at Spaceship is needed for this: keep it.
 
 ### Ideas for later
 
@@ -37,7 +37,7 @@ Newest information first. Last updated 2026-12-24.
 ## 2026-12-24: Privacy policy
 
 - `/privacy` (`src/Privacy.tsx`), linked in the footer and in the cookie question. Change the text and its date whenever the site stores or shares something new.
-- Visitors ask on the Facebook Page to have their data deleted. Do it in Supabase: Authentication, Users (this also removes their likes), and on the Subscribers page of the admin app.
+- Visitors write to hello@theminigiggles.com or on the Facebook Page to have their data deleted. Do it in Supabase: Authentication, Users (this also removes their likes), and on the Subscribers page of the admin app.
 
 ## 2026-12-24: Google Analytics
 

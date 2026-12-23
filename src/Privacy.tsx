@@ -24,13 +24,13 @@ export default function Privacy({ facebook, settings }: { facebook: string; sett
     <p>Our videos are stored by Facebook. When one plays here, also as a short preview, your browser gets it from Facebook, so Facebook receives your IP address and details about your browser. Some video pages use Facebook's own player, which can set Facebook's cookies. <Out to="https://www.facebook.com/privacy/policy/">Facebook's privacy policy</Out></p>
     <p>The share buttons send nothing until you press one. The site you choose then follows its own rules.</p>
     <h2>Who helps us run the website</h2>
-    <p>Vercel hosts the website, Supabase stores accounts, likes and email addresses, and Resend sends our emails, so it gets the addresses we write to. Like any web host, they handle technical details such as your IP address to deliver the site and keep it safe. These companies, Google and Facebook may handle information in other countries, including the United States.</p>
+    <p>Vercel hosts the website, Supabase stores accounts, likes and email addresses, and Resend sends our emails and receives the ones you send us, so it gets your address and your message. Like any web host, they handle technical details such as your IP address to deliver the site and keep it safe. These companies, Google and Facebook may handle information in other countries, including the United States.</p>
     <h2>Children</h2>
     <p>Our cartoons are for the whole family, and nobody needs an account to watch them. Accounts and email sign-ups are only for people aged 13 or over, or older where their country asks for it. If your child has given us an email address, tell us and we will delete it.</p>
     <h2>How long we keep it, and your choices</h2>
     <p>We keep your account and your email address until you ask us to delete them. You can also ask for a copy of what we have about you, ask us to correct it, or stop our emails. We answer within 30 days. If you are not happy with our answer, you can complain to the data protection office in your country.</p>
     <h2>Contact us</h2>
-    <p>MiniGiggles runs this website. Send us a message on <Out to={facebook}>our Facebook Page</Out>. Tell us which email address you used here, but never send your password.</p>
+    <p>MiniGiggles runs this website. Write to <a href="mailto:hello@theminigiggles.com">hello@theminigiggles.com</a> or send us a message on <Out to={facebook}>our Facebook Page</Out>. Tell us which email address you used here, but never send your password.</p>
     <h2>Changes</h2>
     <p>When something changes, we update this page and the date at the top.</p>
   </div>;
