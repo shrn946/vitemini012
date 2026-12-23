@@ -1,4 +1,5 @@
-import { admin, graph, open, type Req, type Res } from '../server/core.js';
+import { admin, graph, reveal, store, type Req, type Res } from '../server/core.js';
+import { refresh } from '../server/meta.js';
 
 // Public, read-only feed for /site. It returns only fields already visible on the Facebook Page.
 export default async function site(req: Req, res: Res) {
@@ -26,9 +27,16 @@ export default async function site(req: Req, res: Res) {
     // With more than one connected account there is no safe way to choose whose videos to publish.
     if (error || connections.length !== 1) return reply({ error: 'Videos are not available yet.' }, 503);
     const { owner, data } = connections[0];
-    const connection = open(data.secret);
+    const connection = reveal(data.secret);
     const page = connection.pages.find((p: { id: string }) => p.id === connection.selected);
     if (!page) return reply({ error: 'Videos are not available yet.' }, 503);
+    // The website asks for this once per visit, after showing the saved list.
+    if (new URL(req.url || '/', 'http://localhost').searchParams.has('refresh')) {
+      res.setHeader('Cache-Control', 'no-store');
+      const { added } = await refresh(store(owner), Date.now() + 35000);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ added }));
+    }
     // Hover preview: the address of one listed video. Meta's addresses expire, so they are fetched on demand.
     const preview = new URL(req.url || '/', 'http://localhost').searchParams.get('preview');
     if (preview !== null) {

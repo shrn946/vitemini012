@@ -102,10 +102,17 @@ export async function graph(path: string, token: string, params: Record<string, 
   }
   throw Error(limited ? 'Meta rate limit reached. Resume later.' : 'Meta request rejected (' + (j.error?.code || r.status) + '). Check Page permissions and API version.');
 }
+// facebook.com/theminigiggles: the Page in use until another one is picked, so reconnecting never leaves none.
+export const defaultPage = '1232977429899614';
+export function reveal(secret: string) {
+  const c = open(secret);
+  const has = (id: string) => c.pages?.some((p: { id: string }) => p.id === id);
+  return has(c.selected) || !has(defaultPage) ? c : { ...c, selected: defaultPage };
+}
 export async function connection(s: Store) {
   const row = await s.get('facebook_connections');
   if (!row?.data.secret) throw Error('Missing Facebook connection');
-  return open(row.data.secret);
+  return reveal(row.data.secret);
 }
 export async function active(s: Store) {
   const c = await connection(s);

@@ -14,6 +14,32 @@ export async function autoSync(s: Store, until: number) {
   if (before?.next && before.mode !== 'latest') await s.put('sync_jobs', before, id);
   return { added, more: Boolean(cursor) };
 }
+type Attachment = { type?: string; subattachments?: { data: Attachment[] } };
+const pause = 5 * 60000;
+// Runs when someone opens the website. At most once in five minutes it asks Facebook, in one small
+// request, whether the newest posts include an unknown video, and only then does a full sync.
+export async function refresh(s: Store, until: number) {
+  const now = Date.now();
+  const mark = { at: new Date(now).toISOString() };
+  const claim = await s.db.from('sync_jobs').update({ data: mark }).eq('owner', s.owner).eq('id', 'website')
+    .lt('data->>at', new Date(now - pause).toISOString()).select('id');
+  if (claim.error) throw Error('Database write failed');
+  if (!claim.data.length) {
+    // No row yet on the very first visit; a clash means another visitor is already checking.
+    const first = await s.db.from('sync_jobs').insert({ owner: s.owner, id: 'website', data: mark });
+    if (first.error) return { added: 0 };
+  }
+  const { id, access_token } = await active(s);
+  const newest = await graph(id + '/published_posts', access_token, { limit: '10', fields: 'id,attachments{type,subattachments{type}}' });
+  const isVideo = (a: Attachment): boolean => /video|reel/i.test(a.type || '') || !!a.subattachments?.data.some(isVideo);
+  const ids: string[] = newest.data.filter((p: { attachments?: { data: Attachment[] } }) => p.attachments?.data.some(isVideo)).map((p: { id: string }) => p.id);
+  const known = await s.db.from('facebook_posts').select('id').eq('owner', s.owner).in('id', ids);
+  if (known.error) throw Error('Database read failed');
+  const job = (await s.get('sync_jobs', id))?.data;
+  const unfinished = job?.mode === 'latest' && !!job.next;
+  if (known.data.length === ids.length && !unfinished) return { added: 0 };
+  return autoSync(s, until);
+}
 export async function sync(s: Store, mode: string, cursor?: string) {
   const {
     id,

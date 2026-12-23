@@ -237,6 +237,7 @@ function Deck({ videos }: { videos: Video[] }) {
     >
       {videos.map((v, i) => <SwiperSlide key={v.id}>
         <div className={'site-deal' + (i === active ? ' on' : '')}>
+          <span className="site-new">{t('latestVideo')}</span>
           <Shot key={String(i === active)} video={v} eager link={{ tabIndex: i === active ? 0 : -1 }} />
         </div>
       </SwiperSlide>)}
@@ -342,10 +343,11 @@ function LanguageMenu({ lang, pick }: { lang: Lang; pick: (lang: Lang) => void }
   </div>;
 }
 
-// Twelve at a time fills whole pages of four, three or two cards; Reset steps on to the next twelve.
+// Twelve at a time fills whole pages of three, two or one; Reset steps on to the next twelve.
+const girlSet = 12;
 function Girls({ pool }: { pool: Video[] }) {
   const [start, jump] = useState(0);
-  const videos = pool.slice(start, start + 12);
+  const videos = pool.slice(start, start + girlSet);
   const t = useText();
   const row = useRef<HTMLDivElement>(null);
   const move = (direction: number) => {
@@ -368,7 +370,7 @@ function Girls({ pool }: { pool: Video[] }) {
         <button type="button" className="site-button" aria-label={t('previous')} onClick={() => move(-1)}><ArrowLeft /></button>
         <button type="button" className="site-button" aria-label={t('next')} onClick={() => move(1)}><ArrowRight /></button>
       </div>
-      {pool.length > 12 && <button type="button" className="site-button site-reset" onClick={() => jump(start + 12 < pool.length ? start + 12 : 0)}><RotateCcw key={start} aria-hidden="true" />{t('reset')}</button>}
+      {pool.length > girlSet && <button type="button" className="site-button site-reset" onClick={() => jump(start + girlSet < pool.length ? start + girlSet : 0)}><RotateCcw key={start} aria-hidden="true" />{t('reset')}</button>}
     </div>
   </div>;
 }
@@ -430,6 +432,11 @@ export default function Site() {
       const body = await r.json();
       if (!r.ok) throw Error(body.error);
       load(body);
+      // The saved list is on screen; now see whether Facebook has a newer video and show it.
+      const { added } = await fetch('/api/site?refresh').then(r => r.json()).catch(() => ({}));
+      if (!added) return;
+      const fresh = await fetch('/api/site?after=' + Date.now()).catch(() => null);
+      if (fresh?.ok) load(await fresh.json());
     }).catch(() => warn('unavailable'));
     return () => removeEventListener('hashchange', change);
   }, []);
@@ -447,9 +454,17 @@ export default function Site() {
   useEffect(() => {
     const media = gsap.matchMedia();
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.utils.toArray<HTMLElement>('.site-wrap:not(.site-rise) > h2, .site-grid, .site-rows > div, .site-faq details, .site-old-head, .site-old .swiper, .site-girls h2, .site-arches, .site-subscribe > *, .site-foot > *').forEach(element => {
+      gsap.utils.toArray<HTMLElement>('.site-wrap:not(.site-rise) > h2:not(.site-girls h2), .site-grid, .site-rows > div, .site-faq details, .site-old-head, .site-old .swiper, .site-girls p, .site-subscribe > *, .site-foot > *').forEach(element => {
         gsap.from(element, { y: 56, opacity: 0, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: element, start: 'top 90%', once: true } });
       });
+      // Girl Gang: the title pops, cards are dealt in one by one, and the hearts drift at their own speeds.
+      if (document.querySelector('.site-girls')) {
+        const girls = { trigger: '.site-girls', start: 'top bottom', end: 'bottom top', scrub: .6 };
+        gsap.from('.site-girls h2', { scale: .6, opacity: 0, duration: .7, ease: 'back.out(2)', scrollTrigger: { trigger: '.site-girls h2', start: 'top 90%', once: true } });
+        gsap.from('.site-arches > *', { y: 90, scale: .8, rotation: i => i % 2 ? 9 : -9, opacity: 0, duration: .7, ease: 'back.out(1.6)', stagger: .1, clearProps: 'all', scrollTrigger: { trigger: '.site-arches', start: 'top 85%', once: true } });
+        gsap.from('.site-girls .site-arrows .site-button', { scale: 0, duration: .5, ease: 'back.out(2.5)', stagger: .12, clearProps: 'all', scrollTrigger: { trigger: '.site-girls .site-arrows', start: 'top 95%', once: true } });
+        gsap.fromTo('.site-hearts svg', { y: i => 60 + i * 25 }, { y: i => -60 - i * 25, ease: 'none', scrollTrigger: girls });
+      }
       gsap.to('.site-layers', { yPercent: 22, ease: 'none', scrollTrigger: { trigger: '.site-hero', start: 'top top', end: 'bottom top', scrub: true } });
     });
     return () => media.revert();
@@ -494,7 +509,7 @@ export default function Site() {
                 <a className="site-button" href="#videos">{t('allVideos')}</a>
               </div>
             </div>
-            {latest ? <Deck key={lang} videos={feed!.videos.slice(0, 3)} /> : <a className="site-tv" href={facebook} target="_blank" rel="noreferrer" aria-label={t('watchFacebook')}>
+            {latest ? <Deck key={lang + latest.id} videos={feed!.videos.slice(0, 6)} /> : <a className="site-tv" href={facebook} target="_blank" rel="noreferrer" aria-label={t('watchFacebook')}>
               <Shot />
             </a>}
         </Hero>

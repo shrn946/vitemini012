@@ -35,6 +35,7 @@ const words = {
   seeAll: ['See all {count} videos', 'تمام {count} ویڈیوز دیکھیں', 'सभी {count} वीडियो देखें'],
   previous: ['Previous video', 'پچھلی ویڈیو', 'पिछला वीडियो'],
   next: ['Next video', 'اگلی ویڈیو', 'अगला वीडियो'],
+  latestVideo: ['Latest video', 'تازہ ویڈیو', 'नया वीडियो'],
   reset: ['Reset: show another set', 'دوسری ویڈیوز دکھائیں', 'दूसरे वीडियो दिखाएँ'],
   videosText: ['Every giggle in one place. Search, sort and pick your next one.', 'ساری ہنسی ایک جگہ۔ تلاش کریں، ترتیب دیں اور اگلی ویڈیو چنیں۔', 'सारी हँसी एक जगह। खोजें, क्रम से लगाएँ और अगला वीडियो चुनें।'],
   search: ['Search videos', 'ویڈیوز تلاش کریں', 'वीडियो खोजें'],

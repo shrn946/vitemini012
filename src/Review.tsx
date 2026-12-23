@@ -89,6 +89,13 @@ export default function Review({
       current = false;
     };
   }, [pid]);
+  // Say why "Save to Facebook" cannot be pressed.
+  const locked = !post ? '' : pageName === 'Select a Page' ? 'Select a Facebook Page first.'
+    : !writes ? 'Editing is switched off on the server. In Vercel, set ENABLE_META_WRITES to true for Production, then redeploy.'
+      : post.source !== 'Graph' ? 'This post came from an imported archive, so it cannot be edited here.'
+        : busy ? 'Wait for the current task to finish.'
+          : !text.trim() ? 'Write some text first.'
+            : text === (post.description || '') ? 'Change the text or press Use suggestion first.' : '';
   const better = idea && post ? rewrite(post.description || '', ...idea) : '';
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url);
@@ -188,12 +195,12 @@ export default function Review({
             </div>
             <small>Nothing changes on Facebook until you press Save to Facebook.</small>
           </div>}
-          <button disabled={!writes || busy || post.source !== 'Graph' || !text.trim() || text === post.description} onClick={() => confirm('Replace the text of this Facebook post?') && run(() => call('edit', {
+          <button disabled={!!locked} onClick={() => confirm('Replace the text of this Facebook post?') && run(() => call('edit', {
             id: pid,
             message: text,
             confirm: pid
           }), 'Post updated')}>Save to Facebook</button>
-          {!writes && <small>Editing is disabled. Check the server settings and select a Page.</small>}
+          {locked && <small role="status">{locked}</small>}
           <small>{fmt(post.duration)}s · {fmt(post.views)} views · {fmt(post.plays)} Reel plays · {fmt(post.reach)} reach · {fmt(post.watch)} ms watched</small>
           <p>{performanceRule(post, c)}</p>
           <div className="row">{post.url && <a href={post.url} target="_blank" rel="noreferrer">Open post ↗</a>}{protect(post)}</div>
