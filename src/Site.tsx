@@ -7,7 +7,7 @@ import { A11y, Autoplay, EffectCards, EffectCoverflow, Keyboard, Navigation } fr
 import 'swiper/css';
 import 'swiper/css/effect-coverflow';
 import 'swiper/css/effect-cards';
-import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, Heart, History, Hourglass, Globe, Pause, Play, RotateCcw, Search, Shuffle, Sparkles, Volume2, VolumeX, Zap } from 'lucide-react';
+import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, Heart, History, Hourglass, Globe, Pause, Play, RotateCcw, Search, Shuffle, Sparkles, Volume2, VolumeX, Zap } from 'lucide-react';
 import './site.css';
 import { SignIn } from './Account';
 import { AccountHeader, Dashboard } from './AccountPage';
@@ -170,7 +170,9 @@ function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; au
     if (film.current) film.current.muted = true;
   }}>
     {video?.thumb && !broken && <img src={video.thumb} alt="" className={eager && !drawn ? 'waiting' : ''} loading={eager ? 'eager' : 'lazy'} onLoad={() => draw(true)} onError={() => fail(true)} />}
-    {eager && !drawn && !broken && <span className="site-loader" aria-hidden="true" />}
+    {/* No cover, or one that no longer opens: a smile instead of an empty box. */}
+    {video && (!video.thumb || broken) && <Laugh className="site-coverless" aria-hidden="true" />}
+    {eager && !drawn && !broken && (!video || video.thumb) && <span className="site-loader" aria-hidden="true" />}
     {clip && <video className={playing ? 'ready' : ''} src={clip} ref={film} playsInline preload="auto" onPlaying={() => {
       showing(true);
       wait(false);

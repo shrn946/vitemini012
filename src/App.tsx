@@ -170,6 +170,24 @@ export default function App({
       }
     })();
   }
+  // New Facebook videos come in by themselves: on opening the app, on coming back to it, and while it is open.
+  // The server asks Facebook at most once every two minutes, however often this runs.
+  const working = useRef(busy);
+  working.current = busy;
+  useEffect(() => {
+    const look = async () => {
+      if (document.hidden || working.current) return;
+      const { added } = await fetch('/api/site?refresh').then(r => r.json()).catch(() => ({}));
+      if (added) void client.invalidateQueries();
+    };
+    void look();
+    const timer = setInterval(look, 125000);
+    addEventListener('focus', look);
+    return () => {
+      clearInterval(timer);
+      removeEventListener('focus', look);
+    };
+  }, []);
   const run: Run = (fn, msg) => start('Working', fn, msg);
   function navigate(i: number) {
     go(i);
@@ -230,6 +248,7 @@ export default function App({
     </div>}</>;
   const errors = [localQ, postQ, linkQ, settings, protectedQ, dup, seo, queue, sync, search, history, notifications, log].find(q => q.error);
   return <div className={'shell ' + (collapsed ? 'collapsed' : '')}>
+    {!collapsed && <button className="scrim" aria-label="Close menu" onClick={() => fold(true)} />}
     <aside>
       <Brand />
       <nav>{menu.map(([i, Icon]) => <div key={i}>{heads[i] && <small>{heads[i]}</small>}
@@ -243,12 +262,12 @@ export default function App({
       <header>
         <div className="row">
           <button aria-label="Toggle sidebar" onClick={() => fold(!collapsed)}><PanelLeft /></button>
-          <b>MiniGiggles</b>
+          <b className="on-phone">MiniGiggles</b>
           <a className="visit" href={import.meta.env.DEV ? 'https://vitemini012-3fn5.vercel.app/' : '/'} target="_blank" rel="noreferrer" title="Open the live MiniGiggles website" aria-label="Open the live MiniGiggles website"><Globe /><span>View website</span></a>
         </div>
         <div className="row">{theme}
           <button aria-label="Notifications" onClick={() => navigate(18)}>
-            <Bell />{config.notifications && notifications.data?.length || ''}</button>
+            <Bell />{config.notifications && !!notifications.data?.length && <span className="count">{notifications.data.length}</span>}</button>
           <span className="avatar" title={email}>{email[0]?.toUpperCase()}</span>
           <button aria-label="Sign out" onClick={() => db.auth.signOut()}><LogOut /></button>
         </div>
@@ -267,25 +286,30 @@ export default function App({
  {!item && banner}{errors && <p role="alert">{errors.error?.message}</p>}
  {localQ.isPending || postQ.isPending ? <div className="skeleton">Loading library…</div> : <>
  {page === 0 && <Dashboard insights={snapshots.data || empty} owner={owner} zone={config.zone} posts={p} metrics={[1, 14].map(i => [names[i], lists[i].length, i] as [string, number, number])} go={navigate} />}
- {page === 1 && <section>
-            <Connection run={run} status={status.data} />
-            <hr />
+ {page === 1 && <section className="split">
+            <div>
+              <h2>Facebook Page</h2>
+              <Connection run={run} status={status.data} />
+            </div>
+            <div>
+            <h2>Sync</h2>
+            <p>{last?.count ?? 0} posts in last sync · {p.filter(v => v.views != null).length} of {p.length} have views.</p>
             <div className="row">
  {['all', 'latest', 'stats'].map((mode, i) => <button disabled={busy || !status.data?.selected} key={mode} onClick={() => syncPage(mode)}>{['Sync all available', 'Sync latest', 'Refresh statistics'][i]}</button>)}{last?.next && <button onClick={() => syncPage(last.mode, true)}>Resume sync</button>}
+            </div>
  <label>Import archive<input disabled={busy} type="file" accept=".zip,.json,.csv" onChange={e => {
                   const f = e.target.files?.[0];
                   if (f) start('Importing archive', async () => (await importArchive(f, control.current, count)) + ' records imported');
                   e.target.value = '';
                 }} />
               </label>
-            </div>
- <p>{last?.count ?? 0} posts in last sync · {p.filter(v => v.views != null).length} of {p.length} have views.</p>
             <small>{last?.partial ? 'Some figures are missing. ' : ''}{Object.keys(last?.denied || {}).length ? 'Not available from Facebook: ' + Object.entries(last?.denied || {}).map(([what, code]) => what + (code === 'none' ? ' (sent no figures)' : ' (error ' + code + ')')).join(', ') + '. ' : ''}Published posts and archives may omit videos. For Reels, views are plays.</small>
+            </div>
           </section>}
  {lists[page] && <Library items={lists[page]} owner={owner} zone={config.zone} run={run} saved={search.data || empty} selected={selected} select={select} open={open} />}
- {[15, 16, 18].includes(page) && <section>{!log.data?.length && <p>No records yet.</p>}{[...(log.data || empty)].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(r => <article key={r.id}>{r.data.message || r.data.title || r.id}
-              <small>{new Date(r.created_at).toLocaleString()} · {r.data.record}</small>
-            </article>)}</section>}
+ {[15, 16, 18].includes(page) && <section>{!log.data?.length && <div className="empty"><History /><h3>No records yet</h3><p>New ones are listed here, newest first.</p></div>}<ul className="log">{[...(log.data || empty)].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(r => <li key={r.id}><span>{r.data.message || r.data.title || r.id}{r.data.record && <small>{r.data.record}</small>}</span>
+              <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleString()}</time>
+            </li>)}</ul></section>}
  {page === 23 && <Find status={status.data} run={run} busy={busy} go={() => navigate(19)} />}
  {page === 19 && <Saved run={run} busy={busy} talk={talk} />}
  {page === 20 && <Comments posts={p} config={config} status={status.data} run={run} busy={busy} target={target} aim={aim} />}

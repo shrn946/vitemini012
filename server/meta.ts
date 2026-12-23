@@ -15,9 +15,10 @@ export async function autoSync(s: Store, until: number) {
   return { added, more: Boolean(cursor) };
 }
 type Attachment = { type?: string; subattachments?: { data: Attachment[] } };
-const pause = 5 * 60000;
-// Runs when someone opens the website. At most once in five minutes it asks Facebook, in one small
-// request, whether the newest posts include an unknown video, and only then does a full sync.
+const pause = 2 * 60000;
+// Runs when someone opens the website or has the admin app open. At most once in two minutes it asks Facebook, in one small
+// request, whether the newest posts include an unknown video, and only then does a full sync. A video saved while
+// Facebook was still processing it has no cover yet, so it is read again during its first day.
 export async function refresh(s: Store, until: number) {
   const now = Date.now();
   const mark = { at: new Date(now).toISOString() };
@@ -33,11 +34,12 @@ export async function refresh(s: Store, until: number) {
   const newest = await graph(id + '/published_posts', access_token, { limit: '10', fields: 'id,attachments{type,subattachments{type}}' });
   const isVideo = (a: Attachment): boolean => /video|reel/i.test(a.type || '') || !!a.subattachments?.data.some(isVideo);
   const ids: string[] = newest.data.filter((p: { attachments?: { data: Attachment[] } }) => p.attachments?.data.some(isVideo)).map((p: { id: string }) => p.id);
-  const known = await s.db.from('facebook_posts').select('id').eq('owner', s.owner).in('id', ids);
+  const known = await s.db.from('facebook_posts').select('id,data').eq('owner', s.owner).in('id', ids);
   if (known.error) throw Error('Database read failed');
   const job = (await s.get('sync_jobs', id))?.data;
   const unfinished = job?.mode === 'latest' && !!job.next;
-  if (known.data.length === ids.length && !unfinished) return { added: 0 };
+  const bare = known.data.some(({ data: p }) => !p.thumb && Date.parse(p.published) > now - 20 * 3600000);
+  if (known.data.length === ids.length && !unfinished && !bare) return { added: 0 };
   return autoSync(s, until);
 }
 // Facebook labels Reels as ordinary videos in a post, so ask for both kinds: it leaves out what does not apply.
@@ -120,7 +122,7 @@ export async function sync(s: Store, mode: string, cursor?: string) {
       description: p.message || '',
       published: p.created_time,
       url: p.permalink_url,
-      thumb: a.media?.image?.src || p.full_picture,
+      thumb: a.media?.image?.src || p.full_picture || old?.thumb,
       type: a.type,
       status: 'Published',
       source: 'Graph'
@@ -140,11 +142,12 @@ export async function sync(s: Store, mode: string, cursor?: string) {
     if (video && /^\d+$/.test(video)) {
       try {
         const v = await graph(video, t, {
-          fields: 'id,length,title,description,format'
+          fields: 'id,length,title,description,format,picture'
         });
         record.duration = v.length;
         record.title = v.title || record.title;
         const f = v.format?.at(-1);
+        record.thumb ||= f?.picture || v.picture;
         if (f) {
           record.width = f.width;
           record.height = f.height;

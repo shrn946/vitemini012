@@ -3,6 +3,7 @@ export const ResponsiveContainer = ({
   children
 }: PropsWithChildren) => children;
 export const Bar = () => null,
+  CartesianGrid = Bar,
   Tooltip = Bar,
   XAxis = Bar,
   YAxis = Bar;

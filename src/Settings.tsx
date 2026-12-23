@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { call, db, save } from './data';
+import { Badge } from './components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
 import { Button } from './components/ui/button';
 import type { Settings as Config } from './match';
 import type { Run } from './ui';
@@ -46,7 +48,8 @@ export function Connection({
       }))}>
         <option value="">Select Page</option>{status.pages.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
  <small>User token expiry · {status.expires ? new Date(status.expires).toLocaleString() : 'Unknown'}
-        <br />Granted · {status.granted.join(', ')}</small>
+</small>
+      <details><summary>Permissions granted ({status.granted.length})</summary><small>{status.granted.join(', ')}</small></details>
     </>}
  <div className="row">
       <Button onClick={() => run(async () => {
@@ -73,8 +76,9 @@ export default function Settings({
   const [tab, set] = useState(0),
     [c, change] = useState(config);
   return <section>
-    <div className="row">{tabs.map((t, i) => <button className={i === tab ? 'active' : ''} key={t} onClick={() => set(i)}>{t}</button>)}</div>
-    <hr />
+    <Tabs orientation="vertical" value={String(tab)} onValueChange={v => set(+v)}>
+    <TabsList aria-label="Settings">{tabs.map((t, i) => <TabsTrigger key={t} value={String(i)}>{t}</TabsTrigger>)}</TabsList>
+    <TabsContent value={String(tab)}>
     <h2>{tabs[tab]}</h2>
  {tab === 1 && <Connection status={status} run={run} />}
  {tab === 2 && <p>Urdu and Pakistani Punjabi audio uses Gemini directly or OpenAI transcription for Claude and OpenAI. Review all generated text.</p>}
@@ -108,10 +112,12 @@ export default function Settings({
         if (!(100 >= c.high && c.high > c.possible && c.possible > c.review && c.review > 0 && c.protect >= c.keep && c.keep > c.improve && c.improve > c.edit && c.edit > 0 && c.days >= 0 && Number.isInteger(c.limit) && c.limit >= 1 && c.limit <= 30 && c.slots.split(',').every(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t.trim())))) throw Error('Check thresholds, daily limit and HH:mm slots.');
         await save('app_settings', 'main', c);
       }, 'Preferences saved')}>Save settings</Button>}</div>
+    </TabsContent>
+    </Tabs>
  <hr />
     <h3>Server configuration</h3>{!status ? <p>Check Vercel Functions and the service role key.</p> : <>
-      <p>Facebook writes {status.writes ? 'enabled' : 'disabled'}</p>{Object.entries(status.configured).map(([k, v]) => <div className="row between" key={k}>
+      <p>Facebook writes {status.writes ? 'enabled' : 'disabled'}</p>{Object.entries(status.configured).map(([k, v]) => <div className="row between setting" key={k}>
         <code>{k}</code>
-        <span>{v ? 'Configured' : 'Missing'}</span>
+        <Badge tone={v ? 'good' : 'warn'}>{v ? 'Configured' : 'Missing'}</Badge>
       </div>)}</>}</section>;
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { remove, save, useRows } from './data';
 import { date, fmt, type Run } from './ui';
+import { Badge } from './components/ui/badge';
+import { MenuItem, MoreMenu } from './components/ui/dropdown-menu';
 import { Button } from './components/ui/button';
 // Saved videos and saved ideas share this table, told apart by kind.
 export const notes = 'video_categories';
@@ -61,26 +63,28 @@ export default function Saved({ run, busy, talk }: { run: Run; busy: boolean; ta
     <section>
       <div className="row between">
         <h2>Saved videos ({list.length})</h2>
-        <div className="row">{['All', ...kinds].map(k => <button key={k} aria-pressed={show === k} className={show === k ? 'active' : ''} onClick={() => filter(k)}>{k}</button>)}</div>
+        <div className="segment">{['All', ...kinds].map(k => <button key={k} aria-pressed={show === k} onClick={() => filter(k)}>{k}</button>)}</div>
       </div>
       {q.error ? <p role="alert">{q.error.message}</p> : !shown.length && <p>{q.isPending ? 'Loading…' : list.length ? 'No ' + show.toLowerCase() + ' videos saved.' : 'No videos saved yet. Add the first one above.'}</p>}
       <div className="notes">{shown.map(({ id: key, data: v, created_at }) => <article key={key}>
-        <small>{v.kind} · {v.page || 'Unknown Page'} · saved {date(created_at)}</small>
+        <div className="row"><Badge tone={v.kind === 'Trending' ? 'good' : ''}>{v.kind}</Badge><small>{v.page || 'Unknown Page'} · saved {date(created_at)}</small></div>
         <h3 dir="auto">{v.title}</h3>
         <p>{counts.map(k => fmt(v[k]) + ' ' + k).join(' · ')}{v.views > 0 && [v.likes, v.comments, v.shares].some(n => n != null) && ' · ' + fmt(((v.likes || 0) + (v.comments || 0) + (v.shares || 0)) / v.views * 100) + '% engagement'}</p>
         {v.note && <p dir="auto">{v.note}</p>}
         <div className="row">
           <a href={v.url} target="_blank" rel="noreferrer">Open video ↗</a>
           <button onClick={() => talk('saved:' + key)}>Write comment</button>
-          <button onClick={() => {
-            edit(key);
-            set(Object.fromEntries(Object.entries(blank).map(([k, d]) => [k, String(v[k] ?? d)])) as Form);
-            scrollTo({ top: 0 });
-          }}>Edit</button>
-          <button disabled={busy} onClick={() => confirm('Delete this saved video?') && run(async () => {
-            await remove(notes, key);
-            if (id === key) reset();
-          }, 'Deleted')}>Delete</button>
+          <MoreMenu label={'More for ' + v.title}>
+            <MenuItem onSelect={() => {
+              edit(key);
+              set(Object.fromEntries(Object.entries(blank).map(([k, d]) => [k, String(v[k] ?? d)])) as Form);
+              scrollTo({ top: 0 });
+            }}>Edit</MenuItem>
+            <MenuItem danger disabled={busy} onSelect={() => confirm('Delete this saved video?') && run(async () => {
+              await remove(notes, key);
+              if (id === key) reset();
+            }, 'Deleted')}>Delete</MenuItem>
+          </MoreMenu>
         </div>
       </article>)}</div>
     </section>

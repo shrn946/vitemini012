@@ -7,7 +7,9 @@ import type { Clip } from './match';
 import { cached, type Directory } from './scanner';
 import { stage } from './stage';
 import { date, fmt, title, type Run } from './ui';
+import { Badge } from './components/ui/badge';
 import { Button } from './components/ui/button';
+import { MenuItem, MoreMenu } from './components/ui/dropdown-menu';
 // The comparison with Facebook is made on the computer that holds the videos and stored here:
 // report:N holds the files, pics:N their small pictures, choice:HASH what the person decided.
 const table = 'video_fingerprints';
@@ -16,6 +18,7 @@ type State = 'new' | 'check' | 'uploaded' | 'sending' | 'unsure';
 const labels: Record<State, string> = { new: 'Not uploaded', check: 'Please check', uploaded: 'Already uploaded', sending: 'Uploading', unsure: 'Upload not confirmed' };
 type Line = Item & { state: State; name: string; folder: string; job?: Row; choice?: { same: boolean; post?: string }; match?: Clip };
 const ranges: Record<string, [string, number, number]> = { low: ['Under 100 views', 0, 100], some: ['100 to 999 views', 100, 1000], good: ['1,000 to 9,999 views', 1000, 10000], top: ['10,000 views or more', 10000, Infinity] };
+const tones: Record<State, '' | 'good' | 'warn' | 'muted'> = { new: '', check: 'warn', uploaded: 'good', sending: 'muted', unsure: 'warn' };
 const size = 25;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 async function read(like: string) {
@@ -129,18 +132,24 @@ export default function Report({ edit, posts, owner, status, run, busy, banner }
         <button onClick={() => run(async () => download('upload-report.csv', toCsv([['File', 'Folder', 'Other copies', 'Seconds', 'AI marker', 'Result', 'Picture match %', 'Views', 'Facebook video', 'Facebook link'], ...shown.map(l => [l.name, l.folder, l.files.slice(1).join(' | '), l.dur, l.ai ? 'Yes' : 'No', labels[l.state], l.score, l.match?.views ?? '', l.match ? title(l.match) : '', l.match?.url || ''])])), 'Report downloaded')}>Download CSV</button>
       </div>
       {!slice.length ? <div className="empty"><Search /><h3>No files here</h3><p>Change the search or the filters.</p></div> : <div className="scroll frame"><table>
-        <thead><tr>{['File', 'Folder', 'Type', 'Facebook match', 'Views', 'Result', ''].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+        <thead><tr>{['File', 'Facebook match', 'Views', 'Result', ''].map((h, i) => <th key={i} className={h === 'Views' ? 'num' : undefined}>{h}</th>)}</tr></thead>
         <tbody>{slice.map(l => <tr key={l.sha}>
           <td><button className="video" onClick={() => view(l.sha)}>
             <Picture src={pics[l.sha]} />
-            <div><b title={l.name}>{l.name}</b><small>{l.dur}s · {(l.size / 1048576).toFixed(1)} MB{l.files.length > 1 && ' · ' + l.files.length + ' copies'}</small></div>
+            <div><b title={l.name}>{l.name}</b><small>{l.folder} · {l.dur}s · {(l.size / 1048576).toFixed(1)} MB{l.files.length > 1 && ' · ' + l.files.length + ' copies'}</small><small>{l.ai ? 'AI marker found' : 'No AI marker'}</small></div>
           </button></td>
-          <td>{l.folder}</td>
-          <td>{l.ai ? 'AI' : 'No AI marker'}</td>
           <td>{l.match ? <a className="video row" href={l.match.url} target="_blank" rel="noreferrer"><Picture src={l.match.thumb} /><div><b>{title(l.match)}</b><small>{l.choice || l.job ? '' : l.score + '% picture match · '}{date(l.match.published)}</small></div></a> : '—'}</td>
           <td className={views(l) == null ? 'num none' : 'num'}>{fmt(views(l))}</td>
-          <td><span className={'pill ' + l.state}>{labels[l.state]}</span></td>
-          <td className="actions">{l.state === 'uploaded' && l.match && <button onClick={() => edit(l.match!)}>Edit title and tags</button>}{(l.state === 'new' ? ['Upload'] : l.state === 'uploaded' ? ['Upload again', ...(l.match ? ['Delete'] : [])] : ['Check']).map(a => <button key={a} onClick={() => view(l.sha)}>{a}</button>)}</td>
+          <td><Badge tone={tones[l.state]}>{labels[l.state]}</Badge></td>
+          <td className="actions"><div>
+            {l.state === 'uploaded' ? <>
+              {l.match && <button onClick={() => edit(l.match!)}>Edit title and tags</button>}
+              <MoreMenu label={'More for ' + l.name}>
+                <MenuItem onSelect={() => view(l.sha)}>Upload again</MenuItem>
+                {l.match && <MenuItem danger onSelect={() => view(l.sha)}>Delete</MenuItem>}
+              </MoreMenu>
+            </> : <button onClick={() => view(l.sha)}>{l.state === 'new' ? 'Upload' : 'Check'}</button>}
+          </div></td>
         </tr>)}</tbody>
       </table></div>}
       <nav className="pager" aria-label="Report pages">

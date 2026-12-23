@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Search, LayoutGrid, List, Download, SlidersHorizontal } from 'lucide-react';
+import { Badge } from './components/ui/badge';
 import { save, type Row } from './data';
 import { usePref, title, date, Thumb, fmt, day, type Run } from './ui';
 import { type Clip, engagement } from './match';
@@ -67,7 +68,7 @@ export default function Library({
   const check = (ids: string[]) => <input aria-label="Select videos" type="checkbox" checked={!!ids.length && ids.every(id => selected.includes(id))} onChange={e => select(e.target.checked ? [...new Set([...selected, ...ids])] : selected.filter(id => !ids.includes(id)))} />;
   const info = (v: Clip) => <>
     <b>{title(v)}</b>
-    <small>{v.name && v.title ? v.title : v.description || v.status}</small>
+    {v.name && v.title && <small>{v.title}</small>}
   </>;
   const link = (v: Clip) => {
     const mark = () => !opened.includes(v.id) && remember([...opened, v.id]);
@@ -82,14 +83,14 @@ export default function Library({
         <input placeholder="Search videos" aria-label="Search videos" {...field('query')} />
       </div>
  <select aria-label="Filter" {...field('filter')}>{filters.map(t => <option key={t}>{t}</option>)}</select>
- <button onClick={() => toggle(!advanced)}>
+ <button aria-expanded={advanced} onClick={() => toggle(!advanced)}>
         <SlidersHorizontal />Filters</button>
  <button onClick={() => view(!grid)}>{grid ? <List /> : <LayoutGrid />}{grid ? 'List' : 'Grid'}</button>
  <button onClick={() => run(() => exportRows(filtered, false), 'CSV exported')}>
         <Download />CSV</button>
       <button onClick={() => run(() => exportRows(filtered, true), 'Workbook exported')}>Excel</button>
     </div>
- {advanced && <div className="row">{(['min', 'max', 'from', 'to', 'language', 'category'] as const).map((k, i) => <label key={k}>{i < 2 ? k + ' seconds' : k}
+ {advanced && <div className="fields more-filters">{(['min', 'max', 'from', 'to', 'language', 'category'] as const).map((k, i) => <label key={k}>{i < 2 ? k + ' seconds' : k}
         <input type={i < 2 ? 'number' : i < 4 ? 'date' : 'text'} {...field(k)} />
       </label>)}
       <button onClick={() => {
@@ -118,7 +119,7 @@ export default function Library({
           <small>{fmt(v.views)} views · SEO {fmt(v.seo)}</small>
         </button>{link(v)}
       </article>)}</div> : <div className="scroll frame"><table>
-        <thead><tr>{['', 'Video', 'Published', 'Seconds', 'Views', 'Likes', 'Reactions', 'Comments', 'Shares', 'Engagement %', 'SEO', 'Status', ''].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+        <thead><tr>{['', 'Video', 'Published', 'Seconds', 'Views', 'Likes', 'Reactions', 'Comments', 'Shares', 'Eng. %', 'SEO', 'Status', ''].map((h, i) => <th key={i} className={i > 2 && i < 11 ? 'num' : undefined} title={h === 'Eng. %' ? 'Engagement %' : undefined}>{h}</th>)}</tr></thead>
         <tbody>{slice.map(v => <tr key={v.id}>
             <td>{check([v.id])}</td>
             <td><button className="video" onClick={() => open(v)}>
@@ -126,7 +127,7 @@ export default function Library({
                 <div>{info(v)}</div>
               </button></td>
             <td>{date(v.published)}</td>{[v.duration, v.views, v.likes, v.reactions, v.comments, v.shares, engagement(v), v.seo].map((n, i) => <td key={i} className={n == null ? 'num none' : 'num'}>{n == null ? '—' : fmt(n)}</td>)}
-            <td>{v.status && <span className="pill">{v.status}</span>}</td>
+            <td>{v.status && <Badge>{v.status}</Badge>}</td>
             <td className="actions"><button onClick={() => open(v)}>{v.folder ? 'Review' : 'Edit'}</button> {link(v)}</td>
           </tr>)}</tbody>
       </table></div>}

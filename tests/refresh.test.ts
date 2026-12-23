@@ -32,7 +32,7 @@ function setup(saved: string[], posts: { id: string; type: string }[]) {
       return q;
     },
     insert: async ({ id, data }: any) => rows[name][id] ? { error: { code: '23505' } } : (rows[name][id] = { data }, { error: null }),
-    select: () => ({ eq: () => ({ in: async (_: string, ids: string[]) => ({ data: ids.filter(i => rows[name][i]), error: null }) }) })
+    select: () => ({ eq: () => ({ in: async (_: string, ids: string[]) => ({ data: ids.filter(i => rows[name][i]).map(id => ({ id, data: rows[name][id].data })), error: null }) }) })
   });
   const s = { owner: 'o', db: { from: table }, get: async (t: string, id = 'main') => rows[t]?.[id], put: async (t: string, data: any, id: string) => { (rows[t] ??= {})[id] = { data }; } } as unknown as Store;
   let calls = 0;
@@ -46,16 +46,25 @@ function setup(saved: string[], posts: { id: string; type: string }[]) {
   return { s, rows, calls: () => calls };
 }
 
-test('opening the website brings in a new Facebook video, at most every five minutes', async () => {
+test('opening the website brings in a new Facebook video, at most every two minutes', async () => {
   const x = setup(['p_1'], [{ id: 'p_2', type: 'video_inline' }, { id: 'p_1', type: 'video_inline' }]);
   assert.equal((await refresh(x.s, Date.now() + 5000)).added, 2);
   assert.equal(x.rows.facebook_posts.p_2.data.page, defaultPage);
   const before = x.calls();
   assert.equal((await refresh(x.s, Date.now() + 5000)).added, 0);
   assert.equal(x.calls(), before);
-  x.rows.sync_jobs.website.data.at = new Date(Date.now() - 6 * 60000).toISOString();
+  x.rows.sync_jobs.website.data.at = new Date(Date.now() - 3 * 60000).toISOString();
   assert.equal((await refresh(x.s, Date.now() + 5000)).added, 0);
   assert.equal(x.calls(), before + 1);
+});
+test('a video saved before its cover was ready is read again', async () => {
+  const x = setup(['p_1'], [{ id: 'p_1', type: 'video_inline' }]);
+  x.rows.facebook_posts.p_1.data = { published: new Date().toISOString(), title: 'Kept' };
+  const base = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: RequestInit) => new URL(url).pathname.endsWith('/9') ? Response.json({ length: 5, picture: 'https://x.fbcdn.net/a.jpg' }) : base(url, init)) as typeof fetch;
+  assert.equal((await refresh(x.s, Date.now() + 5000)).added, 1);
+  assert.equal(x.rows.facebook_posts.p_1.data.thumb, 'https://x.fbcdn.net/a.jpg');
+  assert.equal(x.rows.facebook_posts.p_1.data.title, 'Kept');
 });
 test('a new photo post does not start a sync', async () => {
   const x = setup([], [{ id: 'p_3', type: 'photo' }]);

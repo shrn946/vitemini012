@@ -511,3 +511,4 @@
 .site-deck .swiper-slide:not(:first-child) .site-deal{animation:site-fade 320ms ease backwards}
 @keyframes site-fade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.site-loader{animation-duration:2400ms}.site-deck .swiper-slide:not(:first-child) .site-deal{animation:none}}
+.site .site-coverless{width:38%;height:auto;aspect-ratio:1;color:var(--plum);opacity:.55;stroke-width:1.5}

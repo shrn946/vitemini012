@@ -26,6 +26,13 @@ Newest information first. Last updated 2026-12-23.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
 
+## 2026-12-23: Admin styling, automatic sync and missing covers
+
+- Admin pages restyled with shadcn/ui parts (badge, tabs, dropdown menu) in `src/components/ui`. The public site's design was not changed.
+- The admin app checks for new Facebook videos on opening, on coming back to it and every two minutes while open. The website checks on visits. Facebook is asked at most once every two minutes.
+- A video saved before Facebook had made its cover is read again during its first 20 hours. Until then the website shows a smiley.
+- Instagram publishing was discussed and declined.
+
 ## 2026-12-23: Saved search results, hero cards and website link
 
 - Find Videos: results show in a table, most viewed first. Every search is saved automatically (`video_fingerprints` rows named `find:COUNTRY:WORDS`), and opening a saved one uses no TinyFish requests. Ten more search tags, chosen from the Page's own topics.

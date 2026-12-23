@@ -105,8 +105,8 @@ export default function Find({ status, run, busy, go }: { status: any; run: Run;
         </div>
       </div>
       <p>Views and reactions are what the search engine last saw, so they can be out of date. A dash means they were not shown.</p>
-      {shown.length ? <div className="scroll"><table className="found">
-        <thead><tr><th>#</th><th>Video</th><th>Views</th><th>Reactions</th><th>Page</th><th>Actions</th></tr></thead>
+      {shown.length ? <div className="scroll frame"><table className="found">
+        <thead><tr><th>#</th><th>Video</th><th className="num">Views</th><th className="num">Reactions</th><th>Page</th><th>Actions</th></tr></thead>
         <tbody>{shown.slice(here * size, here * size + size).map((v, i) => <tr key={v.url}>
           <td>{here * size + i + 1}</td>
           <td><a className="video row" href={v.url} target="_blank" rel="noreferrer">
@@ -116,8 +116,8 @@ export default function Find({ status, run, busy, go }: { status: any; run: Run;
             }} /> : <span className="thumb"><Film /></span>}
             <b dir="auto" title={v.title}>{v.title}</b>
           </a></td>
-          <td><b>{fmt(v.views)}</b></td>
-          <td>{fmt(v.reactions)}</td>
+          <td className="num"><b>{fmt(v.views)}</b></td>
+          <td className="num">{fmt(v.reactions)}</td>
           <td className="by" dir="auto" title={v.page}>{v.page || '-'}</td>
           <td><button disabled={busy || q.isPending || saved.has(v.url)} onClick={() => run(() => save(notes, crypto.randomUUID(), { kind: 'Trending', url: v.url, title: v.title, page: v.page, note: v.note === v.title ? '' : v.note, views: v.views, likes: v.reactions }), 'Added to Saved Videos')}>{saved.has(v.url) ? 'In Saved Videos' : 'Add to Saved Videos'}</button></td>
         </tr>)}</tbody>
