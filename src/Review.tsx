@@ -8,6 +8,7 @@ import { type Clip, type Settings, type Link, compare, performanceRule, similari
 import { title, Thumb, fmt, type Run } from './ui';
 import { Button } from './components/ui/button';
 import { bestHour } from './Dashboard';
+import { rewrite, suggestion } from './suggest';
 export async function generate(local: Clip, owner: string, c: Settings, task: string, previous = {}) {
   const file = await getFile(local.id, owner);
   const info = await inspect(file, true);
@@ -72,6 +73,7 @@ export default function Review({
   const [upload, setUpload] = useState<AbortController>();
   const [text, type] = useState(post?.description || '');
   const [progress, staged] = useState('');
+  const [idea, suggest] = useState<[string, string]>();
   const link = links.find(l => l.local === lid && l.post === pid);
   const evidence = local && post ? compare(local, post, c) : null;
   const best = bestHour(posts, c.zone);
@@ -79,6 +81,15 @@ export default function Review({
     dialog.current?.showModal();
   }, []);
   useEffect(() => type(post?.description || ''), [pid, post?.description]);
+  useEffect(() => {
+    let current = true;
+    suggest(undefined);
+    suggestion(pid).then(s => current && suggest(s), () => {});
+    return () => {
+      current = false;
+    };
+  }, [pid]);
+  const better = idea && post ? rewrite(post.description || '', ...idea) : '';
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url);
   }, [url]);
@@ -166,6 +177,17 @@ export default function Review({
           <label>Post text (title and tags)
             <textarea rows={5} value={text} onChange={e => type(e.target.value)} />
           </label>
+          {idea && better !== post.description && <div className="suggestion">
+            <small>Suggested title and tags</small>
+            <strong dir="auto">{idea[0]}</strong>
+            <p>{idea[1]}</p>
+            <div className="row">
+              <button disabled={text === better} onClick={() => type(better)}>{text === better ? 'Suggestion added above' : 'Use suggestion'}</button>
+              {text !== (post.description || '') && <button onClick={() => type(post.description || '')}>Undo</button>}
+              <button onClick={() => run(() => navigator.clipboard.writeText(better), 'Copied')}><Copy />Copy</button>
+            </div>
+            <small>Nothing changes on Facebook until you press Save to Facebook.</small>
+          </div>}
           <button disabled={!writes || busy || post.source !== 'Graph' || !text.trim() || text === post.description} onClick={() => confirm('Replace the text of this Facebook post?') && run(() => call('edit', {
             id: pid,
             message: text,

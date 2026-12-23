@@ -79,3 +79,16 @@ dialog{position:fixed;inset:0;margin:auto;color:inherit;background:var(--panel);
 .pager button[aria-current],.pager button[aria-current]:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:#fff}
 .pager span{color:var(--muted);padding:0 4px}
 .pager-note{text-align:center;margin-top:10px;color:var(--muted)}
+.suggestion {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--soft);
+}
+.suggestion p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
