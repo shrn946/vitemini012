@@ -14,6 +14,8 @@ import { AccountHeader, Dashboard } from './AccountPage';
 import { point, show as begin, hush, silence, useSound } from './sound';
 import Subscribe from './Subscribe';
 import { AutoplaySwitch, Player, Share, useAutoplay } from './Watch';
+import { answer, decide, start } from './analytics';
+import Cookies from './Cookies';
 import { related } from './related';
 import { address, heads } from '../server/heads';
 import Gallery, { type Picture } from './Gallery';
@@ -421,6 +423,8 @@ export default function Site() {
   const [error, warn] = useState('');
   const [query, search] = useState('');
   const [auto, flip] = useAutoplay();
+  const [asking, ask] = useState(() => !answer());
+  useEffect(start, []);
   const [limit, more] = useState(watch ? 8 : 24);
   const [sort, order] = useState({ filter: 'newest', turn: 0, mix: [] as Video[] });
   useEffect(() => {
@@ -690,8 +694,12 @@ export default function Site() {
           {(feed?.pages?.length ? feed.pages : [{ name, url: facebook }]).map(p => <a key={p.url} href={p.url} target="_blank" rel="noreferrer">{p.name}<ArrowUpRight /></a>)}
         </nav>
       </div>
-      <small>© {new Date().getFullYear()} {name}</small>
+      <small>© {new Date().getFullYear()} {name} · <button type="button" className="site-link" onClick={() => ask(true)}>{t('cookies')}</button></small>
     </footer>
+    {asking && <Cookies choose={yes => {
+      decide(yes);
+      ask(false);
+    }} />}
     <nav className="site-float" aria-label="TikTok, Instagram">
       <ToTop />
       {watch && <AutoplaySwitch on={auto} flip={flip} />}

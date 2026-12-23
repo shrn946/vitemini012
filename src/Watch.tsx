@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Link2, Play, Share2 } from 'lucide-react';
+import { count } from './analytics';
 import { hush, soundWanted } from './sound';
 import { t } from './words';
 // The parts that only a video's own page has: its player, the autoplay switch and the share buttons.
@@ -13,7 +14,7 @@ export function useAutoplay() {
 type Film = { id: string; title: string; thumb?: string };
 export function Player({ video, player, auto }: { video: Film; player: string; auto: boolean }) {
   const film = useRef<HTMLVideoElement>(null);
-  const before = useRef(false);
+  const before = useRef(false), counted = useRef(false);
   useEffect(() => {
     const element = film.current;
     if (player) {
@@ -50,7 +51,12 @@ export function Player({ video, player, auto }: { video: Film; player: string; a
   }, [auto, player]);
   return player
     ? <iframe className="site-player" title={video.title} src={player + (auto ? '&autoplay=true' : '')} allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowFullScreen />
-    : <video ref={film} className="site-player" controls playsInline preload="none" poster={video.thumb} onPlay={() => hush(true)} onPause={() => hush(false)} src={'/clip/' + video.id.split('_').at(-1) + '.mp4'} />;
+    : <video ref={film} className="site-player" controls playsInline preload="none" poster={video.thumb} onPlay={() => {
+      hush(true);
+      if (counted.current) return;
+      counted.current = true;
+      count('video_play', { video_title: video.title, started: auto ? 'auto' : 'visitor' });
+    }} onPause={() => hush(false)} src={'/clip/' + video.id.split('_').at(-1) + '.mp4'} />;
 }
 export function AutoplaySwitch({ on, flip }: { on: boolean; flip: () => void }) {
   // The words show for a moment after a tap, because a phone has no hover.
@@ -73,6 +79,7 @@ export function Share({ title }: { title: string }) {
     return () => clearTimeout(timer);
   }, [copied]);
   const url = location.origin + location.pathname, link = encodeURIComponent(url), text = encodeURIComponent(title);
+  const shared = (method: string) => count('share', { method, content_type: 'video', item_id: location.pathname });
   const places = [
     { name: 'WhatsApp', kind: 'whatsapp', href: 'https://wa.me/?text=' + text + '%0A' + link, icon: <><path d="M3 21l1.5-4.4A9 9 0 1 1 7.6 19.7z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path transform="translate(7.1 6.9) scale(.41)" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></> },
     { name: 'Facebook', kind: 'facebook', href: 'https://www.facebook.com/sharer/sharer.php?u=' + link, icon: <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /> },
@@ -80,10 +87,13 @@ export function Share({ title }: { title: string }) {
   ];
   return <div className="site-share" role="group" aria-label={t('share')}>
     <strong aria-hidden="true">{t('share')}</strong>
-    {places.map(p => <a key={p.kind} className={p.kind} href={p.href} target="_blank" rel="noreferrer" aria-label={t('shareOn', { place: p.name })} title={p.name}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{p.icon}</svg></a>)}
-    <button type="button" aria-label={t('copyLink')} title={t('copyLink')} onClick={() => navigator.clipboard.writeText(url).then(() => copy(true), () => prompt(t('copyLink'), url))}>{copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}</button>
+    {places.map(p => <a key={p.kind} className={p.kind} href={p.href} target="_blank" rel="noreferrer" aria-label={t('shareOn', { place: p.name })} title={p.name} onClick={() => shared(p.name)}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{p.icon}</svg></a>)}
+    <button type="button" aria-label={t('copyLink')} title={t('copyLink')} onClick={() => {
+      shared('Copy link');
+      void navigator.clipboard.writeText(url).then(() => copy(true), () => prompt(t('copyLink'), url));
+    }}>{copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}</button>
     {/* Phones have a list of all their own apps. */}
-    {'share' in navigator && <button type="button" aria-label={t('shareMore')} title={t('shareMore')} onClick={() => void navigator.share({ title, url }).catch(() => {})}><Share2 aria-hidden="true" /></button>}
+    {'share' in navigator && <button type="button" aria-label={t('shareMore')} title={t('shareMore')} onClick={() => void navigator.share({ title, url }).then(() => shared('Phone')).catch(() => {})}><Share2 aria-hidden="true" /></button>}
     <small role="status">{copied && t('linkCopied')}</small>
   </div>;
 }

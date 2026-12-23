@@ -26,6 +26,11 @@ Newest information first. Last updated 2026-12-24.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
 
+## 2026-12-24: Google Analytics
+
+- `src/analytics.ts` sends visits to the Google Analytics property minigiggles (`G-5FE97B2M3M`), only from theminigiggles.com, only from the public pages and only after the visitor presses Accept. The answer can be changed with **Cookie settings** in the footer.
+- Besides pages, it counts `video_play` (not for Facebook's player, which tells nothing) and `share`. Advertising features are off.
+
 ## 2026-12-24: Titles of the main pages
 
 - Home, Videos, Gallery and About arrive with their own title, description, address and share picture, so WhatsApp and Facebook show them too. The texts are in `server/heads.ts`; the build writes one file per page (`vite.config.ts`).

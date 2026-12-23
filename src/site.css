@@ -536,3 +536,11 @@
 .site-float .autoplay b{font-size:12px;line-height:1;text-align:center}
 .site-float .autoplay.told span{opacity:1}
 @media(max-width:799px){.site .site-float button.autoplay{width:46px;height:46px}.site .site-float button.autoplay svg{width:16px;height:16px}.site-float .autoplay b{font-size:11px}}
+/* Cookie question: a small card at the bottom left, clear of the floating buttons. */
+.site-cookies{position:fixed;z-index:9;inset-inline-start:16px;bottom:16px;width:min(400px,calc(100% - 100px));padding:16px 18px;background:var(--white);border:4px solid var(--plum);border-radius:24px;box-shadow:0 18px 30px -14px #2b105599}
+.site .site-cookies p{margin:0;font-size:16px}
+.site .site-cookies p a{color:var(--plum);font-weight:700}
+.site-cookies div{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.site .site-cookies .site-button{flex:1;justify-content:center;padding:6px 16px;font-size:16px;white-space:nowrap}
+.site footer .site-link{color:inherit;font-size:inherit}
+@media(max-width:799px){.site-cookies{inset-inline-start:10px;bottom:10px;width:calc(100% - 76px);padding:12px 14px}}
