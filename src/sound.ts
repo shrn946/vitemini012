@@ -8,6 +8,13 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
+// While a video page's own video plays, the small previews keep moving but stay silent.
+let hushed = false;
+export function hush(on: boolean) {
+  hushed = on;
+  tune();
+}
+
 export function useSound() {
   const on = useSyncExternalStore(subscribe, soundWanted);
   return [on, () => {
@@ -20,7 +27,7 @@ export function useSound() {
 let clips: HTMLVideoElement[] = [];
 function tune() {
   clips.forEach((clip, i) => {
-    const heard = i === clips.length - 1 && soundWanted();
+    const heard = i === clips.length - 1 && soundWanted() && !hushed;
     if (!heard) clip.muted = true;
     if (clip.muted !== !heard) clip.muted = false;
     if (clip.paused || heard) clip.play().catch(() => {
@@ -42,5 +49,5 @@ export function silence(clip: HTMLVideoElement) {
 listeners.add(tune);
 // The first click, tap or key anywhere allows sound, so the playing card is heard from then on.
 for (const type of ['click', 'keydown']) globalThis.document?.addEventListener(type, () => {
-  if (clips.at(-1)?.muted && soundWanted()) tune();
+  if (clips.at(-1)?.muted && soundWanted() && !hushed) tune();
 });

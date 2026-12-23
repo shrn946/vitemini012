@@ -512,3 +512,11 @@
 @keyframes site-fade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.site-loader{animation-duration:2400ms}.site-deck .swiper-slide:not(:first-child) .site-deal{animation:none}}
 .site .site-coverless{width:38%;height:auto;aspect-ratio:1;color:var(--plum);opacity:.55;stroke-width:1.5}
+/* A single video's page: the player beside its title, on the same yellow as the other pages. */
+.site-hero .site-watch{display:grid;grid-template-columns:minmax(0,352px) minmax(0,1fr);gap:44px;align-items:center}
+.site-rise.site-watch>*{animation:none}
+.site .site-player{display:block;width:100%;height:auto;max-width:352px;max-height:none;aspect-ratio:352/626;object-fit:cover;margin:0 auto;background:var(--plum);border:0;border-radius:28px;box-shadow:0 0 0 4px var(--plum),0 14px 30px #2b105533}
+.site .site-watch h1{font-size:clamp(28px,3.6vw,46px);line-height:1.15;margin:0 0 12px;text-wrap:balance}
+.site-watch p{white-space:pre-line;overflow-wrap:anywhere;max-width:60ch}
+.site-watch small{font-weight:700}
+@media(max-width:799px){.site-hero .site-watch{grid-template-columns:1fr;gap:24px}}

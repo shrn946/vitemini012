@@ -59,6 +59,7 @@ const words = {
   littleText: ['Cheeky kids, family moments and everyday mischief.', 'شرارتی بچے، گھریلو لمحے اور روزمرہ کی شرارتیں۔', 'शरारती बच्चे, घर-परिवार के पल और रोज़ की शैतानियाँ।'],
   quick: ['Quick watches', 'جھٹ پٹ ویڈیوز', 'झटपट वीडियो'],
   quickText: ['Short clips you can enjoy in a spare minute.', 'مختصر کلپس جو ایک فارغ منٹ میں دیکھی جا سکیں۔', 'छोटे क्लिप जिन्हें एक खाली मिनट में देखा जा सके।'],
+  moreGiggles: ['More giggles', 'اور ہنسی', 'और हँसी'],
   startWith: ['Start with these', 'ان سے شروع کریں', 'इनसे शुरू करें'],
   browse: ['Browse all videos', 'تمام ویڈیوز دیکھیں', 'सभी वीडियो देखें'],
   goodToKnow: ['Good to know', 'جاننے کی باتیں', 'जानने लायक बातें'],

@@ -11,7 +11,7 @@ import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown
 import './site.css';
 import { SignIn } from './Account';
 import { AccountHeader, Dashboard } from './AccountPage';
-import { hear, silence, useSound } from './sound';
+import { hear, hush, silence, useSound } from './sound';
 import Subscribe from './Subscribe';
 import { useLikes, useVisitor, Visitor } from './likes';
 import { arrival, db } from './data';
@@ -23,7 +23,12 @@ type Video = { id: string; title: string; description: string; url: string; thum
 type Feed = { seo?: { domain: string; title: string; about: string }; name: string; pages?: { name: string; url: string }[]; videos: Video[] };
 const pages: [string, Key][] = [['', 'home'], ['videos', 'videos'], ['about', 'about']];
 const views = ['videos', 'about', 'account', 'register'];
-const section = () => views.includes(location.hash.slice(1)) ? location.hash.slice(1) : '';
+// On /video/… the server puts the video, its neighbours and the choice of player into the page.
+type Watch = { name: string; video: Video; more: Video[]; player: string };
+const watch: Watch | null = JSON.parse(document.getElementById('watch')?.textContent || 'null');
+// The other pages live on the front page, so from a video page their links lead back there.
+const home = watch ? '/' : '';
+const section = () => watch ? 'watch' : views.includes(location.hash.slice(1)) ? location.hash.slice(1) : '';
 const verifying = arrival.get('type') === 'signup';
 const staleLink = arrival.has('error_description');
 const startLanguage = () => languages.find(([id]) => id === localStorage.getItem('site-language'))?.[0] || 'en';
@@ -226,6 +231,34 @@ function Card({ video, auto }: { video: Video; auto?: boolean }) {
   </div>;
 }
 
+// Under a video the cards on screen take turns to play, one at a time, so a page never loads a whole grid of films.
+function Parade({ videos }: { videos: Video[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [inView, see] = useState<string[]>([]);
+  const [playing, turn] = useState('');
+  const [resting, rest] = useState(false);
+  const ids = videos.map(v => v.id).join();
+  useEffect(() => {
+    const visible = new Set<string>(), order = ids.split(',');
+    const watcher = new IntersectionObserver(entries => {
+      for (const e of entries) visible[e.isIntersecting ? 'add' : 'delete'](order[[...box.current!.children].indexOf(e.target)]);
+      see(order.filter(id => visible.has(id)));
+    }, { threshold: .6 });
+    for (const card of box.current?.children || []) watcher.observe(card);
+    return () => watcher.disconnect();
+  }, [ids]);
+  const now = inView.includes(playing) ? playing : inView[0] || '';
+  // The card under the mouse plays by itself, so nothing else starts meanwhile.
+  useEffect(() => {
+    if (!now || resting) return;
+    const timer = setTimeout(() => turn(inView[(inView.indexOf(now) + 1) % inView.length]), 7000);
+    return () => clearTimeout(timer);
+  }, [now, resting, inView]);
+  return <div className="site-grid" ref={box} onPointerEnter={e => {
+    if (e.pointerType === 'mouse') rest(true);
+  }} onPointerLeave={() => rest(false)}>{videos.map(v => <Card key={v.id} video={v} auto={v.id === now} />)}</div>;
+}
+
 // Words bounce in one at a time; a squiggle then draws itself under the second line. Words, not
 // letters, are split so Urdu and Hindi stay joined up.
 function Headline({ first, second }: { first: string; second: string }) {
@@ -420,7 +453,7 @@ function Girls({ pool }: { pool: Video[] }) {
 
 // A laughing speech bubble and a name whose letters bounce in one by one.
 function Logo({ name }: { name: string }) {
-  return <a className="site-name" href="#" dir="ltr" aria-label={name}>
+  return <a className="site-name" href={home + '#'} dir="ltr" aria-label={name}>
     <svg className="site-mark" viewBox="0 0 64 64" aria-hidden="true">
       <path className="bubble" d="M32 4C16 4 4 15 4 29c0 8 4 15 11 19l-3 12 14-7c2 .4 4 .5 6 .5 16 0 28-11 28-24.5S48 4 32 4z" />
       <path className="eyes" d="M17 24q4-6 9 0M38 24q4-6 9 0" />
@@ -458,8 +491,8 @@ export default function Site() {
   const [feed, load] = useState<Feed>();
   const [error, warn] = useState('');
   const [query, search] = useState('');
-  const [limit, more] = useState(24);
-  const [sort, order] = useState({ filter: 'newest', turn: 0, mix: [] as Video[] });
+  const [limit, more] = useState(watch ? 8 : 24);
+  const [sort, order] = useState({ filter: watch ? '' : 'newest', turn: 0, mix: [] as Video[] });
   const [lang, speak] = useState<Lang>(startLanguage);
   const t = (key: Key, values?: Record<string, string | number>) => translate(lang, key, values);
   useEffect(() => {
@@ -497,7 +530,7 @@ export default function Site() {
       removeEventListener('hashchange', change);
     };
   }, []);
-  const name = feed?.name || 'Mini Giggles';
+  const name = feed?.name || watch?.name || 'Mini Giggles';
   const visitor = useVisitor();
   // Visitors see the two account links; once signed in they see their likes instead.
   const menu: [string, Key][] = [...pages, ...(visitor.user ? [['account', 'account']] : [['account', 'signIn'], ['register', 'register']]) as [string, Key][]];
@@ -507,6 +540,17 @@ export default function Site() {
     if (staleLink || verifying && signedIn) location.hash = 'account';
   }, [signedIn]);
   const ready = !!feed;
+  // Facebook's player cannot tell us that it plays, but a click into it takes the focus away from the page.
+  useEffect(() => {
+    if (!watch?.player) return;
+    const left = () => document.activeElement?.className === 'site-player' && hush(true), back = () => hush(false);
+    addEventListener('blur', left);
+    addEventListener('focus', back);
+    return () => {
+      removeEventListener('blur', left);
+      removeEventListener('focus', back);
+    };
+  }, []);
   // Sections rise into place as they are scrolled to, and the hero layers lag behind the page.
   useEffect(() => {
     const media = gsap.matchMedia();
@@ -528,16 +572,18 @@ export default function Site() {
   }, [view, ready, lang]);
   const mine = visitor.liked.map(id => feed?.videos.find(v => v.id === id)).filter((v): v is Video => !!v);
   useEffect(() => {
+    // A video page keeps the title and address the server gave it.
+    if (watch) return;
     const seo = feed?.seo;
     document.title = seo?.title || name;
     if (!seo) return;
     // With SEO on in Settings, the home page tells Google its description and its one true address.
     const about = Object.assign(document.createElement('meta'), { name: 'description', content: seo.about }),
-      home = Object.assign(document.createElement('link'), { rel: 'canonical', href: 'https://' + seo.domain + '/' });
-    document.head.append(about, home);
+      address = Object.assign(document.createElement('link'), { rel: 'canonical', href: 'https://' + seo.domain + '/' });
+    document.head.append(about, address);
     return () => {
       about.remove();
-      home.remove();
+      address.remove();
     };
   }, [name, feed?.seo]);
   const found = (sort.filter === 'surprise' ? sort.mix : arrange(feed?.videos || [], sort.filter)).filter(v => (v.title + ' ' + v.description).toLowerCase().includes(query.toLowerCase()));
@@ -546,6 +592,9 @@ export default function Site() {
   // Oldest first, never repeating the eight under "Fresh giggles".
   const older = oldDeck((feed?.videos || []).slice(8).reverse());
   const girls = (feed?.videos || []).filter(v => girlWords.test(v.title + ' ' + v.description));
+  // Under a video: first its neighbours, which are there at once, then all the others.
+  const near = watch?.more.map(v => v.id) || [];
+  const others = watch ? [...(sort.filter ? [] : watch.more), ...(sort.filter ? found : found.filter(v => !near.includes(v.id)))].filter(v => v.id !== watch.video.id) : [];
   const list = error ? <p role="alert">{t('unavailable')}</p> : !feed ? <div className="site-grid" role="status" aria-label={t('loading')}>{[0, 1, 2, 3].map(i => <div className="site-blank" key={i} />)}</div> : !shown.length ? <p>{query ? t('noMatch', { query }) : t('empty')}</p> : <div className="site-grid site-pop-in" key={sort.filter + sort.turn}>{shown.map(v => <Card key={v.id} video={v} />)}</div>;
   const bar = <div className="site-filters" role="group" aria-label={t('sort')}>
     {filters.map(({ id, Icon }) => <button key={id} type="button" className={'site-button ' + id} aria-pressed={sort.filter === id} onClick={() => {
@@ -557,7 +606,7 @@ export default function Site() {
     <header className="site-head">
       <Logo name={name} />
       <nav aria-label="Main">
-        {menu.map(([id, label]) => <a key={id} href={'#' + id} aria-current={view === id ? 'page' : undefined}>{t(label)}</a>)}
+        {menu.map(([id, label]) => <a key={id} href={home + '#' + id} aria-current={view === id ? 'page' : undefined}>{t(label)}</a>)}
         {visitor.user && <button type="button" onClick={() => void db.auth.signOut()}>{t('signOut')}</button>}
       </nav>
       <div className="site-tools">
@@ -598,6 +647,28 @@ export default function Site() {
         </div>
         {older.length > 0 && <Carousel key={lang} pool={older} />}
         {girls.length > 0 && <Girls pool={girls} />}
+      </>}
+{watch && <>
+        <Hero className="site-watch">
+          {watch.player
+            ? <iframe className="site-player" title={watch.video.title} src={watch.player} allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowFullScreen />
+            : <video className="site-player" controls playsInline preload="none" poster={watch.video.thumb} onPlay={() => hush(true)} onPause={() => hush(false)} src={'/clip/' + watch.video.id.split('_').at(-1) + '.mp4'} />}
+          <div>
+            <h1 dir="auto">{watch.video.title}</h1>
+            <small>{watch.video.published && new Date(watch.video.published).toLocaleDateString()}{watch.video.duration ? ' · ' + Math.round(watch.video.duration) + 's' : ''}</small>
+            <p dir="auto">{watch.video.description}</p>
+            <div className="site-actions">
+              <a className="site-button hot" href={watch.video.url} target="_blank" rel="noreferrer"><Play />{t('watchFacebook')}</a>
+              <a className="site-button" href="/#videos">{t('allVideos')}</a>
+            </div>
+          </div>
+        </Hero>
+        <div className="site-wrap">
+          <h2>{t('moreGiggles')}</h2>
+          {bar}
+          <Parade key={sort.filter + sort.turn} videos={others.slice(0, limit)} />
+          {others.length > limit && <button className="site-button" onClick={() => more(limit + 24)}>{t('showMore')}</button>}
+        </div>
       </>}
       {view === 'videos' && <>
         <Hero>
@@ -674,7 +745,7 @@ export default function Site() {
         </div>
         <nav aria-label={t('explore')}>
           <h2>{t('explore')}</h2>
-          {menu.map(([id, label]) => <a key={id} href={'#' + id}>{t(label)}</a>)}
+          {menu.map(([id, label]) => <a key={id} href={home + '#' + id}>{t(label)}</a>)}
         </nav>
         <nav aria-label={t('ourPages')}>
           <h2>{t('ourPages')}</h2>

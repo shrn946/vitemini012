@@ -39,7 +39,7 @@ export function useVisitor() {
   }
   async function toggle(post: string) {
     if (!user) {
-      location.hash = 'account';
+      location.href = '/#account';
       return;
     }
     const had = liked.includes(post);

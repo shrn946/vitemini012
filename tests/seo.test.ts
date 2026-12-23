@@ -21,7 +21,10 @@ test('a video keeps one readable address', () => {
 test('the video page is complete and cannot be broken by a title', () => {
   const html = videoPage(post, [{ ...post, id: '12_55555', title: 'Next' }], 'MiniGiggles', seo);
   assert.ok(!html.includes('<b>'));
-  assert.equal(html.match(/<\/script>/g)!.length, 1);
+  assert.equal(html.match(/<\/script>/g)!.length, 3);
+  const own = JSON.parse(html.match(/id="watch">(.*?)<\/script>/s)![1]);
+  assert.deepEqual([own.video.title, own.video.thumb, own.more[0].page, own.player], [post.title, '/cover/122135638455421310.jpg', '/video/next-55555', '']);
+  for (const file of ['/assets/app.js', '/assets/app.css']) assert.ok(html.includes(file));
   const data = JSON.parse(html.match(/ld\+json">(.*?)<\/script>/s)![1]);
   assert.deepEqual([data['@type'], data.uploadDate, data.duration, data.thumbnailUrl[0], data.contentUrl], ['VideoObject', '2026-12-23T08:26:09.000Z', 'PT10S', 'https://minigiggles.com/cover/122135638455421310.jpg', 'https://minigiggles.com/clip/122135638455421310.mp4']);
   assert.match(html, /rel="canonical" href="https:&#47;|rel="canonical" href="https:\/\/minigiggles\.com\/video\/ice-cream/);

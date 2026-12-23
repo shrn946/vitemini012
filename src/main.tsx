@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { call, configured, db, client } from './data';
@@ -85,4 +86,10 @@ function Gate() {
 }
 // The public site is the front page. The private app lives at /login; Facebook returns to /?facebook=….
 const admin = /^\/login\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('facebook');
-createRoot(document.getElementById('root')!).render(admin ? <QueryClientProvider client={client}><Gate /></QueryClientProvider> : <Suspense fallback={null}><Site /></Suspense>);
+const root = document.getElementById('root')!;
+// A video page arrives from the server ready to read. It stays on screen until the full site can take its place.
+if (location.pathname.startsWith('/video/')) void import('./Site').then(({ default: Full }) => {
+  flushSync(() => createRoot(root).render(<Full />));
+  document.getElementById('plain')?.remove();
+});
+else createRoot(root).render(admin ? <QueryClientProvider client={client}><Gate /></QueryClientProvider> : <Suspense fallback={null}><Site /></Suspense>);

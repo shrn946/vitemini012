@@ -29,7 +29,8 @@ export default defineConfig({
  // The public video feed is borrowed from the live site.
  server:{proxy:{'/api/site':{target:'https://theminigiggles.com',changeOrigin:true}}},
  worker:{format:'es'},
- build:{rollupOptions:{output:{manualChunks(id){
+ // The video pages come from the server (server/seo.ts), so the names of the first script and stylesheet never change.
+ build:{rollupOptions:{output:{entryFileNames:'assets/app.js',assetFileNames:a=>a.names?.includes('index.css')?'assets/app.css':'assets/[name]-[hash][extname]',manualChunks(id){
  if(id.includes('/node_modules/@supabase/'))return 'database'
  if(id.includes('/node_modules/recharts/'))return 'charts'
  }}}}
