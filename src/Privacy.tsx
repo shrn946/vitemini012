@@ -14,7 +14,7 @@ export default function Privacy({ facebook, settings }: { facebook: string; sett
     <h3>If you make an account</h3>
     <p>Your email address, your password in a scrambled form that we cannot read, the name and colour you choose, the videos you like, and the dates you joined and last signed in. We use this to run your account, and we get a notice when someone registers.</p>
     <h3>If you subscribe</h3>
-    <p>Your email address and the date you signed up, so that we can send you news about new videos. Every email has an Unsubscribe link.</p>
+    <p>Your email address and the date you signed up, so that we can send you a welcome email and news about new videos. Every email has an Unsubscribe link.</p>
     <h3>In your browser</h3>
     <p>Your sign-in, your sound and autoplay choices, your answer about cookies, and which older videos you were shown, so that you see different ones next time. The website needs these to work the way you set it.</p>
     <h2>Google Analytics</h2>

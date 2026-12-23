@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { env, required, type Store } from './core.js';
 import { letter, site } from './letter.js';
@@ -98,6 +98,32 @@ export async function test(s: Store, b: any, email?: string) {
   const { subject, html } = await build(s, b, site);
   await resend('POST', '/emails', { from, to: [email], subject: '[Test] ' + subject, html });
   return { email };
+}
+// The Unsubscribe link of the welcome email. It holds the address and a signature, so nobody can make one for someone else.
+const sign = (part: string) => createHmac('sha256', required('TOKEN_ENCRYPTION_KEY')).update('leave:' + part).digest('base64url');
+export function leaveLink(email: string) {
+  const part = Buffer.from(email).toString('base64url');
+  return `${site}/api/site?leave=${part}.${sign(part)}`;
+}
+export function leaving(token: string) {
+  const [part = '', given = ''] = token.split('.'), a = Buffer.from(given), b = Buffer.from(sign(part));
+  return a.length === b.length && timingSafeEqual(a, b) ? Buffer.from(part, 'base64url').toString() : null;
+}
+// Sent once, to a new address. The form is open to everyone, so a daily limit keeps strangers from using it to flood people or use up the mail limit.
+const daily = 50;
+export async function welcome(db: Store['db'], email: string) {
+  if (!env.RESEND_API_KEY) return false;
+  const { count, error } = await db.from('site_subscribers').select('email', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 864e5).toISOString());
+  if (error || (count ?? daily) > daily) return false;
+  const page = await publicPage(db).catch(() => null), seo = page && await seoOf(page).catch(() => null);
+  const cards = page && seo ? (await allPosts(page).catch(() => ({ videos: [] }))).videos.slice(0, 3) : [];
+  const subject = 'Welcome to MiniGiggles!', leave = leaveLink(email);
+  const text = 'Hello!\n\nThank you for signing up. We will write to you when there are new funny videos to watch.' + (cards.length ? '\n\nHere are our newest ones:' : '\n\nWatch our videos: ' + site + '/videos');
+  await resend('POST', '/emails', {
+    from, to: [email], subject, html: letter(subject, text, cards, leave),
+    headers: { 'List-Unsubscribe': `<${leave}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
+  });
+  return true;
 }
 // Makes the list at Resend the same as ours. People who unsubscribed keep that setting: it is never sent from here.
 async function match(s: Store, until: number) {

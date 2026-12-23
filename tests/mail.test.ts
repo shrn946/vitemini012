@@ -1,7 +1,10 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { letter } from '../server/letter.ts';
-import { removeSubscriber, sendAll, subscribers, test as trial } from '../server/mail.ts';
+import site from '../api/site.ts';
+import { leaveLink, leaving, removeSubscriber, sendAll, welcome, subscribers, test as trial } from '../server/mail.ts';
+// The database client asks for a WebSocket, which Node 20 lacks.
+(globalThis as any).WebSocket ??= class {};
 const real = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = real;
@@ -114,6 +117,60 @@ test('deleting removes the address in both places, and stays when Resend fails',
   fake([], { fail: () => ({ status: 500 }) });
   await assert.rejects(removeSubscriber(s, { email: 'd@x.y' }));
   assert.deepEqual(gone, ['a+b@x.y', 'c@x.y']);
+});
+test('a welcome email goes to the new address, with an unsubscribe link that only fits that address', async () => {
+  process.env.TOKEN_ENCRYPTION_KEY = 'k';
+  const r = fake([]);
+  const db = (count: number, error?: object) => ({ from: () => ({ select: () => ({ gte: async () => ({ count, error }), eq: () => ({ limit: async () => ({ data: [] }) }) }) }) }) as any;
+  assert.equal(await welcome(db(1), 'a@x.y'), true);
+  assert.deepEqual([r.mails[0].to, r.mails[0].subject], [['a@x.y'], 'Welcome to MiniGiggles!']);
+  assert.ok(r.mails[0].html.includes(leaveLink('a@x.y')) && r.mails[0].headers['List-Unsubscribe'] === `<${leaveLink('a@x.y')}>`);
+  assert.equal(await welcome(db(51), 'b@x.y'), false);
+  assert.equal(await welcome(db(0, {}), 'b@x.y'), false);
+  delete process.env.RESEND_API_KEY;
+  assert.equal(await welcome(db(1), 'b@x.y'), false);
+  assert.equal(r.mails.length, 1);
+  const token = leaveLink('a@x.y').split('leave=')[1];
+  assert.equal(leaving(token), 'a@x.y');
+  for (const bad of ['', '.', token + 'x', Buffer.from('b@x.y').toString('base64url') + '.' + token.split('.')[1]]) assert.equal(leaving(bad), null);
+});
+test('signing up twice sends one welcome email, a failed one keeps the address, and leaving asks first', async () => {
+  Object.assign(process.env, { TOKEN_ENCRYPTION_KEY: 'k', VITE_SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 's' });
+  const r = fake([]), mailer = globalThis.fetch, rows = new Set<string>();
+  let broken = false;
+  globalThis.fetch = (async (url: any, o: any) => {
+    const u = new URL(String(url));
+    if (u.host !== 'db.test') return broken ? Response.json({ message: 'no' }, { status: 500 }) : mailer(String(url), o);
+    if (u.pathname.endsWith('/facebook_connections')) return Response.json([]);
+    if (o.method === 'HEAD') return new Response(null, { headers: { 'content-range': '*/' + rows.size } });
+    if (o.method === 'DELETE') return rows.delete(u.searchParams.get('email')!.slice(3)), new Response(null, { status: 204 });
+    const { email } = JSON.parse(o.body), fresh = !rows.has(email);
+    rows.add(email);
+    return Response.json(fresh ? [{ email }] : [], { status: 201 });
+  }) as any;
+  const ask = async (method: string, url: string, body?: object) => {
+    let status = 0, text = '';
+    await site({ method, url, body } as any, { writeHead: (n: number) => (status = n), end: (s: string) => (text = s), setHeader() {} } as any);
+    return [status, text] as const;
+  };
+  const log = console.error;
+  console.error = () => {};
+  try {
+    for (let i = 0; i < 2; i++) assert.equal((await ask('POST', '/api/site', { email: 'A@x.y ', website: '' }))[0], 200);
+    assert.deepEqual(r.mails.map(m => m.to[0]), ['a@x.y']);
+    await ask('POST', '/api/site', { email: 'bot@x.y', website: 'x' });
+    broken = true;
+    assert.equal((await ask('POST', '/api/site', { email: 'c@x.y' }))[0], 200);
+    assert.deepEqual([...rows], ['a@x.y', 'c@x.y']);
+  } finally {
+    console.error = log;
+  }
+  const link = leaveLink('a@x.y').replace('https://theminigiggles.com', '');
+  assert.match((await ask('GET', link))[1], /Stop our emails/);
+  assert.ok(rows.has('a@x.y'));
+  assert.match((await ask('POST', link))[1], /You are unsubscribed/);
+  assert.ok(!rows.has('a@x.y'));
+  assert.equal((await ask('POST', link + 'x'))[0], 400);
 });
 test('a test goes only to the signed-in person', async () => {
   const r = fake([]);

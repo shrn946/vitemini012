@@ -1,6 +1,8 @@
 import { admin, graph, store, type Req, type Res } from '../server/core.js';
 import { allPosts, publicPage, seoOf } from '../server/public.js';
 import { refresh } from '../server/meta.js';
+import { leavePage } from '../server/letter.js';
+import { leaving, welcome } from '../server/mail.js';
 
 // Public, read-only feed for /site. It returns only fields already visible on the Facebook Page.
 export default async function site(req: Req, res: Res) {
@@ -13,14 +15,29 @@ export default async function site(req: Req, res: Res) {
   };
   try {
     const db = admin();
+    const token = new URL(req.url || '/', 'http://localhost').searchParams.get('leave');
+    if (token !== null) {
+      const show = (state: Parameters<typeof leavePage>[0], status = 200) => {
+        res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(leavePage(state));
+      };
+      const email = leaving(token);
+      if (!email) return show('bad', 400);
+      if (req.method !== 'POST') return show('ask');
+      // The next email copies this list to Resend first, so a deleted address gets nothing more.
+      const gone = await db.from('site_subscribers').delete().eq('email', email);
+      return gone.error ? show('bad', 503) : show('done');
+    }
     if (req.method === 'POST') {
       const body = (req as Req & { body?: { email?: unknown; website?: unknown } }).body;
       const email = String(body?.email || '').trim().toLowerCase();
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: 'Enter a valid email address.' }, 400);
       // A filled hidden field means a bot: answer as usual and store nothing.
       if (!body?.website) {
-        const saved = await db.from('site_subscribers').upsert({ email }, { onConflict: 'email', ignoreDuplicates: true });
+        const saved = await db.from('site_subscribers').upsert({ email }, { onConflict: 'email', ignoreDuplicates: true }).select('email');
         if (saved.error) return reply({ error: 'Sign-up is not available yet.' }, 503);
+        // Only a new address gets the welcome email. The address stays on the list if sending fails.
+        if (saved.data.length) await welcome(db, email).catch(e => console.error('welcome email', e));
       }
       return reply({ ok: true });
     }

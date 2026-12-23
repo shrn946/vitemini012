@@ -18,7 +18,7 @@ Newest information first. Last updated 2026-12-24.
 4. Facebook Videos: press Refresh statistics. If likes and comments stay empty, press Reconnect and approve every permission.
 5. For publishing comments and own covers: add `pages_manage_engagement` in the Meta app, then press Allow commenting.
 6. For AI comments and ideas: add `GEMINI_API_KEY` in Vercel and redeploy.
-7. Resend: theminigiggles.com is verified. Add `RESEND_API_KEY` (Full access) in Vercel and redeploy.
+7. Resend: the domain and the key are in place. Check that the first emails arrive.
 
 ### Ideas for later
 
@@ -29,6 +29,7 @@ Newest information first. Last updated 2026-12-24.
 ## 2026-12-24: Subscribers page and emails
 
 - **Subscribers** in the admin app lists the addresses from the Subscribe form and sends emails to them through Resend (`server/mail.ts`, `server/letter.ts`, `src/Subscribers.tsx`). It can preview, send a test to yourself, copy, download and delete.
+- A new subscriber gets a welcome email at once, with the three newest videos (`welcome` in `server/mail.ts`). At most 50 new addresses in 24 hours get one, so the open form cannot be misused. Its Unsubscribe link deletes the address from the list.
 - People who unsubscribed at Resend stay unsubscribed, also when they are still in our list. The same email goes out once a day at most.
 - `003_visitors.sql` and `004_signup_notices.sql` were run on 2026-12-24. Likes, the Subscribe form, visitor limits and sign-up notices were tested on the live site.
 - Sending was tested only with a simulated Resend. No real email has been sent yet.
