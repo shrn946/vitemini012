@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Gauge, Video, Shield, Trash2, History, Settings as Gear, PanelLeft, Bell, RefreshCw, LogOut, Bookmark, MessageCircle, Lightbulb, FolderCheck, Compass, Globe, Images } from 'lucide-react';
+import { Gauge, Video, Shield, Trash2, History, Settings as Gear, PanelLeft, Bell, RefreshCw, LogOut, Bookmark, MessageCircle, Lightbulb, FolderCheck, Compass, Globe, Images, Mail } from 'lucide-react';
 import { client, call, db, useRows, type Row } from './data';
 import { defaults, engagement, seoScore, type Clip, type Link } from './match';
 import { Brand, usePref, type Run } from './ui';
@@ -16,11 +16,12 @@ import Find from './Find';
 import Report from './Report';
 import Upload from './Upload';
 import ImagePosts from './ImagePosts';
+import Subscribers from './Subscribers';
 import { runWorker, thumbnail, checkpoint } from './scanner';
 import { importArchive } from './archive';
 // Page numbers are saved in the browser, so they stay the same when pages are removed.
-const names: Record<number, string> = { 0: 'Dashboard', 1: 'Facebook Videos', 14: 'Protected Videos', 15: 'Deleted History', 16: 'Activity Logs', 17: 'Settings', 18: 'Notifications', 19: 'Saved Videos', 20: 'Comments', 21: 'Video Ideas', 22: 'Upload Report', 23: 'Find Videos', 25: 'Image Posts' };
-const menu: [number, typeof Gauge][] = [[0, Gauge], [1, Video], [25, Images], [22, FolderCheck], [23, Compass], [19, Bookmark], [20, MessageCircle], [21, Lightbulb], [14, Shield], [15, Trash2], [16, History], [17, Gear]];
+const names: Record<number, string> = { 0: 'Dashboard', 1: 'Facebook Videos', 14: 'Protected Videos', 15: 'Deleted History', 16: 'Activity Logs', 17: 'Settings', 18: 'Notifications', 19: 'Saved Videos', 20: 'Comments', 21: 'Video Ideas', 22: 'Upload Report', 23: 'Find Videos', 25: 'Image Posts', 26: 'Subscribers' };
+const menu: [number, typeof Gauge][] = [[0, Gauge], [1, Video], [25, Images], [22, FolderCheck], [23, Compass], [19, Bookmark], [20, MessageCircle], [21, Lightbulb], [26, Mail], [14, Shield], [15, Trash2], [16, History], [17, Gear]];
 const heads: Record<number, string> = { 0: 'Library', 23: 'Grow', 14: 'Workspace' };
 const empty: Row[] = [];
 function flatten(rows: Row[]): Clip[] {
@@ -331,6 +332,7 @@ export default function App({
  {page === 21 && <Ideas posts={p} config={config} status={status.data} run={run} busy={busy} />}
  {page === 22 && <Report config={config} edit={open} posts={p} owner={owner} status={status.data} run={run} busy={busy} banner={banner} />}
  {page === 25 && <ImagePosts posts={pictures.filter(v => !status.data?.selected || v.page === status.data.selected)} connected={!!status.data?.selected} run={run} busy={busy} />}
+ {page === 26 && <Subscribers run={run} busy={busy} />}
  {page === 17 && !settings.isPending && <Settings config={config} posts={posts} status={status.data} run={run} />}
  {item && <Review pageName={status.data?.pages?.find((p: any) => p.id === status.data?.selected)?.name || 'Select a Page'} item={item} posts={p} locals={l} owner={owner} links={links} config={config} versions={versions} jobs={jobs} run={run} close={() => open(undefined)} talk={talk} writes={!!status.data?.writes && !!status.data?.selected} busy={busy} banner={banner} />}
  </>}</div>

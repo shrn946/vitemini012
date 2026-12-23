@@ -32,6 +32,8 @@ Vite serves the client, and also answers search, status and AI drafts and ideas 
 
 Run `supabase/migrations/003_visitors.sql` in the Supabase SQL editor before enabling public sign-ups. It marks the Facebook-connected account as admin, blocks every other account from the manager tables and adds likes and subscriber storage. Then run `supabase/migrations/004_signup_notices.sql` so the admin is notified of new registrations. Sign out and in again afterwards. Add the site origin to the allowed redirect URLs in Supabase Auth.
 
+Send emails from **Subscribers** in the admin app. In [Resend](https://resend.com), verify the domain theminigiggles.com, create an API key with Full access and save it in Vercel as RESEND_API_KEY. Emails come from hello@theminigiggles.com, set in `server/mail.ts`. Sending copies the subscribers to a Resend list called "MiniGiggles subscribers" and sends one broadcast, with an unsubscribe link. The free plan covers 1,000 contacts.
+
 ## Facebook setup
 
 Use a Meta developer app with Facebook Login and a Page operator account. Keep separate development and production credentials. Set APP_URL to the canonical HTTPS origin without a trailing slash and META_REDIRECT_URI to that origin followed by /api/callback. Register the exact URI in Login. Set META_APP_ID, META_APP_SECRET and META_GRAPH_API_VERSION. The example targets v27.0. Generate TOKEN_ENCRYPTION_KEY with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"`. Store it securely. Rotating it requires a reconnect. Generate a different random value for CRON_SECRET.

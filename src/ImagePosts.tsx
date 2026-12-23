@@ -17,7 +17,7 @@ export default function ImagePosts({ posts, connected, run, busy }: { posts: Cli
     now = Math.min(at, pages - 1);
   return <section className="library image-posts">
     <div className="row between">
-      <p>{all.length.toLocaleString()} image posts. They are shown under Pictures on the website. New ones come in by themselves.</p>
+      <p>{all.length.toLocaleString()} image posts. They are shown under Gallery on the website. New ones come in by themselves.</p>
       <Button disabled={busy || !connected} onClick={() => run(async () => {
         let next: string | undefined, count = 0;
         do {

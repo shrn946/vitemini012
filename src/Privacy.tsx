@@ -14,7 +14,7 @@ export default function Privacy({ facebook, settings }: { facebook: string; sett
     <h3>If you make an account</h3>
     <p>Your email address, your password in a scrambled form that we cannot read, the name and colour you choose, the videos you like, and the dates you joined and last signed in. We use this to run your account, and we get a notice when someone registers.</p>
     <h3>If you subscribe</h3>
-    <p>Your email address and the date you signed up, so that we can send you news about new videos.</p>
+    <p>Your email address and the date you signed up, so that we can send you news about new videos. Every email has an Unsubscribe link.</p>
     <h3>In your browser</h3>
     <p>Your sign-in, your sound and autoplay choices, your answer about cookies, and which older videos you were shown, so that you see different ones next time. The website needs these to work the way you set it.</p>
     <h2>Google Analytics</h2>
@@ -24,7 +24,7 @@ export default function Privacy({ facebook, settings }: { facebook: string; sett
     <p>Our videos are stored by Facebook. When one plays here, also as a short preview, your browser gets it from Facebook, so Facebook receives your IP address and details about your browser. Some video pages use Facebook's own player, which can set Facebook's cookies. <Out to="https://www.facebook.com/privacy/policy/">Facebook's privacy policy</Out></p>
     <p>The share buttons send nothing until you press one. The site you choose then follows its own rules.</p>
     <h2>Who helps us run the website</h2>
-    <p>Vercel hosts the website, and Supabase stores accounts, likes and email addresses. Like any web host, they handle technical details such as your IP address to deliver the site and keep it safe. These companies, Google and Facebook may handle information in other countries, including the United States.</p>
+    <p>Vercel hosts the website, Supabase stores accounts, likes and email addresses, and Resend sends our emails, so it gets the addresses we write to. Like any web host, they handle technical details such as your IP address to deliver the site and keep it safe. These companies, Google and Facebook may handle information in other countries, including the United States.</p>
     <h2>Children</h2>
     <p>Our cartoons are for the whole family, and nobody needs an account to watch them. Accounts and email sign-ups are only for people aged 13 or over, or older where their country asks for it. If your child has given us an email address, tell us and we will delete it.</p>
     <h2>How long we keep it, and your choices</h2>

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { t } from './words';
 
-// Addresses are stored now; sending mail (for example through Resend) is added later.
+// The addresses are listed on the Subscribers page of the admin app, where emails are sent.
 export default function Subscribe() {
   const [state, set] = useState<'idle' | 'busy' | 'done'>('idle');
   const [message, say] = useState('');

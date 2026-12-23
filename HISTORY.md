@@ -12,13 +12,13 @@ Newest information first. Last updated 2026-12-24.
 
 ### Still to do
 
-1. Google Search Console: add theminigiggles.com and submit `https://theminigiggles.com/sitemap.xml`.
+1. Google Search Console: verified with a DNS text record and the sitemap submitted on 2026-12-24. Keep that record. Look at **Pages** after a week.
 2. Supabase Auth: set the Site URL to `https://theminigiggles.com`, add it to the redirect URLs, and set up a mail service for sign-up emails.
 3. Upload one video as a test. Uploading, scheduling, deleting and comments were tested only with a simulated Facebook.
 4. Facebook Videos: press Refresh statistics. If likes and comments stay empty, press Reconnect and approve every permission.
 5. For publishing comments and own covers: add `pages_manage_engagement` in the Meta app, then press Allow commenting.
 6. For AI comments and ideas: add `GEMINI_API_KEY` in Vercel and redeploy.
-7. Supabase: run `supabase/migrations/003_visitors.sql`, then `004_signup_notices.sql`, if not done yet.
+7. Resend: theminigiggles.com is verified. Add `RESEND_API_KEY` (Full access) in Vercel and redeploy.
 
 ### Ideas for later
 
@@ -26,10 +26,17 @@ Newest information first. Last updated 2026-12-24.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
 
+## 2026-12-24: Subscribers page and emails
+
+- **Subscribers** in the admin app lists the addresses from the Subscribe form and sends emails to them through Resend (`server/mail.ts`, `server/letter.ts`, `src/Subscribers.tsx`). It can preview, send a test to yourself, copy, download and delete.
+- People who unsubscribed at Resend stay unsubscribed, also when they are still in our list. The same email goes out once a day at most.
+- `003_visitors.sql` and `004_signup_notices.sql` were run on 2026-12-24. Likes, the Subscribe form, visitor limits and sign-up notices were tested on the live site.
+- Sending was tested only with a simulated Resend. No real email has been sent yet.
+
 ## 2026-12-24: Privacy policy
 
 - `/privacy` (`src/Privacy.tsx`), linked in the footer and in the cookie question. Change the text and its date whenever the site stores or shares something new.
-- Visitors ask on the Facebook Page to have their data deleted. Do it in Supabase: Authentication, Users (this also removes their likes), and the table `site_subscribers`.
+- Visitors ask on the Facebook Page to have their data deleted. Do it in Supabase: Authentication, Users (this also removes their likes), and on the Subscribers page of the admin app.
 
 ## 2026-12-24: Google Analytics
 

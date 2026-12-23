@@ -5,6 +5,7 @@ import { oldPictures } from '../server/pictures.js';
 import { check, join, split } from '../server/text.js';
 import { analyze, drafts, ideas } from '../server/ai.js';
 import { find } from '../server/find.js';
+import * as mail from '../server/mail.js';
 import * as talk from '../server/comments.js';
 import { cancel, confirm, control, direct, enqueue, release } from '../server/queue.js';
 const number = z.number().nonnegative().optional();
@@ -68,7 +69,7 @@ export default async function manage(req: Req, res: Res) {
             expires: c?.expires,
             granted: c?.granted,
             writes: env.ENABLE_META_WRITES === 'true' && env.VERCEL_ENV !== 'preview',
-            configured: Object.fromEntries(['META_APP_ID', 'META_APP_SECRET', 'META_GRAPH_API_VERSION', 'TOKEN_ENCRYPTION_KEY', 'META_REDIRECT_URI', 'APP_URL', 'CRON_SECRET', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'TINYFISH_API_KEY'].map(k => [k, !!env[k]]))
+            configured: Object.fromEntries(['META_APP_ID', 'META_APP_SECRET', 'META_GRAPH_API_VERSION', 'TOKEN_ENCRYPTION_KEY', 'META_REDIRECT_URI', 'APP_URL', 'CRON_SECRET', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'TINYFISH_API_KEY', 'RESEND_API_KEY'].map(k => [k, !!env[k]]))
           });
         }
       case 'connect':
@@ -238,6 +239,16 @@ export default async function manage(req: Req, res: Res) {
         return send(res, await talk.log(s, b));
       case 'comment-stats':
         return send(res, await talk.stats(s));
+      case 'subscribers':
+        return send(res, await mail.subscribers(s));
+      case 'subscriber-delete':
+        return send(res, await mail.removeSubscriber(s, b));
+      case 'mail-preview':
+        return send(res, await mail.preview(s, b));
+      case 'mail-test':
+        return send(res, await mail.test(s, b, user.email));
+      case 'mail-send':
+        return send(res, await mail.sendAll(s, b));
       case 'upload':
         return send(res, await direct(s, b));
       case 'upload-check':
