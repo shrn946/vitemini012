@@ -2,6 +2,14 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-24: stories, Contact and Terms
+
+- `/stories` and one page per story, such as `/story/who-left-the-fridge-open`. The texts are in `server/stories.ts`; adding one there puts it on the site and in the sitemap. The owner reads every story before it goes live.
+- Each story points to one video with a fitting cover, and that video page links back with "Read the story".
+- `/contact` and `/terms` are in `src/Legal.tsx`. Change `termsDate` whenever the terms change.
+- Why: AdSense wants original text. Before applying, the privacy policy needs a part about ads.
+- The admin app's styles also apply to the public site, so do not use bare `article` or `aside` tags there.
+
 ## 2026-12-24: topic pages
 
 - 16 pages such as `/topic/food`, and `/topics` with all of them. Everything about a topic (name, texts, hashtags, title words) is in `server/topics.ts`; adding one there is enough.

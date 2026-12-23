@@ -88,8 +88,8 @@ function Gate() {
 const admin = /^\/login\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('facebook');
 if (admin) document.title = 'MiniGiggles Video Manager';
 const root = document.getElementById('root')!;
-// A video or topic page arrives from the server ready to read. It stays on screen until the full site can take its place.
-if (/^\/(video|topic)\//.test(location.pathname)) void import('./Site').then(({ default: Full }) => {
+// A video, topic or story page arrives from the server ready to read. It stays on screen until the full site can take its place.
+if (/^\/(video|topic|story)\//.test(location.pathname)) void import('./Site').then(({ default: Full }) => {
   flushSync(() => createRoot(root).render(<Full />));
   document.getElementById('plain')?.remove();
 });

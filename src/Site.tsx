@@ -20,6 +20,9 @@ import Privacy, { updated } from './Privacy';
 import { related } from './related';
 import { address, headOf } from '../server/heads';
 import { inTopic, topicAt } from '../server/topics';
+import { minutes, stories, storyAt, storyOf } from '../server/stories';
+import { StoryGrid, StoryText } from './Stories';
+import { Contact, Terms, termsDate } from './Legal';
 import { TopicEnd, TopicGrid, TopicLinks, VideoTopics } from './Topics';
 import Gallery, { type Picture } from './Gallery';
 import { useLikes, useVisitor, Visitor } from './likes';
@@ -30,8 +33,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 type Video = { id: string; title: string; description: string; url: string; thumb?: string; published?: string; duration?: number; page?: string };
 type Feed = { seo?: { domain: string; title: string; about: string }; name: string; pages?: { name: string; url: string }[]; videos: Video[]; pictures?: Picture[] };
-const pages: [string, Key][] = [['', 'home'], ['videos', 'videos'], ['gallery', 'gallery'], ['about', 'about']];
-const views = ['videos', 'topics', 'gallery', 'about', 'account', 'register', 'privacy'];
+const pages: [string, Key][] = [['', 'home'], ['videos', 'videos'], ['stories', 'stories'], ['gallery', 'gallery'], ['about', 'about']];
+const views = ['videos', 'topics', 'stories', 'gallery', 'about', 'contact', 'terms', 'account', 'register', 'privacy'];
 // On /video/… the server puts the video, its neighbours and the choice of player into the page.
 type Watch = { name: string; video: Video; more: Video[]; player: string };
 const watch: Watch | null = JSON.parse(document.getElementById('watch')?.textContent || 'null');
@@ -45,7 +48,7 @@ const old = () => {
 };
 old();
 const viewAt = (path: string) => path.replace(/^\/|\/$/g, '');
-const known = (path: string) => views.includes(viewAt(path)) || !!topicAt(path);
+const known = (path: string) => views.includes(viewAt(path)) || !!topicAt(path) || !!storyAt(path);
 const section = () => watch ? 'watch' : known(location.pathname) ? viewAt(location.pathname) : '';
 const verifying = arrival.get('type') === 'signup';
 const staleLink = arrival.has('error_description');
@@ -527,7 +530,7 @@ export default function Site() {
   useEffect(() => {
     const media = gsap.matchMedia();
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.utils.toArray<HTMLElement>('.site-wrap:not(.site-rise) > h2:not(.site-girls h2, .site-policy h2), .site-grid, .site-wall, .site-rows > div, .site-faq details, .site-old-head, .site-old .swiper, .site-girls p, .site-subscribe > *, .site-foot > *').forEach(element => {
+      gsap.utils.toArray<HTMLElement>('.site-wrap:not(.site-rise) > h2:not(.site-girls h2, .site-policy h2, .site-story h2), .site-grid, .site-wall, .site-rows > div, .site-faq details, .site-old-head, .site-old .swiper, .site-girls p, .site-subscribe > *, .site-foot > *').forEach(element => {
         gsap.from(element, { y: 56, opacity: 0, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: element, start: 'top 90%', once: true } });
       });
       // Girl Gang: the title pops, cards are dealt in one by one, and the hearts drift at their own speeds.
@@ -567,7 +570,8 @@ export default function Site() {
     order({ filter: id, turn: sort.turn + 1, mix: id === 'surprise' ? shuffled(feed?.videos || []) : [] });
     more(24);
   }} />;
-  const topic = topicAt(view);
+  const topic = topicAt(view), story = storyAt(view);
+  const told = watch && storyOf(watch.video);
   const early = topic && (feed ? inTopic(topic, feed.videos) : view === presetView ? preset?.videos : undefined);
   return <Visitor.Provider value={visitor}><div className="site" lang="en">
     <header className="site-head">
@@ -613,6 +617,9 @@ export default function Site() {
           {found.length > 8 && <a className="site-button" href="/videos">{t('seeAll', { count: found.length })}</a>}
           <h2 className="site-next" id="topics">{t('topicsTitle')}</h2>
           <TopicLinks />
+          <h2 className="site-next">{t('storiesTitle')}</h2>
+          <StoryGrid list={stories.slice(0, 4)} />
+          <a className="site-button" href="/stories">{t('allStories')}</a>
         </div>
         {older.length > 0 && <Carousel pool={older} />}
         {girls.length > 0 && <Girls pool={girls} />}
@@ -629,6 +636,7 @@ export default function Site() {
             <p dir="auto">{watch.video.description}</p>
             <div className="site-actions">
               <a className="site-button hot" href={watch.video.url} target="_blank" rel="noreferrer"><Play />{t('watchFacebook')}</a>
+              {told && <a className="site-button" href={'/story/' + told.slug}>{t('readStory')}</a>}
               <a className="site-button" href="/videos">{t('allVideos')}</a>
             </div>
             <Share title={watch.video.title} />
@@ -672,6 +680,35 @@ export default function Site() {
         </Hero>
         <div className="site-wrap">{early ? <TopicVideos key={view} videos={early} /> : list}</div>
         <TopicEnd topic={topic} />
+      </>}
+      {view === 'stories' && <>
+        <Hero>
+          <h1>{t('storiesTitle')}</h1>
+          <p>{t('storiesText')}</p>
+        </Hero>
+        <div className="site-wrap"><StoryGrid /></div>
+      </>}
+      {story && <>
+        <Hero>
+          <h1>{story.name}</h1>
+          <p>{t('readTime', { count: minutes(story) })}</p>
+          <div className="site-actions"><a className="site-button" href="/stories">{t('allStories')}</a></div>
+        </Hero>
+        <StoryText story={story}><Card video={byId.get(story.video.id) || { ...story.video, description: '', url: facebook, thumb: '/cover/' + story.video.id.split('_')[1] + '.jpg' }} /></StoryText>
+      </>}
+      {view === 'contact' && <>
+        <Hero>
+          <h1>{t('contactTitle')}</h1>
+          <p>{t('contactText')}</p>
+        </Hero>
+        <Contact facebook={facebook} />
+      </>}
+      {view === 'terms' && <>
+        <Hero>
+          <h1>{t('terms')}</h1>
+          <p>{t('lastUpdated', { date: termsDate })}</p>
+        </Hero>
+        <Terms facebook={facebook} />
       </>}
       {view === 'gallery' && <>
         <Hero>
@@ -749,13 +786,14 @@ export default function Site() {
           <h2>{t('explore')}</h2>
           {menu.map(([id, label]) => <a key={id} href={'/' + id}>{t(label)}</a>)}
           <a href="/topics">{t('topics')}</a>
+          <a href="/contact">{t('contact')}</a>
         </nav>
         <nav aria-label={t('ourPages')}>
           <h2>{t('ourPages')}</h2>
           {(feed?.pages?.length ? feed.pages : [{ name, url: facebook }]).map(p => <a key={p.url} href={p.url} target="_blank" rel="noreferrer">{p.name}<ArrowUpRight /></a>)}
         </nav>
       </div>
-      <small>© {new Date().getFullYear()} {name} · <a href="/privacy">{t('privacy')}</a> · <button type="button" className="site-link" onClick={() => ask(true)}>{t('cookies')}</button></small>
+      <small>© {new Date().getFullYear()} {name} · <a href="/privacy">{t('privacy')}</a> · <a href="/terms">{t('terms')}</a> · <button type="button" className="site-link" onClick={() => ask(true)}>{t('cookies')}</button></small>
     </footer>
     {asking && <Cookies choose={yes => {
       decide(yes);

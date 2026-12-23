@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { defaultPage, seal } from '../server/core.ts';
 import { inTopic, topicAt, topics, topicsOf } from '../server/topics.ts';
+import { stories, storyAt, storyOf } from '../server/stories.ts';
 import seoPages from '../api/seo.ts';
-import { host, playable, readSeo, robots, sitemap, topicPage, videoPage, videoPath } from '../server/seo.ts';
+import { host, playable, readSeo, robots, sitemap, storyPage, topicPage, videoPage, videoPath } from '../server/seo.ts';
 const seo = { domain: 'minigiggles.com', title: 'T', about: 'A' };
 const post = { id: '12_122135638455421310', title: 'Ice Cream Ka Bill Aaya! 🍦😂 | </script><b>', description: 'Hi & "bye"\n#fun', url: 'https://www.facebook.com/reel/1/', thumb: 'https://x.fbcdn.net/a.jpg', published: '2026-12-23T08:26:09+0000', duration: 10.026 };
 test('SEO stays off until it is switched on with a real domain', () => {
@@ -59,6 +60,22 @@ test('every topic page has its own address, title and texts, and is in the sitem
   assert.equal(JSON.parse(html.match(/id="topic">(.*?)<\/script>/s)![1]).videos.length, 24);
   assert.equal(JSON.parse(html.match(/ld\+json">(.*?)<\/script>/s)![1])['@graph'][1].itemListElement[2].item, 'https://minigiggles.com/topic/food');
   assert.match(topicPage(topics[0], [post], 'MiniGiggles', null), /content="noindex"/);
+});
+test('every story has its own address, texts and video, and its page holds the whole text', () => {
+  const map = sitemap([], seo, 'MiniGiggles');
+  for (const key of ['slug', 'name', 'title', 'about'] as const) assert.equal(new Set(stories.map(s => s[key])).size, stories.length, key);
+  for (const s of stories) {
+    assert.ok(s.title.length <= 65 && s.about.length <= 155 && /^[a-z-]+$/.test(s.slug), s.slug);
+    assert.ok(s.text.join(' ').split(' ').length > 400, s.slug);
+    assert.match(s.video.page, /^\/video\/[a-z0-9-]+-\d{9}$/);
+    assert.ok(s.video.id.includes(s.video.page.slice(-9)), s.slug);
+    assert.equal(storyOf(s.video), s);
+    assert.equal(storyAt('/story/' + s.slug), s);
+    assert.ok(map.includes('<loc>https://minigiggles.com/story/' + s.slug + '</loc>'));
+    const html = storyPage(s, 'MiniGiggles', seo);
+    assert.equal(html.match(/<div class="story">(.*?)<h2>/s)![1].match(/<p>/g)!.length, s.text.length);
+    assert.equal(JSON.parse(html.match(/ld\+json">(.*?)<\/script>/s)![1])['@graph'][0].headline, s.name);
+  }
 });
 test('the sitemap lists videos that have a cover', () => {
   const map = sitemap([post, { ...post, id: '12_66666', thumb: undefined }], seo, 'MiniGiggles');
@@ -125,12 +142,14 @@ test('with SEO off a video page opens but is hidden from Google, and nothing is 
   assert.match(on.body, /rel="canonical" href="https:\/\/minigiggles\.com/);
   assert.equal((await ask('kind=sitemap')).status, 200);
   assert.equal((await ask('kind=topic&slug=nothing')).status, 404);
+  assert.equal((await ask('kind=story&slug=nothing')).status, 404);
+  assert.match((await ask('kind=story&slug=' + stories[0].slug)).body, /content="index,follow/);
   globalThis.fetch = real;
 });
 test('every main page has its own title and description, and private ones are not listed', () => {
   const listed = Object.keys(heads).filter(page => !heads[page].hidden);
-  assert.deepEqual(listed, ['', 'videos', 'topics', 'gallery', 'about', 'privacy']);
-  assert.equal(new Set(listed.map(page => heads[page].title)).size, 6);
+  assert.deepEqual(listed, ['', 'videos', 'topics', 'stories', 'gallery', 'about', 'privacy', 'contact', 'terms']);
+  assert.equal(new Set(listed.map(page => heads[page].title)).size, 9);
   for (const page of listed) {
     assert.ok(heads[page].title.length <= 60 && heads[page].about.length <= 155, page);
     assert.match(headTags(page), new RegExp('rel="canonical" href="https://theminigiggles.com/' + page + '"'));

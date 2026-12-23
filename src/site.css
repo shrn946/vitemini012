@@ -206,6 +206,19 @@
 /* It rises into place over the links below, so it must not catch their clicks. */
 .site .site-next{margin-top:64px;pointer-events:none}
 .site .site-text{max-width:60ch}
+/* A story: a column that is easy to read, and its video beside it. */
+.site-story{display:grid;grid-template-columns:minmax(0,66ch) minmax(0,260px);gap:56px;justify-content:space-between}
+.site .site-tale>p{margin:0 0 18px;font-size:20px;line-height:1.65}
+.site .site-story h2{margin:0 0 14px;font-size:27px}
+.site .site-tale h2{margin-top:44px}
+.site-story dl{margin:0}
+.site-story dl>div{padding:10px 0;border-top:3px dotted var(--plum)}
+.site-story dt{font-weight:800}
+.site-story dd{margin:0}
+@media(min-width:800px){.site-beside{position:sticky;top:110px;align-self:start}}
+@media(max-width:799px){.site-story{grid-template-columns:minmax(0,1fr);gap:40px}.site-beside{max-width:260px}.site .site-tale>p{font-size:18.4px}}
+/* On a phone the round buttons would cover the ends of the lines. */
+@media(max-width:799px){.site:has(.site-tale,.site-policy) .site-float{display:none}}
 .site-label{display:block;margin-top:28px;font-weight:800}
 .site-label+.site-filters{margin-top:10px}
 .site-hero .b2{bottom:6px}
@@ -348,7 +361,7 @@
 @media(max-width:799px){.site .site-head nav{flex-wrap:wrap;justify-content:center;border-radius:24px}}
 @media(max-width:479px){.site .site-head nav button{padding:4px 8px;font-size:15px}}
 /* Five menu items need their own row on tablets. */
-@media(min-width:800px) and (max-width:1149px){.site .site-head{position:static;height:auto;grid-template-columns:1fr auto}.site .site-head nav{grid-row:2;grid-column:1/-1;justify-self:center}.site .site-tools{grid-row:1;grid-column:2}.site .site-head{position:relative}.site .site-jump{top:8px}}
+@media(min-width:800px) and (max-width:1239px){.site .site-head{position:static;height:auto;grid-template-columns:1fr auto}.site .site-head nav{grid-row:2;grid-column:1/-1;justify-self:center}.site .site-tools{grid-row:1;grid-column:2}.site .site-head{position:relative}.site .site-jump{top:8px}}
 
 /* Sign in and register, side by side on one page. */
 .site-door{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start;max-width:920px;margin:0 auto}
