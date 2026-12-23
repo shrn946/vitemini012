@@ -58,10 +58,12 @@ export default function Library({
   const filtered = items.filter(v => {
     const d = v.published ? day(v.published, zone) : '';
     return [v.name, v.title, v.description, v.id, v.category].join(' ').toLowerCase().includes(f.query.toLowerCase()) && (!f.min || v.duration! >= +f.min) && (!f.max || v.duration! <= +f.max) && (!f.from || d >= f.from) && (!f.to || d && d <= f.to) && (!f.language || v.language?.toLowerCase().includes(f.language.toLowerCase())) && (!f.category || v.category?.toLowerCase().includes(f.category.toLowerCase())) && [true, v.uploaded, !v.uploaded, v.duplicate, v.missing, v.low, v.high, !v.title, !v.description, !v.description?.includes('#'), (v.seo ?? 0) < 80, v.protected, v.scheduled][filters.indexOf(f.filter)];
-  });
+  }).sort((a, b) => String(b.published || '').localeCompare(String(a.published || '')));
   const pages = Math.max(1, Math.ceil(filtered.length / 24)),
     p = Math.min(page, pages - 1),
     slice = filtered.slice(p * 24, p * 24 + 24);
+  // The first and last page, and the ones around the current one; -1 marks a gap.
+  const numbers = [...Array(pages).keys()].filter(n => n === 0 || n === pages - 1 || Math.abs(n - p) <= 2).flatMap((n, i, list) => i && n - list[i - 1] > 1 ? [-1, n] : [n]);
   const check = (ids: string[]) => <input aria-label="Select videos" type="checkbox" checked={!!ids.length && ids.every(id => selected.includes(id))} onChange={e => select(e.target.checked ? [...new Set([...selected, ...ids])] : selected.filter(id => !ids.includes(id)))} />;
   const info = (v: Clip) => <>
     <b>{title(v)}</b>
@@ -73,7 +75,7 @@ export default function Library({
       color: '#c62828'
     } : undefined} onClick={mark} onAuxClick={mark}>Open post ↗</a>;
   };
-  return <section>
+  return <section className="library">
     <div className="row">
       <div className="search">
         <Search />
@@ -115,7 +117,7 @@ export default function Library({
           <Thumb v={v} />{info(v)}
           <small>{fmt(v.views)} views · {fmt(v.confidence)} match</small>
         </button>{link(v)}
-      </article>)}</div> : <div className="scroll"><table>
+      </article>)}</div> : <div className="scroll frame"><table>
         <thead><tr>{['', 'Video', 'Published', 'Seconds', 'Views', 'Likes', 'Reactions', 'Comments', 'Shares', 'Engagement %', 'Match %', 'SEO', 'Status', ''].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
         <tbody>{slice.map(v => <tr key={v.id}>
             <td>{check([v.id])}</td>
@@ -123,14 +125,16 @@ export default function Library({
                 <Thumb v={v} />
                 <div>{info(v)}</div>
               </button></td>
-            <td>{date(v.published)}</td>{[v.duration, v.views, v.likes, v.reactions, v.comments, v.shares, engagement(v), v.confidence, v.seo].map((n, i) => <td key={i}>{fmt(n)}</td>)}
-            <td>{v.status}</td>
-            <td><button onClick={() => open(v)}>{v.folder ? 'Review' : 'Edit'}</button> {link(v)}</td>
+            <td>{date(v.published)}</td>{[v.duration, v.views, v.likes, v.reactions, v.comments, v.shares, engagement(v), v.confidence, v.seo].map((n, i) => <td key={i} className={n == null ? 'num none' : 'num'}>{n == null ? '—' : fmt(n)}</td>)}
+            <td>{v.status && <span className="pill">{v.status}</span>}</td>
+            <td className="actions"><button onClick={() => open(v)}>{v.folder ? 'Review' : 'Edit'}</button> {link(v)}</td>
           </tr>)}</tbody>
       </table></div>}
- <div className="row bar">
-      <button disabled={!p} onClick={() => set(p - 1)}>Previous</button>{p + 1} / {pages}
-      <button disabled={p + 1 >= pages} onClick={() => set(p + 1)}>Next</button>
-    </div>
+ <nav className="pager" aria-label="Video pages">
+      <button disabled={!p} onClick={() => set(p - 1)}>‹ Previous</button>
+      {numbers.map((n, i) => n < 0 ? <span key={'gap' + i}>…</span> : <button key={n} aria-label={'Page ' + (n + 1)} aria-current={n === p ? 'page' : undefined} onClick={() => set(n)}>{n + 1}</button>)}
+      <button disabled={p + 1 >= pages} onClick={() => set(p + 1)}>Next ›</button>
+    </nav>
+    <small className="pager-note">Videos {filtered.length ? p * 24 + 1 : 0}–{p * 24 + slice.length} of {filtered.length}, newest first</small>
   </section>;
 }

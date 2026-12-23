@@ -36,8 +36,14 @@ export async function sync(s: Store, mode: string, cursor?: string) {
   let page,
     partial = false,
     counted = false;
+  // Facebook's error code for each thing it refused, so the app can say why columns are empty.
+  const denied: Record<string, string> = { ...(cursor ? last?.denied : {}) };
+  const refused = (what: string, error: unknown) => {
+    partial = true;
+    denied[what] = String(error).match(/\((\d+)\)/)?.[1] || 'unknown';
+  };
   // Ask for as much as the Page permits, dropping optional fields when Meta refuses them.
-  for (const extra of [counts + likes, counts, '']) {
+  for (const extra of [counts + likes, counts, ',shares', '']) {
     try {
       page = await graph(id + '/published_posts', t, {
         ...params,
@@ -47,7 +53,8 @@ export async function sync(s: Store, mode: string, cursor?: string) {
       break;
     } catch (e) {
       if (!extra || !String(e).includes('(100)') && !String(e).includes('(10)')) throw e;
-      partial = true;
+      if (extra !== counts + likes) refused('reactions and comments', e);
+      else partial = true;
     }
   }
   let count = 0;
@@ -123,11 +130,12 @@ export async function sync(s: Store, mode: string, cursor?: string) {
           // One retired metric rejects the whole request, so read them one at a time.
           for (const metric of Object.keys(names)) await read(metric).catch(error => {
             if (!String(error).includes('rejected')) throw error;
+            refused(metric, error);
           });
         }
       } catch (e) {
         if (!String(e).includes('rejected')) throw e;
-        partial = true;
+        refused('video insights', e);
       }
       // Reels report plays rather than video views.
       if (/reel/i.test(a.type) && record.plays !== undefined) record.views = record.plays;
@@ -147,6 +155,7 @@ export async function sync(s: Store, mode: string, cursor?: string) {
     next,
     count: count + (cursor ? last?.count || 0 : 0),
     partial: partial || Boolean(cursor && last?.partial),
+    denied,
     completed: next ? last?.completed : Date.now()
   };
   await s.put('sync_jobs', job, id);

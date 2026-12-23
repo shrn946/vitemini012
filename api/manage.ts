@@ -81,7 +81,7 @@ export default async function manage(req: Req, res: Res) {
               client_id: required('META_APP_ID'),
               redirect_uri: required('META_REDIRECT_URI'),
               state,
-           scope: 'pages_show_list,pages_read_engagement,pages_manage_posts,read_insights,business_management'
+           scope: 'pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_posts,read_insights,business_management'
             })
           });
         }

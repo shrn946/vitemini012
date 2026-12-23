@@ -57,3 +57,25 @@ dialog{position:fixed;inset:0;margin:auto;color:inherit;background:var(--panel);
 @media(max-width:1100px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:799px){.shell main{margin-left:0}aside{top:60px;box-shadow:10px 0 40px #10142c33}.collapsed aside{display:none}header{height:60px}header .row{gap:4px}.pair{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}section,.stats button,.gate section,dialog{padding:14px}.heading{align-items:start;flex-direction:column}h1{font-size:24px}.row{gap:7px}.calendar{font-size:11px}.calendar article{padding:2px}.gate section{max-width:90vw}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Video library: a framed table with room to read, and numbered pages. */
+.library{padding:18px}
+.library .frame{border:1px solid var(--stroke);border-radius:12px}
+.library table{border-collapse:separate;border-spacing:0}
+.library th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:12px 10px}
+.library td{padding:9px 10px}
+.library tbody tr:nth-child(even){background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.library tbody tr:hover{background:var(--soft)}
+.library tbody tr:last-child td{border-bottom:0}
+.library .num{text-align:right}
+.library .none{color:var(--muted);opacity:.5}
+.library .thumb{border-radius:8px;overflow:hidden}
+.library .pill{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--link);font-size:12px;font-weight:600}
+.library .actions button{padding:5px 12px;margin-right:8px}
+.library .actions a{font-size:12px}
+.library .cards article{margin:0;transition:border-color .15s,transform .15s}
+.library .cards article:hover{border-color:var(--accent);transform:translateY(-2px)}
+.library .pager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:18px}
+.pager button{width:auto;min-width:38px;height:38px;margin:0;padding:0 12px;border:1px solid var(--stroke);border-radius:10px;background:var(--panel);color:var(--ink);justify-content:center}
+.pager button[aria-current],.pager button[aria-current]:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:#fff}
+.pager span{color:var(--muted);padding:0 4px}
+.pager-note{text-align:center;margin-top:10px;color:var(--muted)}

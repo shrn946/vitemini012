@@ -287,7 +287,7 @@ export default function App({
               </label>
             </div>
  <p>{last?.count ?? 0} posts in last sync · {p.filter(v => v.views != null).length} of {p.length} have views · {p.filter(v => v.frames?.length).length} have visual evidence.</p>
-            <small>{last?.partial ? 'Some Graph fields were denied. ' : ''}Published posts and archives may omit videos. Reel plays are reported separately. A missing match never proves a video was unpublished.</small>
+            <small>{last?.partial ? 'Some Graph fields were denied. ' : ''}{Object.keys(last?.denied || {}).length ? 'Facebook refused ' + Object.entries(last?.denied || {}).map(([what, code]) => what + ' (error ' + code + ')').join(', ') + '. ' : ''}Published posts and archives may omit videos. Reel plays are reported separately. A missing match never proves a video was unpublished.</small>
           </section>}
  {page === 3 && <section>
             <h2>{folder?.name || fallback[0]?.webkitRelativePath.split('/')[0] || 'Choose a local folder'}</h2>

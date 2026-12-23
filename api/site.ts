@@ -5,7 +5,7 @@ export default async function site(req: Req, res: Res) {
   const reply = (body: unknown, status = 200) => {
     res.writeHead(status, {
       'Content-Type': 'application/json',
-      'Cache-Control': status === 200 ? 'public, s-maxage=300, stale-while-revalidate=600' : 'no-store'
+      'Cache-Control': status === 200 ? 'public, s-maxage=60, stale-while-revalidate=60' : 'no-store'
     });
     res.end(JSON.stringify(body));
   };
