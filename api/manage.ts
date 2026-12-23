@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { active, admin, connection, env, fail, graph, required, seal, send, store, writes, type Req, type Res } from '../server/core.js';
 import { sync } from '../server/meta.js';
+import { oldPictures } from '../server/pictures.js';
+import { check, join, split } from '../server/text.js';
 import { analyze, drafts, ideas } from '../server/ai.js';
 import { find } from '../server/find.js';
 import * as talk from '../server/comments.js';
@@ -129,6 +131,8 @@ export default async function manage(req: Req, res: Res) {
         }
       case 'sync':
         return send(res, await sync(s, z.enum(['latest', 'all', 'stats']).parse(b.mode), z.string().max(4096).optional().parse(b.cursor)));
+      case 'sync-pictures':
+        return send(res, await oldPictures(s, Date.now() + 25000, b.restart === true));
       case 'thumbnail':
         {
           const id = z.string().max(256).parse(b.id),
@@ -160,6 +164,28 @@ export default async function manage(req: Req, res: Res) {
             id
           });
         }
+      // The title, description and tags on the website and, when asked, on Facebook too.
+      case 'text':
+        {
+          const page = await active(s),
+            id = z.string().regex(/^\d+_\d+$/).parse(b.id),
+            web = check(b);
+          const find = async () => {
+            const post = (await s.get('facebook_posts', id))?.data;
+            if (!post || post.source !== 'Graph' || post.page !== page.id || post.deleted) throw Error('Invalid Page post');
+            return post;
+          };
+          let post = await find();
+          if (b.facebook === true) {
+            writes();
+            const message = join(web),
+              result = await graph(id, page.access_token, { message }, 'POST');
+            if (result !== true && !result.success) throw Error('Cannot verify edit');
+            post = { ...await find(), description: message };
+          }
+          await s.put('facebook_posts', { ...post, web }, id);
+          return send(res, { ok: true });
+        }
       case 'edit':
       case 'delete':
         {
@@ -184,9 +210,12 @@ export default async function manage(req: Req, res: Res) {
               message
             }, 'POST');
             if (result !== true && !result.success) throw Error('Cannot verify edit');
+            // The website shows the new text as well.
+            const web = split(message);
             await s.put('facebook_posts', {
               ...original,
-              description: message
+              description: message,
+              ...(web[0] ? { web } : {})
             }, id);
           }
           return send(res, {

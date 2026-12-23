@@ -47,10 +47,11 @@ export default async function site(req: Req, res: Res) {
     }
     const seo = await seoOf(site);
     // With SEO on, the cards lead to each video's own page here, so Google and visitors can find them.
-    const videos = (await allPosts(site)).map(v => seo ? v : { ...v, page: undefined });
+    const all = await allPosts(site);
+    const videos = all.videos.map(v => seo ? v : { ...v, page: undefined });
     // Names and addresses of the connected Pages, for the footer. Tokens never leave the server.
     const pages = connection.pages.map((p: { id: string; name: string }) => ({ name: p.name, url: 'https://www.facebook.com/' + p.id }));
-    reply({ name: page.name, pages, videos, ...(seo ? { seo } : {}) });
+    reply({ name: page.name, pages, videos, pictures: all.pictures, ...(seo ? { seo } : {}) });
   } catch {
     reply({ error: 'Videos are not available right now.' }, 503);
   }

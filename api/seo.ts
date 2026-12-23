@@ -1,7 +1,7 @@
 import { graph, type Req, type Res } from '../server/core.js';
 import { allPosts, publicPage, publicPost, seoOf } from '../server/public.js';
 import { playable, robots, sitemap, videoPage } from '../server/seo.js';
-// /video/…, /cover/….jpg, /clip/….mp4, /sitemap.xml and /robots.txt. Until SEO is on in Settings the last two answer 404,
+// /video/…, /cover/….jpg, /clip/….mp4, /picture/….jpg, /sitemap.xml and /robots.txt. Until SEO is on in Settings the last two answer 404,
 // and the video pages open from the app's own list but ask Google not to list them.
 export default async function seoPages(req: Req, res: Res) {
   const end = (status: number, type: string, body: string | Buffer, cache = 'no-store') => {
@@ -23,12 +23,33 @@ export default async function seoPages(req: Req, res: Res) {
     if (!site || !seo && (kind === 'robots' || kind === 'sitemap')) return missing();
     if (!seo) res.setHeader('X-Robots-Tag', 'noindex');
     // Kept only briefly while SEO is off, so Google never meets an old "do not list" page after it is switched on.
-    const page = seo ? 'public, s-maxage=600, stale-while-revalidate=600' : 'public, s-maxage=30';
+    const page = seo ? 'public, s-maxage=60, stale-while-revalidate=60' : 'public, s-maxage=30';
     if (seo && kind === 'robots') return end(200, 'text/plain; charset=utf-8', robots(seo), page);
-    if (seo && kind === 'sitemap') return end(200, 'application/xml; charset=utf-8', sitemap(await allPosts(site), seo, site.page.name), page);
+    if (seo && kind === 'sitemap') return end(200, 'application/xml; charset=utf-8', sitemap((await allPosts(site)).videos, seo, site.page.name), page);
+    // Facebook's picture addresses expire, so ours stay the same and ask for a new one when needed.
+    const load = async (address?: string) => {
+      if (!address) return null;
+      const u = new URL(address);
+      if (u.protocol !== 'https:' || !u.hostname.endsWith('.fbcdn.net')) return null;
+      const r = await fetch(u, { signal: AbortSignal.timeout(10000), redirect: 'error' });
+      const type = r.headers.get('content-type') || '';
+      return r.ok && /^image\/(jpeg|png|webp)$/.test(type) ? { type, body: Buffer.from(await r.arrayBuffer()) } : null;
+    };
+    const image = (picture: Awaited<ReturnType<typeof load>>) => picture ? end(200, picture.type, picture.body, 'public, max-age=86400, s-maxage=2592000') : missing();
+    if (kind === 'picture') {
+      const [, post, n, small] = slug.match(/^(\d{5,30})-(\d{1,3})(-s)?$/) || [];
+      if (!post) return missing();
+      const row = await site.db.from('facebook_posts').select('data').eq('owner', site.owner).eq('id', site.page.id + '_' + post).maybeSingle();
+      if (row.error) throw Error('Database read failed');
+      const saved = row.data?.data, one = saved?.deleted ? undefined : saved?.images?.[+n];
+      if (!one) return missing();
+      const sizes: { width: number; source: string }[] = await graph(one.id, site.page.access_token, { fields: 'images' }).then(r => r.images || [], () => []);
+      const fits = sizes.filter(i => small ? i.width >= 480 : i.width <= 2048).sort((a, b) => small ? a.width - b.width : b.width - a.width);
+      return image(await load((fits[0] || sizes[0])?.source).catch(() => null) || await load(one.src).catch(() => null));
+    }
     const digits = slug.match(/(\d{5,30})$/)?.[1];
     if (!digits) return missing();
-    const posts = () => site.db.from('facebook_posts').select('id,data').eq('owner', site.owner).eq('data->>page', site.page.id).eq('data->>source', 'Graph');
+    const posts = () => site.db.from('facebook_posts').select('id,data').eq('owner', site.owner).eq('data->>page', site.page.id).eq('data->>source', 'Graph').is('data->images', null);
     const { data: row, error } = await (digits.length === 9
       // Each _ stands for any one character: the digits that a short address leaves out.
       ? posts().like('id', site.page.id + '____' + digits + '______') : posts().eq('id', site.page.id + '_' + digits)).limit(1).maybeSingle();
@@ -50,17 +71,7 @@ export default async function seoPages(req: Req, res: Res) {
       return source ? go(302, source, 'public, s-maxage=1800') : missing();
     }
     if (kind === 'cover') {
-      // Facebook's picture addresses expire, so this one stays the same and asks for a new one when needed.
-      const load = async (address?: string) => {
-        if (!address) return null;
-        const u = new URL(address);
-        if (u.protocol !== 'https:' || !u.hostname.endsWith('.fbcdn.net')) return null;
-        const r = await fetch(u, { signal: AbortSignal.timeout(10000), redirect: 'error' });
-        const type = r.headers.get('content-type') || '';
-        return r.ok && /^image\/(jpeg|png|webp)$/.test(type) ? { type, body: Buffer.from(await r.arrayBuffer()) } : null;
-      };
-      const picture = await load(row.data.thumb).catch(() => null) || (video ? await load((await graph(video, site.page.access_token, { fields: 'picture' })).picture) : null);
-      return picture ? end(200, picture.type, picture.body, 'public, max-age=86400, s-maxage=2592000') : missing();
+      return image(await load(row.data.thumb).catch(() => null) || (video ? await load((await graph(video, site.page.access_token, { fields: 'picture' })).picture) : null));
     }
     return missing();
   } catch (e) {

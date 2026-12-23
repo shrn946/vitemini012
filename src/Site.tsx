@@ -7,22 +7,23 @@ import { A11y, Autoplay, EffectCards, EffectCoverflow, Keyboard, Navigation } fr
 import 'swiper/css';
 import 'swiper/css/effect-coverflow';
 import 'swiper/css/effect-cards';
-import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, Heart, History, Hourglass, Globe, Pause, Play, RotateCcw, Search, Shuffle, Sparkles, Volume2, VolumeX, Zap } from 'lucide-react';
+import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Heart, History, Hourglass, Pause, Play, RotateCcw, Search, Shuffle, Sparkles, Volume2, VolumeX, Zap } from 'lucide-react';
 import './site.css';
 import { SignIn } from './Account';
 import { AccountHeader, Dashboard } from './AccountPage';
 import { hear, hush, silence, useSound } from './sound';
 import Subscribe from './Subscribe';
+import Pictures, { type Picture } from './Pictures';
 import { useLikes, useVisitor, Visitor } from './likes';
 import { arrival, db } from './data';
-import { Language, languages, translate, useText, type Key, type Lang } from './i18n';
+import { t, type Key } from './words';
 
 gsap.registerPlugin(ScrollTrigger);
 
 type Video = { id: string; title: string; description: string; url: string; thumb?: string; published?: string; duration?: number; page?: string };
-type Feed = { seo?: { domain: string; title: string; about: string }; name: string; pages?: { name: string; url: string }[]; videos: Video[] };
-const pages: [string, Key][] = [['', 'home'], ['videos', 'videos'], ['about', 'about']];
-const views = ['videos', 'about', 'account', 'register'];
+type Feed = { seo?: { domain: string; title: string; about: string }; name: string; pages?: { name: string; url: string }[]; videos: Video[]; pictures?: Picture[] };
+const pages: [string, Key][] = [['', 'home'], ['videos', 'videos'], ['pictures', 'pictures'], ['about', 'about']];
+const views = ['videos', 'pictures', 'about', 'account', 'register'];
 // On /video/… the server puts the video, its neighbours and the choice of player into the page.
 type Watch = { name: string; video: Video; more: Video[]; player: string };
 const watch: Watch | null = JSON.parse(document.getElementById('watch')?.textContent || 'null');
@@ -31,7 +32,6 @@ const home = watch ? '/' : '';
 const section = () => watch ? 'watch' : views.includes(location.hash.slice(1)) ? location.hash.slice(1) : '';
 const verifying = arrival.get('type') === 'signup';
 const staleLink = arrival.has('error_description');
-const startLanguage = () => languages.find(([id]) => id === localStorage.getItem('site-language'))?.[0] || 'en';
 // Videos carry no category, so the girls' shelf is picked from the words in each title and description.
 const girlWords = /\b(girls?|larki(?:yan|yon)?|ladki(?:yan|yon)?|beti(?:yan)?|bachi|bachchi|gudiya|princess|sister|behen|daughter)\b|لڑکی|لڑکیاں|بیٹی|بچی|गर्ल|लड़की|बेटी/i;
 // Buttons, not links: the address hash already chooses the page.
@@ -91,7 +91,6 @@ function previewOf(id: string) {
 }
 
 function SoundToggle() {
-  const t = useText();
   const [on, flip] = useSound();
   const label = t(on ? 'soundOn' : 'soundOff');
   return <button type="button" className="sound" aria-pressed={on} aria-label={label} onClick={flip}>{on ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}<span aria-hidden="true">{label}</span></button>;
@@ -99,7 +98,6 @@ function SoundToggle() {
 
 // Appears once the page has been scrolled, above the other floating buttons.
 function ToTop() {
-  const t = useText();
   const [shown, show] = useState(false);
   useEffect(() => {
     const check = () => show(scrollY > 500);
@@ -216,7 +214,6 @@ function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; au
 
 function Card({ video, auto }: { video: Video; auto?: boolean }) {
   const { liked, toggle } = useLikes();
-  const t = useText();
   const on = liked.includes(video.id);
   return <div className="site-item">
     <button type="button" className="site-like" aria-pressed={on} aria-label={t(on ? 'unlike' : 'like') + ' ' + video.title} onClick={e => {
@@ -259,8 +256,7 @@ function Parade({ videos }: { videos: Video[] }) {
   }} onPointerLeave={() => rest(false)}>{videos.map(v => <Card key={v.id} video={v} auto={v.id === now} />)}</div>;
 }
 
-// Words bounce in one at a time; a squiggle then draws itself under the second line. Words, not
-// letters, are split so Urdu and Hindi stay joined up.
+// Words bounce in one at a time; a squiggle then draws itself under the second line.
 function Headline({ first, second }: { first: string; second: string }) {
   let n = 0;
   const words = (line: string) => line.split(' ').flatMap(word => [<span key={n} className="site-pop-word" style={{ animationDelay: 120 + n++ * 110 + 'ms' }}><span>{word}</span></span>, ' ']);
@@ -272,7 +268,6 @@ function Headline({ first, second }: { first: string; second: string }) {
 
 // The three newest videos as a stack of cards. Tapping the top card (or swiping) deals the next one.
 function Deck({ videos }: { videos: Video[] }) {
-  const t = useText();
   const [active, turn] = useState(0);
   const [deck, hold] = useState<SwiperClass>();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -330,7 +325,6 @@ function Deck({ videos }: { videos: Video[] }) {
 // Shows 16 of the pool; each reset steps on to the next 16 and wraps round at the end.
 function Carousel({ pool }: { pool: Video[] }) {
   const [start, jump] = useState(0);
-  const t = useText();
   const videos = pool.slice(start, start + 16);
   const total = pool.length;
   const showing = videos.map(v => v.id).join();
@@ -376,65 +370,19 @@ function Carousel({ pool }: { pool: Video[] }) {
   </div>;
 }
 
-const letters: Record<Lang, string> = { en: 'A', ur: 'ا', hi: 'अ' };
-
-// Our own list, because the browser's dropdown cannot be styled.
-function LanguageMenu({ lang, pick }: { lang: Lang; pick: (lang: Lang) => void }) {
-  const [open, set] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const t = (key: Key) => translate(lang, key);
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) set(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      set(false);
-      trigger.current?.focus();
-    };
-    addEventListener('pointerdown', outside);
-    addEventListener('keydown', escape);
-    return () => {
-      removeEventListener('pointerdown', outside);
-      removeEventListener('keydown', escape);
-    };
-  }, [open]);
-  return <div className="site-language" ref={box} onBlur={e => {
-    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) set(false);
-  }}>
-    <button type="button" ref={trigger} className="site-language-trigger" aria-expanded={open} aria-label={t('language') + ': ' + languages.find(([id]) => id === lang)?.[1]} onClick={() => set(!open)}>
-      <Globe aria-hidden="true" /><span>{languages.find(([id]) => id === lang)?.[1]}</span><ChevronDown className="chevron" aria-hidden="true" />
-    </button>
-    {open && <ul>
-      {languages.map(([id, label]) => <li key={id}>
-        <button type="button" lang={id} aria-current={id === lang || undefined} onClick={() => {
-          pick(id);
-          set(false);
-          trigger.current?.focus();
-        }}><i aria-hidden="true">{letters[id]}</i>{label}{id === lang && <Check aria-hidden="true" />}</button>
-      </li>)}
-    </ul>}
-  </div>;
-}
-
 // Twelve at a time fills whole pages of three, two or one; Reset steps on to the next twelve.
 const girlSet = 12;
 function Girls({ pool }: { pool: Video[] }) {
   const [start, jump] = useState(0);
   const videos = pool.slice(start, start + girlSet);
-  const t = useText();
   const row = useRef<HTMLDivElement>(null);
   const move = (direction: number) => {
     const element = row.current;
     if (!element) return;
-    // In a right-to-left row, "next" lies to the left.
-    const side = getComputedStyle(element).direction === 'rtl' ? -1 : 1;
     // Move by a whole page of cards, so none is left half showing.
     const style = getComputedStyle(element);
     const page = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) + parseFloat(style.columnGap);
-    element.scrollBy({ left: direction * side * page, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    element.scrollBy({ left: direction * page, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   return <div className="site-girls" id="girls">
     <div className="site-hearts" aria-hidden="true">{[1, 2, 3, 4, 5, 6].map(i => <Heart key={i} />)}</div>
@@ -493,11 +441,6 @@ export default function Site() {
   const [query, search] = useState('');
   const [limit, more] = useState(watch ? 8 : 24);
   const [sort, order] = useState({ filter: watch ? '' : 'newest', turn: 0, mix: [] as Video[] });
-  const [lang, speak] = useState<Lang>(startLanguage);
-  const t = (key: Key, values?: Record<string, string | number>) => translate(lang, key, values);
-  useEffect(() => {
-    localStorage.setItem('site-language', lang);
-  }, [lang]);
   useEffect(() => {
     const change = () => {
       show(section());
@@ -569,7 +512,7 @@ export default function Site() {
       gsap.to('.site-layers', { yPercent: 22, ease: 'none', scrollTrigger: { trigger: '.site-hero', start: 'top top', end: 'bottom top', scrub: true } });
     });
     return () => media.revert();
-  }, [view, ready, lang]);
+  }, [view, ready]);
   const mine = visitor.liked.map(id => feed?.videos.find(v => v.id === id)).filter((v): v is Video => !!v);
   useEffect(() => {
     // A video page keeps the title and address the server gave it.
@@ -602,7 +545,7 @@ export default function Site() {
       more(24);
     }}><Icon aria-hidden="true" />{t(id)}</button>)}
   </div>;
-  return <Language.Provider value={lang}><Visitor.Provider value={visitor}><div className="site" lang={lang} dir={lang === 'ur' ? 'rtl' : 'ltr'}>
+  return <Visitor.Provider value={visitor}><div className="site" lang="en">
     <header className="site-head">
       <Logo name={name} />
       <nav aria-label="Main">
@@ -610,7 +553,6 @@ export default function Site() {
         {visitor.user && <button type="button" onClick={() => void db.auth.signOut()}>{t('signOut')}</button>}
       </nav>
       <div className="site-tools">
-        <LanguageMenu lang={lang} pick={speak} />
         <a className="site-button hot site-follow" href={facebook} target="_blank" rel="noreferrer">{t('follow')}<ArrowUpRight /></a>
       </div>
     </header>
@@ -618,7 +560,7 @@ export default function Site() {
       {view === '' && <>
         <Hero className="site-split">
             <div className="site-rise">
-              <Headline key={lang} first={t('headline1')} second={t('headline2')} />
+              <Headline first={t('headline1')} second={t('headline2')} />
               <p>{t('intro', { name })}</p>
               <div className="site-actions">
                 <a className="site-button hot" href={latest?.url || facebook} target="_blank" rel="noreferrer"><Play />{t(latest ? 'watchLatest' : 'watchFacebook')}</a>
@@ -626,7 +568,7 @@ export default function Site() {
               </div>
             </div>
             {/* One frame for both, so the card keeps its size and place when the videos arrive. */}
-            <div className="site-stage">{latest ? <Deck key={lang + latest.id} videos={feed!.videos.slice(0, 6)} /> : !feed && !error ? <div className="site-deck" role="status" aria-label={t('loading')}>
+            <div className="site-stage">{latest ? <Deck key={latest.id} videos={feed!.videos.slice(0, 6)} /> : !feed && !error ? <div className="site-deck" role="status" aria-label={t('loading')}>
               <div className="site-deal"><Shot eager /></div>
               <div className="site-controls" />
             </div> : <a className="site-tv" href={facebook} target="_blank" rel="noreferrer" aria-label={t('watchFacebook')}>
@@ -645,7 +587,7 @@ export default function Site() {
           {list}
           {found.length > 8 && <a className="site-button" href="#videos">{t('seeAll', { count: found.length })}</a>}
         </div>
-        {older.length > 0 && <Carousel key={lang} pool={older} />}
+        {older.length > 0 && <Carousel pool={older} />}
         {girls.length > 0 && <Girls pool={girls} />}
       </>}
 {watch && <>
@@ -684,6 +626,13 @@ export default function Site() {
         {list}
         {found.length > limit && <button className="site-button" onClick={() => more(limit + 24)}>{t('showMore')}</button>}
         </div>
+      </>}
+      {view === 'pictures' && <>
+        <Hero>
+          <h1>{t('pictures')}</h1>
+          <p>{t('picturesText')}</p>
+        </Hero>
+        <div className="site-wrap">{feed && !error ? <Pictures pictures={feed.pictures || []} /> : list}</div>
       </>}
       {view === 'about' && <>
         <Hero className="site-about">
@@ -731,7 +680,7 @@ export default function Site() {
         </Hero>
         <div className="site-wrap">
           {visitor.user
-            ? <Dashboard key={visitor.user.id} user={visitor.user} videos={mine} ready={!!feed} card={v => <Card key={v.id} video={v} />} language={<LanguageMenu lang={lang} pick={speak} />} />
+            ? <Dashboard key={visitor.user.id} user={visitor.user} videos={mine} ready={!!feed} card={v => <Card key={v.id} video={v} />} />
             : <SignIn key={view} joining={view === 'register'} />}
         </div>
       </>}
@@ -766,5 +715,5 @@ export default function Site() {
         <span aria-hidden="true">Instagram</span>
       </a>
     </nav>
-  </div></Visitor.Provider></Language.Provider>;
+  </div></Visitor.Provider>;
 }

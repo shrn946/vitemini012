@@ -4,7 +4,7 @@ import type { User } from '@supabase/supabase-js';
 import { db } from './data';
 import { useLikes } from './likes';
 import { useSound } from './sound';
-import { useText } from './i18n';
+import { t } from './words';
 
 export type Liked = { id: string; title: string; url: string; published?: string; duration?: number };
 
@@ -14,7 +14,6 @@ const day = (value?: string) => value ? new Date(value).toLocaleDateString() : '
 
 // The top of the account page: who is signed in and what they have collected.
 export function AccountHeader({ user, videos }: { user: User; videos: Liked[] }) {
-  const t = useText();
   const seconds = Math.round(videos.reduce((sum, v) => sum + (v.duration || 0), 0));
   return <>
     <div className="site-who">
@@ -35,7 +34,6 @@ export function AccountHeader({ user, videos }: { user: User; videos: Liked[] })
 const orders = ['orderLiked', 'newest', 'shortest'] as const;
 
 function Likes<V extends Liked>({ videos, ready, card }: { videos: V[]; ready: boolean; card: (video: V) => ReactNode }) {
-  const t = useText();
   const { clear } = useLikes();
   const [query, search] = useState('');
   const [order, sort] = useState<typeof orders[number]>('orderLiked');
@@ -72,7 +70,6 @@ function Likes<V extends Liked>({ videos, ready, card }: { videos: V[]; ready: b
 }
 
 function ProfileForm({ user }: { user: User }) {
-  const t = useText();
   const [colour, paint] = useState(String(user.user_metadata.colour || colours[0]));
   const [busy, wait] = useState(false);
   const [message, say] = useState('');
@@ -110,8 +107,7 @@ function ProfileForm({ user }: { user: User }) {
   </div>;
 }
 
-function Options({ user, language }: { user: User; language: ReactNode }) {
-  const t = useText();
+function Options({ user }: { user: User }) {
   const [sound, flip] = useSound();
   const [busy, wait] = useState(false);
   const [message, say] = useState('');
@@ -135,7 +131,6 @@ function Options({ user, language }: { user: User; language: ReactNode }) {
     <div className="site-panel">
       <h2>{t('preferences')}</h2>
       <button type="button" className="site-button" aria-pressed={sound} onClick={flip}>{sound ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}{t(sound ? 'soundOn' : 'soundOff')}</button>
-      <div className="site-line"><span>{t('language')}</span>{language}</div>
       <button type="button" className="site-button" onClick={() => void subscribe()}><Mail aria-hidden="true" />{t('emailMe')}</button>
       <p role="status">{news}</p>
     </div>
@@ -156,13 +151,12 @@ function Options({ user, language }: { user: User; language: ReactNode }) {
 
 const tabs = [['likes', 'myLikes', Heart], ['profile', 'profile', UserRound], ['settings', 'settings', Settings]] as const;
 
-export function Dashboard<V extends Liked>({ user, videos, ready, card, language }: { user: User; videos: V[]; ready: boolean; card: (video: V) => ReactNode; language: ReactNode }) {
-  const t = useText();
+export function Dashboard<V extends Liked>({ user, videos, ready, card }: { user: User; videos: V[]; ready: boolean; card: (video: V) => ReactNode }) {
   const [tab, open] = useState<typeof tabs[number][0]>('likes');
   return <>
     <div className="site-tabs" role="group" aria-label={t('account')}>
       {tabs.map(([id, label, Icon]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => open(id)}><Icon aria-hidden="true" />{t(label)}</button>)}
     </div>
-    {tab === 'likes' ? <Likes videos={videos} ready={ready} card={card} /> : tab === 'profile' ? <ProfileForm user={user} /> : <Options user={user} language={language} />}
+    {tab === 'likes' ? <Likes videos={videos} ready={ready} card={card} /> : tab === 'profile' ? <ProfileForm user={user} /> : <Options user={user} />}
   </>;
 }

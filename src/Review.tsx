@@ -8,7 +8,7 @@ import { type Clip, type Settings, type Link, compare, performanceRule, similari
 import { title, Thumb, fmt, type Run } from './ui';
 import { Button } from './components/ui/button';
 import { bestHour } from './Dashboard';
-import { rewrite, suggestion } from './suggest';
+import PostText from './PostText';
 export async function generate(local: Clip, owner: string, c: Settings, task: string, previous = {}) {
   const file = await getFile(local.id, owner);
   const info = await inspect(file, true);
@@ -73,32 +73,17 @@ export default function Review({
     [due, time] = useState(''),
     [replacement, replace] = useState(!!item.uploaded && !!item.folder);
   const [upload, setUpload] = useState<AbortController>();
-  const [text, type] = useState(post?.description || '');
   const [progress, staged] = useState('');
-  const [idea, suggest] = useState<[string, string]>();
   const link = links.find(l => l.local === lid && l.post === pid);
-  const evidence = local && post ? compare(local, post, c) : null;
+  const evidence = local && post ? compare(local, { ...post, title: post.original }, c) : null;
   const best = bestHour(posts, c.zone);
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  useEffect(() => type(post?.description || ''), [pid, post?.description]);
-  useEffect(() => {
-    let current = true;
-    suggest(undefined);
-    suggestion(pid).then(s => current && suggest(s), () => {});
-    return () => {
-      current = false;
-    };
-  }, [pid]);
   // Say why "Save to Facebook" cannot be pressed.
   const locked = !post ? '' : pageName === 'Select a Page' ? 'Select a Facebook Page first.'
     : !writes ? 'Editing is switched off on the server. In Vercel, set ENABLE_META_WRITES to true for Production, then redeploy.'
-      : post.source !== 'Graph' ? 'This post came from an imported archive, so it cannot be edited here.'
-        : busy ? 'Wait for the current task to finish.'
-          : !text.trim() ? 'Write some text first.'
-            : text === (post.description || '') ? 'Change the text or press Use suggestion first.' : '';
-  const better = idea && post ? rewrite(post.description || '', ...idea) : '';
+      : busy ? 'Wait for the current task to finish.' : '';
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url);
   }, [url]);
@@ -183,26 +168,7 @@ export default function Review({
  {post && <>
           <h4>{title(post)}</h4>
           <Thumb v={post} />
-          <label>Post text (title and tags)
-            <textarea rows={5} value={text} onChange={e => type(e.target.value)} />
-          </label>
-          {idea && better !== post.description && <div className="suggestion">
-            <small>Suggested title and tags</small>
-            <strong dir="auto">{idea[0]}</strong>
-            <p>{idea[1]}</p>
-            <div className="row">
-              <button disabled={text === better} onClick={() => type(better)}>{text === better ? 'Suggestion added above' : 'Use suggestion'}</button>
-              {text !== (post.description || '') && <button onClick={() => type(post.description || '')}>Undo</button>}
-              <button onClick={() => run(() => navigator.clipboard.writeText(better), 'Copied')}><Copy />Copy</button>
-            </div>
-            <small>Nothing changes on Facebook until you press Save to Facebook.</small>
-          </div>}
-          <button disabled={!!locked} onClick={() => confirm('Replace the text of this Facebook post?') && run(() => call('edit', {
-            id: pid,
-            message: text,
-            confirm: pid
-          }), 'Post updated')}>Save to Facebook</button>
-          {locked && <small role="status">{locked}</small>}
+          {post.source === 'Graph' ? <PostText key={pid + !!post.web} post={post} locked={locked} busy={busy} run={run} /> : <small>This post came from an imported archive, so it cannot be edited here.</small>}
           <small>{fmt(post.duration)}s · {fmt(post.views)} views · {fmt(post.plays)} Reel plays · {fmt(post.reach)} reach · {fmt(post.watch)} ms watched</small>
           <p>{performanceRule(post, c)}</p>
           <div className="row">{post.url && <a href={post.url} target="_blank" rel="noreferrer">Open post ↗</a>}{post.source === 'Graph' && <button onClick={() => talk('post:' + post.id)}>Comments</button>}{protect(post)}</div>

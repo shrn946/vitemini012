@@ -68,6 +68,21 @@ test('with SEO off a video page opens but is hidden from Google, and nothing is 
     await seoPages({ url: '/api/seo?' + query } as never, res as never);
     return got;
   };
+  const picture = row.data as Record<string, unknown>;
+  picture.images = [{ id: '7', src: 'https://x.fbcdn.net/old.jpg' }];
+  const plain = globalThis.fetch, asked: string[] = [];
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const u = new URL(input instanceof Request ? input.url : input);
+    if (u.hostname === 'graph.facebook.com') return Response.json({ images: [{ width: 3000, source: 'https://x.fbcdn.net/huge' }, { width: 1080, source: 'https://x.fbcdn.net/big' }, { width: 600, source: 'https://x.fbcdn.net/mid' }, { width: 130, source: 'https://x.fbcdn.net/tiny' }] });
+    if (u.hostname !== 'x.fbcdn.net') return plain(input);
+    asked.push(u.pathname);
+    return new Response('x', { headers: { 'content-type': 'image/jpeg' } });
+  }) as typeof fetch;
+  process.env.META_GRAPH_API_VERSION = 'v0';
+  for (const [n, code] of [['0', 200], ['0-s', 200], ['1', 404], ['x', 404]]) assert.equal((await ask('kind=picture&slug=122135638455421310-' + n)).status, code, String(n));
+  assert.deepEqual(asked, ['/big', '/mid']);
+  globalThis.fetch = plain;
+  delete picture.images;
   const slug = videoPath({ ...post, id }).slice(7);
   const off = await ask('kind=video&slug=' + slug);
   assert.equal(off.status, 200);

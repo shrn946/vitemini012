@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Heart, LogIn, MailCheck, UserPlus } from 'lucide-react';
 import { db } from './data';
-import { useText } from './i18n';
+import { t } from './words';
 
 // The verification link brings the visitor back to the front page, where Site opens their account.
 const back = () => ({ emailRedirectTo: location.origin });
 
 function Fields({ joining }: { joining: boolean }) {
-  const t = useText();
   const [shown, reveal] = useState(false);
   return <>
     <label>{t('email')}<input required type="email" name="email" autoComplete="email" /></label>
@@ -27,7 +26,6 @@ const read = (form: HTMLFormElement) => {
 
 // "Send the email again", for a link that never arrived or has expired.
 function Resend({ email }: { email: string }) {
-  const t = useText();
   const [state, set] = useState<'ready' | 'busy' | 'sent'>('ready');
   const [problem, say] = useState('');
   return <>
@@ -43,7 +41,6 @@ function Resend({ email }: { email: string }) {
 }
 
 function Login() {
-  const t = useText();
   const [busy, wait] = useState(false);
   const [problem, say] = useState('');
   const [unverified, hold] = useState('');
@@ -72,7 +69,6 @@ function Login() {
 }
 
 function Register() {
-  const t = useText();
   const [busy, wait] = useState(false);
   const [problem, say] = useState('');
   const [sent, send] = useState('');
@@ -107,7 +103,6 @@ function Register() {
 
 // Sign-in and registration side by side. `#register` brings the second card into view on a phone.
 export function SignIn({ joining }: { joining: boolean }) {
-  const t = useText();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (joining && matchMedia('(max-width: 799px)').matches) box.current?.querySelector('#register')?.scrollIntoView();

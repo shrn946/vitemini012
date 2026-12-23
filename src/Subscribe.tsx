@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { useText } from './i18n';
+import { t } from './words';
 
 // Addresses are stored now; sending mail (for example through Resend) is added later.
 export default function Subscribe() {
   const [state, set] = useState<'idle' | 'busy' | 'done'>('idle');
   const [message, say] = useState('');
-  const t = useText();
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);

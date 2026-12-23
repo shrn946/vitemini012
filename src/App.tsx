@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Gauge, Video, Shield, Trash2, History, Settings as Gear, PanelLeft, Bell, RefreshCw, LogOut, Bookmark, MessageCircle, Lightbulb, FolderCheck, Compass, Globe, SearchCheck } from 'lucide-react';
+import { Gauge, Video, Shield, Trash2, History, Settings as Gear, PanelLeft, Bell, RefreshCw, LogOut, Bookmark, MessageCircle, Lightbulb, FolderCheck, Compass, Globe, Images } from 'lucide-react';
 import { client, call, db, useRows, type Row } from './data';
 import { defaults, engagement, seoScore, type Clip, type Link } from './match';
 import { Brand, usePref, type Run } from './ui';
@@ -15,12 +15,12 @@ import Ideas from './Ideas';
 import Find from './Find';
 import Report from './Report';
 import Upload from './Upload';
-import Texts from './Texts';
+import ImagePosts from './ImagePosts';
 import { runWorker, thumbnail, checkpoint } from './scanner';
 import { importArchive } from './archive';
 // Page numbers are saved in the browser, so they stay the same when pages are removed.
-const names: Record<number, string> = { 0: 'Dashboard', 1: 'Facebook Videos', 14: 'Protected Videos', 15: 'Deleted History', 16: 'Activity Logs', 17: 'Settings', 18: 'Notifications', 19: 'Saved Videos', 20: 'Comments', 21: 'Video Ideas', 22: 'Upload Report', 23: 'Find Videos', ...(import.meta.env.DEV ? { 24: 'Video SEO' } : {}) as Record<number, string> };
-const menu: [number, typeof Gauge][] = [[0, Gauge], [1, Video], [22, FolderCheck], ...(import.meta.env.DEV ? [[24, SearchCheck] as [number, typeof Gauge]] : []), [23, Compass], [19, Bookmark], [20, MessageCircle], [21, Lightbulb], [14, Shield], [15, Trash2], [16, History], [17, Gear]];
+const names: Record<number, string> = { 0: 'Dashboard', 1: 'Facebook Videos', 14: 'Protected Videos', 15: 'Deleted History', 16: 'Activity Logs', 17: 'Settings', 18: 'Notifications', 19: 'Saved Videos', 20: 'Comments', 21: 'Video Ideas', 22: 'Upload Report', 23: 'Find Videos', 25: 'Image Posts' };
+const menu: [number, typeof Gauge][] = [[0, Gauge], [1, Video], [25, Images], [22, FolderCheck], [23, Compass], [19, Bookmark], [20, MessageCircle], [21, Lightbulb], [14, Shield], [15, Trash2], [16, History], [17, Gear]];
 const heads: Record<number, string> = { 0: 'Library', 23: 'Grow', 14: 'Workspace' };
 const empty: Row[] = [];
 function flatten(rows: Row[]): Clip[] {
@@ -75,7 +75,8 @@ export default function App({
     ...settings.data?.find(r => r.id === 'main')?.data
   }), [settings.data]);
   const locals = useMemo(() => flatten(localQ.data || empty), [localQ.data]);
-  const posts = useMemo(() => flatten(postQ.data || empty).filter(v => !v.deleted), [postQ.data]);
+  const posts = useMemo(() => flatten(postQ.data || empty).filter(v => !v.deleted && !v.images), [postQ.data]);
+  const pictures = useMemo(() => flatten(postQ.data || empty).filter(v => !v.deleted && v.images), [postQ.data]);
   const links = useMemo(() => (linkQ.data || empty).map(r => r.data as Link), [linkQ.data]);
   const [results, setResults] = useState<{
     best: Record<string, {
@@ -106,6 +107,9 @@ export default function App({
       current = false;
     };
   }, [locals, posts, links, config]);
+  // The better texts of the older videos, used until one is edited here.
+  const [texts, read] = useState<Record<string, string[]>>({});
+  useEffect(() => void import('../server/texts').then(m => read(m.texts)), []);
   const jobs = queue.data || empty,
     versions = seo.data || empty;
   const groups = [...results.groups, ...(dup.data || empty).map(r => r.data.ids as string[])];
@@ -122,7 +126,8 @@ export default function App({
       match = linked.get(v.id) || results.best[v.id]?.id,
       uploaded = !local || linked.has(v.id);
     const p = byId.get(match),
-      draft = drafts.get(v.id);
+      draft = drafts.get(v.id),
+      web: string[] | undefined = local ? undefined : v.web || texts[v.id];
     return {
       ...v,
       match,
@@ -135,7 +140,9 @@ export default function App({
       seo: draft?.score ?? seoScore(v),
       language: draft?.language || v.language,
       category: draft?.category || v.category,
-      title: v.title || p?.title || draft?.title,
+      web,
+      original: v.title,
+      title: web?.[0] || v.title || p?.title || draft?.title,
       description: v.description || draft?.description,
       low: v.views != null && v.views < config.keep,
       high: v.views != null && v.views >= config.keep,
@@ -230,7 +237,7 @@ export default function App({
         queryFn: async () => (await postQ.refetch()).data || empty,
         staleTime: 0
       });
-      for (const r of records) if (!r.data.frames && r.data.thumb?.startsWith('https://')) {
+      for (const r of records) if (!r.data.frames && !r.data.images && r.data.thumb?.startsWith('https://')) {
         await checkpoint(control.current);
         const frames = await thumbnail(r.data.thumb).catch(() => null);
         if (frames) await call('thumbnail', {
@@ -323,7 +330,7 @@ export default function App({
  {page === 20 && <Comments posts={p} config={config} status={status.data} run={run} busy={busy} target={target} aim={aim} />}
  {page === 21 && <Ideas posts={p} config={config} status={status.data} run={run} busy={busy} />}
  {page === 22 && <Report config={config} edit={open} posts={p} owner={owner} status={status.data} run={run} busy={busy} banner={banner} />}
- {page === 24 && <Texts posts={posts} selected={status.data?.selected} run={run} busy={busy} />}
+ {page === 25 && <ImagePosts posts={pictures.filter(v => !status.data?.selected || v.page === status.data.selected)} connected={!!status.data?.selected} run={run} busy={busy} />}
  {page === 17 && !settings.isPending && <Settings config={config} posts={posts} status={status.data} run={run} />}
  {item && <Review pageName={status.data?.pages?.find((p: any) => p.id === status.data?.selected)?.name || 'Select a Page'} item={item} posts={p} locals={l} owner={owner} links={links} config={config} versions={versions} jobs={jobs} run={run} close={() => open(undefined)} talk={talk} writes={!!status.data?.writes && !!status.data?.selected} busy={busy} banner={banner} />}
  </>}</div>

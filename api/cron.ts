@@ -1,6 +1,6 @@
 import { admin, env, send, store, type Req, type Res, fail } from '../server/core.js';
 import { processJob } from '../server/queue.js';
-import { autoSync } from '../server/meta.js';
+import { autoCheck } from '../server/meta.js';
 export default async function cron(req: Req, res: Res) {
   if (!env.CRON_SECRET || req.headers.authorization !== 'Bearer ' + env.CRON_SECRET) return send(res, {}, 401);
   if (env.VERCEL_ENV === 'preview') return send(res, {
@@ -12,7 +12,7 @@ export default async function cron(req: Req, res: Res) {
     const { data, error } = await db.from('facebook_connections').select('owner').eq('id', 'main').limit(2);
     if (error) throw error;
     if (data.length !== 1) return;
-    return autoSync(store(data[0].owner), started + 35000);
+    return autoCheck(store(data[0].owner), started + 35000);
   }
   try {
     const db = admin();

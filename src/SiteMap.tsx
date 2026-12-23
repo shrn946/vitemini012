@@ -18,7 +18,7 @@ export default function SiteMap({ posts, config, page }: { posts: Clip[]; config
   const link = (path: string, name: string) => <a className="open" href={site + path} target="_blank" rel="noreferrer" aria-label={'Open page: ' + name}>Open page ↗</a>;
   return <section className="library sitemap">
     <h3>Website site map</h3>
-    <p>{all.length.toLocaleString()} video pages. {domain ? 'Google may list them. Changes can take about 10 minutes to show.' : 'You can open them here, but they are hidden from Google until you turn the pages on and save.'}</p>
+    <p>{all.length.toLocaleString()} video pages. {domain ? 'Google may list them. Changes can take a minute or two to show.' : 'You can open them here, but they are hidden from Google until you turn the pages on and save.'}</p>
     <ul className="log">{[['/', 'Home page'], ['/sitemap.xml', 'List of all pages for Google'], ['/robots.txt', 'Rules for search engines']].map(([path, name]) => <li key={path}><span><b>{name}</b><small>{path}</small></span>{domain || path === '/' ? link(path, name) : <small>Off until SEO is on</small>}</li>)}</ul>
     <div className="search"><Search /><input placeholder="Search video pages" aria-label="Search video pages" value={query} onChange={e => {
       search(e.target.value);

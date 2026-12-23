@@ -1,4 +1,11 @@
 import { active, graph, type Store } from './core.js';
+import { imagesOf, isVideo, jobOf, oldPictures, savePicture, type Attachment } from './pictures.js';
+// Runs on a schedule, with nobody on the site. New posts are looked for each time; the figures of recent ones once a day.
+export async function autoCheck(s: Store, until: number) {
+  const { id } = await active(s);
+  const done = (await s.get('sync_jobs', id))?.data.completed || 0;
+  return Date.now() - done > 20 * 3600000 ? autoSync(s, until) : refresh(s, until);
+}
 // The unattended "Sync latest": takes new posts until it is done or `until` passes, then carries on next run.
 export async function autoSync(s: Store, until: number) {
   const { id } = await active(s);
@@ -14,10 +21,9 @@ export async function autoSync(s: Store, until: number) {
   if (before?.next && before.mode !== 'latest') await s.put('sync_jobs', before, id);
   return { added, more: Boolean(cursor) };
 }
-type Attachment = { type?: string; subattachments?: { data: Attachment[] } };
 const pause = 2 * 60000;
 // Runs when someone opens the website or has the admin app open. At most once in two minutes it asks Facebook, in one small
-// request, whether the newest posts include an unknown video, and only then does a full sync. A video saved while
+// request, whether the newest posts include an unknown video or picture, and only then does a full sync. A video saved while
 // Facebook was still processing it has no cover yet, so it is read again during its first day.
 export async function refresh(s: Store, until: number) {
   const now = Date.now();
@@ -30,15 +36,22 @@ export async function refresh(s: Store, until: number) {
     const first = await s.db.from('sync_jobs').insert({ owner: s.owner, id: 'website', data: mark });
     if (first.error) return { added: 0 };
   }
+  const found = await newer(s, until, now);
+  // The first time, the old image posts are brought in too, as many as there is time for.
+  const { id } = await active(s);
+  if ((await s.get('sync_jobs', jobOf(id)))?.data.completed) return found;
+  const old = await oldPictures(s, until).catch(() => ({ added: 0 }));
+  return { ...found, added: found.added + old.added };
+}
+async function newer(s: Store, until: number, now: number) {
   const { id, access_token } = await active(s);
-  const newest = await graph(id + '/published_posts', access_token, { limit: '10', fields: 'id,attachments{type,subattachments{type}}' });
-  const isVideo = (a: Attachment): boolean => /video|reel/i.test(a.type || '') || !!a.subattachments?.data.some(isVideo);
-  const ids: string[] = newest.data.filter((p: { attachments?: { data: Attachment[] } }) => p.attachments?.data.some(isVideo)).map((p: { id: string }) => p.id);
+  const newest = await graph(id + '/published_posts', access_token, { limit: '10', fields: 'id,attachments{type,target,media,subattachments{type,target,media}}' });
+  const ids: string[] = newest.data.filter((p: { attachments?: { data: Attachment[] } }) => p.attachments?.data.some(isVideo) || imagesOf(p.attachments?.data).length).map((p: { id: string }) => p.id);
   const known = await s.db.from('facebook_posts').select('id,data').eq('owner', s.owner).in('id', ids);
   if (known.error) throw Error('Database read failed');
   const job = (await s.get('sync_jobs', id))?.data;
   const unfinished = job?.mode === 'latest' && !!job.next;
-  const bare = known.data.some(({ data: p }) => !p.thumb && Date.parse(p.published) > now - 20 * 3600000);
+  const bare = known.data.some(({ data: p }) => !p.images && !p.thumb && Date.parse(p.published) > now - 20 * 3600000);
   if (known.data.length === ids.length && !unfinished && !bare) return { added: 0 };
   return autoSync(s, until);
 }
@@ -110,7 +123,10 @@ export async function sync(s: Store, mode: string, cursor?: string) {
   for (const p of page.data) {
     const list = (p.attachments?.data || []).flatMap((a: any) => a.subattachments?.data || [a]);
     const a = list.find((v: any) => /video|reel/i.test(v.type));
-    if (!a) continue;
+    if (!a) {
+      if (await savePicture(s, id, p)) count++;
+      continue;
+    }
     const video = a.target?.id,
       old = (await s.get('facebook_posts', p.id))?.data;
     const record: any = {
@@ -195,7 +211,9 @@ export async function sync(s: Store, mode: string, cursor?: string) {
         refused('video insights', e);
       }
     }
-    await s.put('facebook_posts', record, p.id);
+    // Asking Facebook takes a while. A title saved in the admin app meanwhile must not be lost.
+    const web = (await s.get('facebook_posts', p.id))?.data.web;
+    await s.put('facebook_posts', web ? { ...record, web } : record, p.id);
     await s.put('video_insights', {
       post: p.id,
       views: record.views,

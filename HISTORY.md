@@ -26,9 +26,25 @@ Newest information first. Last updated 2026-12-24.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
 
+## 2026-12-24: Everything on the live site
+
+- **Video SEO, the Claude and Codex buttons and saving to a file are gone.** Titles, descriptions and tags are edited under **Facebook Videos**, Edit: Save to website, or Save to website and Facebook. No push is needed.
+- An edited text is kept with the video in the database (`web`) and wins over `server/texts.ts`, which holds the better texts of the first 1,025 videos. Newer videos show their Facebook title, text and tags.
+- **New videos and image posts arrive by themselves**, however they were uploaded: within about two minutes while someone has the website or the admin app open, and otherwise on a Vercel schedule (`new-posts` in `vercel.json`) every 15 minutes, which Vercel may start up to 15 minutes late. The free plan allows no shorter interval.
+- The old one-line title suggestions (`src/suggestions.json`) are gone, because `server/texts.ts` holds the same titles.
+
+## 2026-12-24: Image posts, and an English-only website
+
+- The website has a **Pictures** page for image posts, apart from the videos. A click opens the picture larger with its text, hashtags, date and a Facebook link. Posts with several pictures show all of them.
+- The admin app has an **Image Posts** page. The first visit after going live brings in the old image posts by itself; Get all image posts does it again. New ones come in like new videos.
+- Image posts are in the `facebook_posts` table and are the only rows with `images`. Every list of videos leaves those rows out (`server/pictures.ts`).
+- Images have no pages of their own for Google and are not in the site map. `/picture/<post number>-<picture>.jpg` keeps working when Facebook's own picture addresses expire.
+- Shared links and new cover or profile photos are not counted as image posts.
+- The website is in English only: the language menu and the Urdu and Hindi texts were removed. Video titles and descriptions stay as written.
+
 ## 2026-12-24: Video SEO page, shorter addresses and the new video page
 
-- **Video SEO** (local app only, `npm run dev`): edits the website's own title, description and tags of each video. It saves to `server/texts.ts`; commit and push to put the changes live. Facebook posts are never changed from there.
+- **Video SEO** (removed later the same day; local app only, `npm run dev`): edits the website's own title, description and tags of each video. It saves to `server/texts.ts`; commit and push to put the changes live. Facebook posts are never changed from there.
 - Write with Claude / Write with Codex fill in the boxes from the Facebook text, using the command line programs on this PC (`server/writer.ts`). Nothing is saved until Save is pressed.
 - New Facebook videos appear on the website by themselves with their Facebook text, and in Video SEO under Needs text.
 - `server/texts.ts` starts with suggested texts for all 1,025 videos, written from titles and captions without watching the videos.

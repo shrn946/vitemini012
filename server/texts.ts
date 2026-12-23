@@ -1,5 +1,5 @@
-// The website's own title, description and tags for a video, by its Facebook id. Edit them on the Video SEO page of the local app.
-// A video that is not here shows its Facebook text. Facebook itself is never changed from here.
+// Better titles, descriptions and tags for the videos posted up to 23 December 2026, by Facebook id.
+// A text saved under Facebook Videos in the admin app replaces the one here. Newer videos show their Facebook text.
 export const texts: Record<string, [title: string, description: string, tags: string]> = {
 "1232977429899614_122135691507421310": ["Doctor Sahab Aur Truck Wali Shayari","Khan Sahab theek ho gaye, magar truck par likhi baat nahi bhoole: \"Zindagi rahi to phir milenge!\"","#KhanSahab #UrduComedy #FunnyKids #MiniGiggles"],
 "1232977429899614_122135671071421310": ["Tumhare Janazay Ke Peechay Mera Janaza?","Chotay ustaad ne dosti mein aisi baat keh di ke sab hairan reh gaye. Duniya ka sab se khatarnak choona!","#DostiComedy #UrduComedy #FunnyKids #MiniGiggles"],
