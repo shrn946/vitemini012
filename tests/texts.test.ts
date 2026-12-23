@@ -4,6 +4,7 @@ import { publicPost } from '../server/public.ts';
 import { short } from '../server/seo.ts';
 import { check, join, split } from '../server/text.ts';
 import { texts } from '../server/texts.ts';
+import { related } from '../src/related.ts';
 import { seoScore } from '../src/match';
 test('every starting text is usable and every short address is different', () => {
   const all = Object.entries(texts);
@@ -29,6 +30,12 @@ test('the website shows an edited text first, then the starting text, then that 
   assert.deepEqual([edited.title, edited.description, edited.page], ['New', '#b', own.page]);
   const fresh = publicPost('1_122000000000421310', data);
   assert.deepEqual([fresh.title, fresh.description], ['Facebook title', 'Facebook text\n#a']);
+});
+test('related videos share words, never include the video itself and all others follow', () => {
+  const all = Array.from({ length: 60 }, (_, i) => ({ id: String(i), title: i % 6 ? 'Cat ' + i : 'Doctor Sahab ' + i, description: '#MiniGiggles' }));
+  const got = related(all[0], all, 9);
+  assert.equal(new Set(got.map(v => v.id)).size, 59);
+  assert.ok(!got.includes(all[0]) && got.slice(0, 9).every(v => v.title.startsWith('Doctor')));
 });
 test('more than five tags lowers the SEO score', () => {
   assert.equal(seoScore({ id: '1', description: 'A clear title for the video\n\nBas dekho\n\n#a #b #c #d #e #f' }), 90);

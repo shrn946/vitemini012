@@ -3,7 +3,7 @@ import { Search, Images } from 'lucide-react';
 import { call } from './data';
 import type { Clip } from './match';
 import { date, fmt, type Run } from './ui';
-import { pictureUrl } from './Pictures';
+import { pictureUrl } from './Gallery';
 import { Badge } from './components/ui/badge';
 import { Button } from './components/ui/button';
 const size = 24;

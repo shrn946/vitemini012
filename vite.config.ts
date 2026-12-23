@@ -23,11 +23,26 @@ const api:Plugin={name:'local-api',apply:'serve',configureServer(server){
  }catch(e){console.error(e);if(!res.headersSent)reply(500,'The local server part failed. See the terminal.')}
  })
 }}
+// The live server builds the video pages. Here the video comes from the live page and is shown with the local code.
+const live='https://theminigiggles.com'
+const videos:Plugin={name:'local-videos',apply:'serve',configureServer(server){
+ server.middlewares.use('/video/',async(req,res,next)=>{
+ try{
+ const path='/video'+new URL(req.url||'/',live).pathname
+ const r=await fetch(live+path,{signal:AbortSignal.timeout(20000)})
+ const data=(await r.text()).match(/<script type="application\/json" id="watch">[\s\S]*?<\/script>/)?.[0]
+ if(!r.ok||!data){res.statusCode=r.ok?502:r.status;return res.end('This video page could not be read from the live website.')}
+ const page=readFileSync('index.html','utf8').replace('<div id="root"></div>',root=>root+data)
+ res.setHeader('Content-Type','text/html; charset=utf-8')
+ res.end(await server.transformIndexHtml(path,page))
+ }catch(e){next(e)}
+ })
+}}
 export default defineConfig({
  resolve:{alias:offline?{recharts:resolve('src/chartFallback.tsx'),stream:resolve('src/browserStream.ts')}:{}},
- plugins:[react(),tailwind(),api],
+ plugins:[react(),tailwind(),api,videos],
  // The public video feed is borrowed from the live site.
- server:{proxy:{'/api/site':{target:'https://theminigiggles.com',changeOrigin:true},'/picture':{target:'https://theminigiggles.com',changeOrigin:true}}},
+ server:{proxy:Object.fromEntries(['/api/site','/picture/','/cover/','/clip/'].map(p=>[p,{target:live,changeOrigin:true}]))},
  worker:{format:'es'},
  // The video pages come from the server (server/seo.ts), so the names of the first script and stylesheet never change.
  build:{rollupOptions:{output:{entryFileNames:'assets/app.js',assetFileNames:a=>a.names?.includes('index.css')?'assets/app.css':'assets/[name]-[hash][extname]',manualChunks(id){

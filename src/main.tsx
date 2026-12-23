@@ -35,7 +35,7 @@ function Gate() {
     // If the check itself fails, show the app: the server still refuses anyone who is not the operator.
     if (id) void call('whoami').then(r => r.admin, () => true).then(admin => {
       if (admin) check(true);
-      else location.replace('/#account');
+      else location.replace('/account');
     });
   }, [id]);
   const theme = <button aria-label="Toggle theme" onClick={() => toggle(!dark)}>{dark ? <Sun /> : <Moon />}</button>;

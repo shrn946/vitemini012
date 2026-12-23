@@ -26,6 +26,14 @@ Newest information first. Last updated 2026-12-24.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
 
+## 2026-12-24: Gallery and normal addresses
+
+- **Pictures is now called Gallery**, at `/gallery`. The newest picture is large, and every picture has a full frame with its text inside. The old hover showed the grey button colour of the admin app.
+- **Pages have normal addresses**: `/videos`, `/gallery`, `/about`, `/account` and `/register` (rewrites in `vercel.json`). Old links with `#` still work. Each page has its own title for Google, and the public ones are in the sitemap.
+- **More giggles** on a video page has no filter buttons. It shows related videos (shared words and tags, `src/related.ts`) in a new random mix each time.
+- **Video pages** have share buttons (WhatsApp, Facebook, X, copy link, and the phone's own share list) and a floating **Auto** switch (`src/Watch.tsx`). Switched on, the video of every page starts by itself. It is off at first and remembered in the browser. Browsers allow sound only after a click or tap.
+- The steps on the Register page are back in their own layout; the gallery styles had changed them.
+
 ## 2026-12-24: Everything on the live site
 
 - **Video SEO, the Claude and Codex buttons and saving to a file are gone.** Titles, descriptions and tags are edited under **Facebook Videos**, Edit: Save to website, or Save to website and Facebook. No push is needed.

@@ -42,7 +42,7 @@ function Likes<V extends Liked>({ videos, ready, card }: { videos: V[]; ready: b
   if (!videos.length) return <div className="site-empty">
     <Heart aria-hidden="true" />
     <p>{t(ready ? 'nothingLiked' : 'loading')}</p>
-    <a className="site-button hot" href="#videos">{t('findVideos')}</a>
+    <a className="site-button hot" href="/videos">{t('findVideos')}</a>
   </div>;
   const found = videos.filter(v => v.title.toLowerCase().includes(query.trim().toLowerCase()));
   if (order === 'newest') found.sort((a, b) => String(b.published).localeCompare(String(a.published)));
