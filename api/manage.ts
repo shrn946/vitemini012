@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { active, admin, connection, env, fail, graph, required, seal, send, store, writes, type Req, type Res } from '../server/core.js';
 import { sync } from '../server/meta.js';
-import { analyze } from '../server/ai.js';
-import { control, enqueue } from '../server/queue.js';
+import { analyze, drafts, ideas } from '../server/ai.js';
+import * as talk from '../server/comments.js';
+import { confirm, control, direct, enqueue, release } from '../server/queue.js';
 const number = z.number().nonnegative().optional();
 const str = z.string().max(16000).optional();
 const archive = z.object({
@@ -68,6 +69,9 @@ export default async function manage(req: Req, res: Res) {
         }
       case 'connect':
         {
+          const c = await connection(s).catch(() => null);
+          // Asked for only when wanted: Facebook rejects the whole login if the app is not set up for it.
+          const comment = b.comments === true || c?.granted?.includes('pages_manage_engagement');
           const state = seal({
             owner: user.id,
             expires: Date.now() + 600000
@@ -81,7 +85,8 @@ export default async function manage(req: Req, res: Res) {
               client_id: required('META_APP_ID'),
               redirect_uri: required('META_REDIRECT_URI'),
               state,
-           scope: 'pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_posts,read_insights,business_management'
+              ...(b.comments === true ? { auth_type: 'rerequest' } : {}),
+              scope: 'pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_posts,read_insights,business_management' + (comment ? ',pages_manage_engagement' : '')
             })
           });
         }
@@ -188,6 +193,24 @@ export default async function manage(req: Req, res: Res) {
         }
       case 'ai':
         return send(res, await analyze(s, b));
+      case 'draft':
+        return send(res, await drafts(b));
+      case 'ideas':
+        return send(res, await ideas(b));
+      case 'comments':
+        return send(res, await talk.comments(s, b));
+      case 'comment':
+        return send(res, await talk.publish(s, b));
+      case 'comment-log':
+        return send(res, await talk.log(s, b));
+      case 'comment-stats':
+        return send(res, await talk.stats(s));
+      case 'upload':
+        return send(res, await direct(s, b));
+      case 'upload-check':
+        return send(res, await confirm(s, b));
+      case 'upload-release':
+        return send(res, await release(s, b));
       case 'enqueue':
         return send(res, await enqueue(s, b));
       case 'control':

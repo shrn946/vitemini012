@@ -39,6 +39,7 @@ type Props = {
   jobs: Row[];
   run: Run;
   close: () => void;
+  talk: (to: string) => void;
   writes: boolean;
   busy: boolean;
 };
@@ -55,6 +56,7 @@ export default function Review({
   jobs,
   run,
   close,
+  talk,
   writes,
   busy
 }: Props) {
@@ -203,7 +205,7 @@ export default function Review({
           {locked && <small role="status">{locked}</small>}
           <small>{fmt(post.duration)}s · {fmt(post.views)} views · {fmt(post.plays)} Reel plays · {fmt(post.reach)} reach · {fmt(post.watch)} ms watched</small>
           <p>{performanceRule(post, c)}</p>
-          <div className="row">{post.url && <a href={post.url} target="_blank" rel="noreferrer">Open post ↗</a>}{protect(post)}</div>
+          <div className="row">{post.url && <a href={post.url} target="_blank" rel="noreferrer">Open post ↗</a>}{post.source === 'Graph' && <button onClick={() => talk('post:' + post.id)}>Comments</button>}{protect(post)}</div>
         </>}</article>
     </div>
  {evidence && <article>

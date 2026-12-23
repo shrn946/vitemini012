@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { active, graph, type Store, writes } from './core.js';
+import { active, graph, refused, type Store, writes } from './core.js';
 const metadata = z.object({
   title: z.string().trim().min(1).max(200),
   description: z.string().max(5000)
@@ -73,6 +73,57 @@ export async function enqueue(s: Store, b: unknown) {
   return {
     id
   };
+}
+// One file from the Upload Report, sent to Facebook straight away instead of waiting for the daily queue.
+export async function direct(s: Store, b: unknown) {
+  writes();
+  const v = metadata.extend({
+    id: z.string().uuid(),
+    hash: z.string().regex(/^[a-f0-9]{64}$/),
+    size: z.number().int().positive(),
+    name: z.string().max(300),
+    again: z.boolean(),
+    confirmed: z.literal(true)
+  }).parse(b);
+  const page = await active(s),
+    path = s.owner + '/' + v.id;
+  const listed = await s.db.storage.from('staging').list(s.owner, { search: v.id });
+  if (!listed.data?.some(f => f.name === v.id && Number(f.metadata?.size) === v.size)) throw Error('Storage verification failed');
+  const past = await s.db.from('upload_queue').select('id').eq('owner', s.owner).eq('data->>hash', v.hash).eq('state', 'published').limit(1);
+  if (past.error || past.data.length && !v.again) {
+    await cleanup(s, path);
+    throw Error(past.error ? 'Database read failed' : 'Already uploaded. Use Upload again.');
+  }
+  const data = { hash: v.hash, name: v.name, kind: 'Reel', path, page: page.id, title: v.title, description: v.description };
+  // The database allows one unfinished upload per file, so a second press cannot post it twice.
+  const { error } = await s.db.from('upload_queue').insert({ owner: s.owner, id: v.id, data, state: 'sending' });
+  if (error) {
+    if (!(await s.get('upload_queue', v.id))) await cleanup(s, path);
+    throw Error(error.code === '23505' ? 'Already being uploaded' : 'Queue insert failed');
+  }
+  await processJob(s, { id: v.id, state: 'sending', data });
+  return result(s, v.id);
+}
+async function result(s: Store, id: string) {
+  const job = await s.get('upload_queue', id);
+  if (job?.state === 'failed') await cleanup(s, job.data.path);
+  return { state: job?.state, message: job?.data.message, post: job?.data.post };
+}
+// Looks on the Page for a video that was just sent.
+export async function confirm(s: Store, input: any) {
+  const id = z.string().uuid().parse(input.id);
+  const { data, error } = await s.db.from('upload_queue').update({ state: 'checking' }).eq('owner', s.owner).eq('id', id).in('state', ['verify', 'uncertain']).select();
+  if (error) throw Error('Database write failed');
+  if (data[0]) await processJob(s, data[0]);
+  return result(s, id);
+}
+// The person looked on Facebook and the video is not there, so the file may be sent again.
+export async function release(s: Store, input: any) {
+  const b = z.object({ id: z.string().uuid(), confirmed: z.literal(true) }).parse(input);
+  const { data, error } = await s.db.from('upload_queue').update({ state: 'cancelled' }).eq('owner', s.owner).eq('id', b.id).eq('state', 'uncertain').select();
+  if (error || !data.length) throw Error('Cannot change this upload in its current state');
+  await cleanup(s, data[0].data.path);
+  return { ok: true };
 }
 export async function control(s: Store, input: unknown) {
   const {
@@ -229,14 +280,18 @@ export async function processJob(s: Store, job: any) {
       status: 'Published',
       source: 'Graph'
     }, post.id);
-    await s.put('video_matches', {
+    if (d.local) await s.put('video_matches', {
       local: d.local,
       post: post.id,
       status: 'confirmed'
     }, d.local + ':' + post.id);
     await finish('published', 'Verified on Facebook');
     await cleanup(s, d.path);
-  } catch {
-    await finish(committed ? 'uncertain' : 'failed', committed ? 'Check Facebook manually. Automatic retry blocked.' : 'Upload preparation failed. Check connection and storage.');
+  } catch (e) {
+    console.error(e);
+    // A clear refusal while sending means nothing was published.
+    const unsure = committed && !(job.state === 'sending' && refused(e));
+    const reason = String(e).includes('Meta ') ? ' ' + (e as Error).message : '';
+    await finish(unsure ? 'uncertain' : 'failed', (unsure ? 'Check Facebook manually. Automatic retry blocked.' : 'Upload failed, nothing was published. Check connection and storage.') + reason);
   }
 }

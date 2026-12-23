@@ -24,6 +24,12 @@ const labels = {
   notifications: 'Show notification count',
   thumbs: 'Save compressed thumbnails'
 };
+// Kept apart from Reconnect: Facebook refuses the login until this permission is added in the Meta app.
+export function AllowComments({ run }: { run: Run }) {
+  return <button onClick={() => run(async () => {
+    location.assign((await call('connect', { comments: true })).url);
+  })}>Allow commenting</button>;
+}
 export function Connection({
   status,
   run
@@ -48,6 +54,7 @@ export function Connection({
       })}>{status?.pages ? 'Reconnect' : 'Connect Facebook account'}</Button>
  {status?.pages && <>
         <button onClick={() => run(() => call('test'), 'Connection verified')}>Test connection</button>
+        {!status.granted.includes('pages_manage_engagement') && <AllowComments run={run} />}
         <button onClick={() => window.open('https://www.facebook.com/settings?tab=business_tools', '_blank', 'noopener,noreferrer')}>Edit Page access ↗</button>
       </>}
       <button onClick={() => confirm('Remove stored Facebook credentials? The public site stops showing videos until you reconnect.') && run(() => call('disconnect'))}>Disconnect</button>
@@ -83,7 +90,7 @@ export default function Settings({
           ...c,
           provider: e.target.value,
           model: ({
-            'Gemini': 'gemini-2.5-flash',
+            'Gemini': 'gemini-3.8-flash',
             'Claude': 'claude-sonnet-4-6',
             'OpenAI': 'gpt-4.1-mini'
           } as Record<string, string>)[e.target.value]

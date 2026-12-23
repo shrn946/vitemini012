@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Gauge, Video, Shield, Trash2, History, Settings as Gear, PanelLeft, Bell, RefreshCw, LogOut } from 'lucide-react';
+import { Gauge, Video, Shield, Trash2, History, Settings as Gear, PanelLeft, Bell, RefreshCw, LogOut, Bookmark, MessageCircle, Lightbulb, FolderCheck } from 'lucide-react';
 import { client, call, db, useRows, type Row } from './data';
 import { defaults, engagement, seoScore, type Clip, type Link } from './match';
 import { Brand, usePref, type Run } from './ui';
@@ -9,11 +9,16 @@ import Dashboard from './Dashboard';
 import Settings, { Connection } from './Settings';
 import Library from './Library';
 import Review from './Review';
+import Saved from './Saved';
+import Comments from './Comments';
+import Ideas from './Ideas';
+import Report from './Report';
 import { runWorker, thumbnail, checkpoint } from './scanner';
 import { importArchive } from './archive';
 // Page numbers are saved in the browser, so they stay the same when pages are removed.
-const names: Record<number, string> = { 0: 'Dashboard', 1: 'Facebook Videos', 14: 'Protected Videos', 15: 'Deleted History', 16: 'Activity Logs', 17: 'Settings', 18: 'Notifications' };
-const menu: [number, typeof Gauge][] = [[0, Gauge], [1, Video], [14, Shield], [15, Trash2], [16, History], [17, Gear]];
+const names: Record<number, string> = { 0: 'Dashboard', 1: 'Facebook Videos', 14: 'Protected Videos', 15: 'Deleted History', 16: 'Activity Logs', 17: 'Settings', 18: 'Notifications', 19: 'Saved Videos', 20: 'Comments', 21: 'Video Ideas', 22: 'Upload Report' };
+const menu: [number, typeof Gauge][] = [[0, Gauge], [1, Video], [22, FolderCheck], [19, Bookmark], [20, MessageCircle], [21, Lightbulb], [14, Shield], [15, Trash2], [16, History], [17, Gear]];
+const heads: Record<number, string> = { 0: 'Library', 19: 'Grow', 14: 'Workspace' };
 const empty: Row[] = [];
 function flatten(rows: Row[]): Clip[] {
   return rows.map(r => ({
@@ -35,6 +40,7 @@ export default function App({
   const page = names[saved] ? saved : 0;
   const [selected, select] = useState<string[]>([]),
     [item, open] = useState<Clip>(),
+    [target, aim] = useState(''),
     [notice, tell] = useState(location.search.includes('facebook=failed') ? 'Facebook login failed. Check redirect URI and permissions.' : '');
   const [task, setTask] = useState(''),
     [progress, update] = useState([0, 0]),
@@ -169,6 +175,12 @@ export default function App({
     select([]);
     if (innerWidth < 800) fold(true);
   }
+  // Opens the Comments page on one video: 'post:' or 'saved:' followed by its id.
+  function talk(to: string) {
+    open(undefined);
+    navigate(20);
+    aim(to);
+  }
   function count(n: number, t: number) {
     update([n, t]);
   }
@@ -219,7 +231,7 @@ export default function App({
   return <div className={'shell ' + (collapsed ? 'collapsed' : '')}>
     <aside>
       <Brand />
-      <nav>{menu.map(([i, Icon]) => <div key={i}>{(i === 0 || i === 14) && <small>{i ? 'Workspace' : 'Library'}</small>}
+      <nav>{menu.map(([i, Icon]) => <div key={i}>{heads[i] && <small>{heads[i]}</small>}
           <button aria-current={page === i ? 'page' : undefined} title={names[i]} onClick={() => navigate(i)}>
             <Icon />
             <span>{names[i]}</span>
@@ -272,8 +284,12 @@ export default function App({
  {[15, 16, 18].includes(page) && <section>{!log.data?.length && <p>No records yet.</p>}{[...(log.data || empty)].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(r => <article key={r.id}>{r.data.message || r.data.title || r.id}
               <small>{new Date(r.created_at).toLocaleString()} · {r.data.record}</small>
             </article>)}</section>}
+ {page === 19 && <Saved run={run} busy={busy} talk={talk} />}
+ {page === 20 && <Comments posts={p} config={config} status={status.data} run={run} busy={busy} target={target} aim={aim} />}
+ {page === 21 && <Ideas posts={p} config={config} status={status.data} run={run} busy={busy} />}
+ {page === 22 && <Report posts={p} owner={owner} status={status.data} run={run} busy={busy} banner={banner} />}
  {page === 17 && !settings.isPending && <Settings config={config} status={status.data} run={run} />}
- {item && <Review pageName={status.data?.pages?.find((p: any) => p.id === status.data?.selected)?.name || 'Select a Page'} item={item} posts={p} locals={l} owner={owner} links={links} config={config} versions={versions} jobs={jobs} run={run} close={() => open(undefined)} writes={!!status.data?.writes && !!status.data?.selected} busy={busy} banner={banner} />}
+ {item && <Review pageName={status.data?.pages?.find((p: any) => p.id === status.data?.selected)?.name || 'Select a Page'} item={item} posts={p} locals={l} owner={owner} links={links} config={config} versions={versions} jobs={jobs} run={run} close={() => open(undefined)} talk={talk} writes={!!status.data?.writes && !!status.data?.selected} busy={busy} banner={banner} />}
  </>}</div>
     </main>
   </div>;

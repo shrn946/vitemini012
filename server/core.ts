@@ -102,6 +102,8 @@ export async function graph(path: string, token: string, params: Record<string, 
   }
   throw Error(limited ? 'Meta rate limit reached. Resume later.' : 'Meta request rejected (' + (j.error?.code || r.status) + '). Check Page permissions and API version.');
 }
+// True only when Facebook clearly said no. After a timeout or a Facebook fault the post may still exist.
+export const refused = (e: unknown) => String(e).includes('Meta ') && !/\((1|2|5\d\d)\)/.test(String(e));
 // facebook.com/theminigiggles: the Page in use until another one is picked, so reconnecting never leaves none.
 export const defaultPage = '1232977429899614';
 export function reveal(secret: string) {

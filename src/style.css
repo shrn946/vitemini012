@@ -93,3 +93,88 @@ dialog{position:fixed;inset:0;margin:auto;color:inherit;background:var(--panel);
   margin: 0;
   overflow-wrap: anywhere;
 }
+/* Saved videos, comments and ideas. */
+.content > .alert {
+  position: sticky;
+  top: 68px;
+  z-index: 3;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0 14px;
+}
+.notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.notes article {
+  margin: 0;
+}
+.notes dt {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.notes dd {
+  line-height: 1.55;
+  white-space: pre-line;
+}
+.talk {
+  max-height: 480px;
+  overflow: auto;
+}
+.talk > div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.talk p {
+  margin: 4px 0;
+}
+.talk button {
+  padding: 4px 12px;
+}
+fieldset {
+  max-height: 260px;
+  margin: 12px 0;
+  overflow: auto;
+}
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 6px 0;
+}
+.tick input {
+  flex: none;
+}
+.notes dl {
+  margin-bottom: 12px;
+}
+.suggestion > button {
+  justify-self: start;
+}
+/* Upload report: what each result means at a glance. */
+.report .pill.uploaded {
+  background: color-mix(in srgb, #1f9d55 16%, var(--panel));
+  color: color-mix(in srgb, #1f9d55 60%, var(--ink));
+}
+.report .pill.check,
+.report .pill.unsure {
+  background: color-mix(in srgb, #d98200 18%, var(--panel));
+  color: color-mix(in srgb, #d98200 50%, var(--ink));
+}
+.report a.video {
+  flex-wrap: nowrap;
+}
+.stats .active {
+  border-color: var(--accent);
+}
+.library.report td:first-child .video b {
+  max-width: 330px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

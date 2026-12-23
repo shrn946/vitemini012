@@ -26,15 +26,21 @@ export async function workbook(rows: unknown[][]) {
     compression: 'DEFLATE'
   });
 }
-export async function exportRows(videos: Clip[], excel: boolean) {
-  const cols = ['id', 'name', 'title', 'description', 'published', 'duration', 'views', 'reach', 'likes', 'reactions', 'comments', 'shares', 'rate', 'confidence', 'seo', 'status', 'url'];
-  const rows = [cols, ...videos.map(v => cols.map(k => v[k] ?? ''))];
-  const blob = excel ? await workbook(rows) : new Blob(['\ufeff', rows.map(row => row.map(v => '"' + String(v).replace(/^[\s]*[=+@-]/, "'$&").replaceAll('"', '""') + '"').join(',')).join('\r\n')], {
+// A leading = + - or @ is made plain text, so a spreadsheet cannot run it as a formula.
+export function toCsv(rows: unknown[][]) {
+  return new Blob(['\ufeff', rows.map(row => row.map(v => '"' + String(v).replace(/^[\s]*[=+@-]/, "'$&").replaceAll('"', '""') + '"').join(',')).join('\r\n')], {
     type: 'text/csv;charset=utf-8'
   });
+}
+export function download(name: string, blob: Blob) {
   const a = document.createElement('a');
-  a.download = 'MiniGiggles.' + (excel ? 'xlsx' : 'csv');
+  a.download = name;
   a.href = URL.createObjectURL(blob);
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+export async function exportRows(videos: Clip[], excel: boolean) {
+  const cols = ['id', 'name', 'title', 'description', 'published', 'duration', 'views', 'reach', 'likes', 'reactions', 'comments', 'shares', 'rate', 'confidence', 'seo', 'status', 'url'];
+  const rows = [cols, ...videos.map(v => cols.map(k => v[k] ?? ''))];
+  download('MiniGiggles.' + (excel ? 'xlsx' : 'csv'), excel ? await workbook(rows) : toCsv(rows));
 }

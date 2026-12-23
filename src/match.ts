@@ -31,7 +31,7 @@ export const defaults = {
   edit: 100,
   days: 7,
   provider: 'Gemini',
-  model: 'gemini-2.5-flash',
+  model: 'gemini-3.8-flash',
   limit: 3,
   slots: '11:00,17:00,21:00',
   zone: 'Asia/Karachi',
