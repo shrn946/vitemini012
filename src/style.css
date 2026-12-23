@@ -295,6 +295,7 @@ fieldset {
 .more-filters label{text-transform:capitalize}.more-filters input{text-transform:none}
 .when{border:0;padding:0;margin:4px 0 14px;display:flex;flex-wrap:wrap;gap:8px 20px}.when legend{padding:0;margin-bottom:6px;font-weight:600}.when label{display:flex;align-items:center;gap:8px;margin:0}.when label input{width:auto;margin:0}.when div{flex-basis:100%;display:grid;gap:6px}
 .covers{border:0;padding:0;margin:4px 0 14px}.covers legend{padding:0;margin-bottom:6px;font-weight:600}.covers div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:420px;margin-bottom:6px}.covers button{padding:0;overflow:hidden;border:2px solid transparent;border-radius:10px;height:auto;min-height:0}.covers button[aria-pressed=true]{border-color:var(--accent)}.covers img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
+.sitemap{border:0;border-top:1px solid var(--stroke);border-radius:0;box-shadow:none;background:none;padding:20px 0 0;margin-top:24px}.sitemap li{gap:16px}.sitemap li>span{min-width:0;overflow-wrap:anywhere}.sitemap small{display:block}.sitemap time{flex:none}.sitemap .search{margin:16px 0 6px}
 .uploads li{align-items:center;gap:12px;flex-wrap:wrap}.uploads li>span:first-child{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}.uploads small{display:block}
 .tabs-content ol{list-style:decimal;padding-left:20px;margin:12px 0}.tabs-content ol li{margin:5px 0}
 .log li{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:12px 2px;border-bottom:1px solid var(--stroke);color:var(--ink)}

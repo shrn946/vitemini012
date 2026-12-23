@@ -3,7 +3,8 @@ import { call, db, save } from './data';
 import { Badge } from './components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
 import { Button } from './components/ui/button';
-import type { Settings as Config } from './match';
+import type { Clip, Settings as Config } from './match';
+import SiteMap from './SiteMap';
 import { host } from '../server/seo';
 import type { Run } from './ui';
 const tabs = ['General', 'Facebook Integration', 'AI Providers', 'Local Folder Settings', 'Matching Sensitivity', 'Performance Rules', 'Upload Settings', 'Scheduling', 'Notifications', 'Storage Management', 'Security', 'Google & SEO'];
@@ -71,10 +72,12 @@ export function Connection({
 }
 export default function Settings({
   config,
+  posts,
   status,
   run
 }: {
   config: Config;
+  posts: Clip[];
   status: any;
   run: Run;
 }) {
@@ -128,6 +131,7 @@ export default function Settings({
         if ((c.seo || c.domain.trim()) && !host(c.domain)) throw Error('Type your domain like minigiggles.com, or turn SEO off.');
         await save('app_settings', 'main', { ...c, domain: host(c.domain) });
       }, 'Preferences saved')}>Save settings</Button>}</div>
+ {tab === 11 && <SiteMap posts={posts} config={config} page={status?.selected} />}
     </TabsContent>
     </Tabs>
  <hr />

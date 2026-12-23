@@ -322,7 +322,7 @@ export default function App({
  {page === 20 && <Comments posts={p} config={config} status={status.data} run={run} busy={busy} target={target} aim={aim} />}
  {page === 21 && <Ideas posts={p} config={config} status={status.data} run={run} busy={busy} />}
  {page === 22 && <Report config={config} edit={open} posts={p} owner={owner} status={status.data} run={run} busy={busy} banner={banner} />}
- {page === 17 && !settings.isPending && <Settings config={config} status={status.data} run={run} />}
+ {page === 17 && !settings.isPending && <Settings config={config} posts={posts} status={status.data} run={run} />}
  {item && <Review pageName={status.data?.pages?.find((p: any) => p.id === status.data?.selected)?.name || 'Select a Page'} item={item} posts={p} locals={l} owner={owner} links={links} config={config} versions={versions} jobs={jobs} run={run} close={() => open(undefined)} talk={talk} writes={!!status.data?.writes && !!status.data?.selected} busy={busy} banner={banner} />}
  </>}</div>
     </main>
