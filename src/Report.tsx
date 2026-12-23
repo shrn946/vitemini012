@@ -15,6 +15,7 @@ type Item = { sha: string; files: string[]; size: number; dur: number; ai: boole
 type State = 'new' | 'check' | 'uploaded' | 'sending' | 'unsure';
 const labels: Record<State, string> = { new: 'Not uploaded', check: 'Please check', uploaded: 'Already uploaded', sending: 'Uploading', unsure: 'Upload not confirmed' };
 type Line = Item & { state: State; name: string; folder: string; job?: Row; choice?: { same: boolean; post?: string }; match?: Clip };
+const ranges: Record<string, [string, number, number]> = { low: ['Under 100 views', 0, 100], some: ['100 to 999 views', 100, 1000], good: ['1,000 to 9,999 views', 1000, 10000], top: ['10,000 views or more', 10000, Infinity] };
 const size = 25;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 async function read(like: string) {
@@ -35,12 +36,14 @@ async function open(folder: Directory | undefined, item: Item) {
   } catch {/* Try the next copy. */}
   throw Error('This video was not found. Choose the folder that contains Download and Movies.');
 }
-export default function Report({ posts, owner, status, run, busy, banner }: { posts: Clip[]; owner: string; status: any; run: Run; busy: boolean; banner: React.ReactNode }) {
+export default function Report({ edit, posts, owner, status, run, busy, banner }: { edit: (post: Clip) => void; posts: Clip[]; owner: string; status: any; run: Run; busy: boolean; banner: React.ReactNode }) {
   const report = useQuery({ queryKey: [table, 'report'], queryFn: () => read('report:%'), staleTime: 300000 }),
     choices = useQuery({ queryKey: [table, 'choice'], queryFn: () => read('choice:%') }),
     jobs = useRows('upload_queue');
   const [show, filter] = useState<State | 'all'>('all'),
     [kind, only] = useState('all'),
+    [range, reach] = useState(''),
+    [order, sort] = useState(''),
     [query, search] = useState(''),
     [page, turn] = useState(0),
     [sha, view] = useState(''),
@@ -64,7 +67,11 @@ export default function Report({ posts, owner, status, run, busy, banner }: { po
     }).sort((a, b) => a.state === 'check' && b.state === 'check' ? b.score - a.score : a.name.localeCompare(b.name));
   }, [report.data, choices.data, jobs.data, posts]);
   const count = (s: State) => lines.filter(l => l.state === s).length;
-  const shown = lines.filter(l => (show === 'all' || l.state === show) && (kind === 'all' || l.ai === (kind === 'ai')) && l.files.join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const views = (l: Line) => l.match?.views;
+  const within = (l: Line) => !range || views(l) != null && views(l)! >= ranges[range][1] && views(l)! < ranges[range][2];
+  const found = lines.filter(l => within(l) && (show === 'all' || l.state === show) && (kind === 'all' || l.ai === (kind === 'ai')) && l.files.join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  // Files without a view count always come last.
+  const shown = !order ? found : [...found].sort((a, b) => views(a) == null || views(b) == null ? Number(views(a) == null) - Number(views(b) == null) : (views(a)! - views(b)!) * (order === 'most' ? -1 : 1));
   const pages = Math.max(1, Math.ceil(shown.length / size)),
     at = Math.min(page, pages - 1),
     slice = shown.slice(at * size, at * size + size);
@@ -111,10 +118,18 @@ export default function Report({ posts, owner, status, run, busy, banner }: { po
           only(e.target.value);
           turn(0);
         }}><option value="all">All types</option><option value="ai">AI marker found</option><option value="other">No AI marker</option></select>
-        <button onClick={() => run(async () => download('upload-report.csv', toCsv([['File', 'Folder', 'Other copies', 'Seconds', 'AI marker', 'Result', 'Picture match %', 'Facebook video', 'Facebook link'], ...shown.map(l => [l.name, l.folder, l.files.slice(1).join(' | '), l.dur, l.ai ? 'Yes' : 'No', labels[l.state], l.score, l.match ? title(l.match) : '', l.match?.url || ''])])), 'Report downloaded')}>Download CSV</button>
+        <select aria-label="Views" value={range} onChange={e => {
+          reach(e.target.value);
+          turn(0);
+        }}><option value="">Any views</option>{Object.entries(ranges).map(([k, [name]]) => <option key={k} value={k}>{name}</option>)}</select>
+        <select aria-label="Order" value={order} onChange={e => {
+          sort(e.target.value);
+          turn(0);
+        }}><option value="">Usual order</option><option value="most">Most views first</option><option value="least">Fewest views first</option></select>
+        <button onClick={() => run(async () => download('upload-report.csv', toCsv([['File', 'Folder', 'Other copies', 'Seconds', 'AI marker', 'Result', 'Picture match %', 'Views', 'Facebook video', 'Facebook link'], ...shown.map(l => [l.name, l.folder, l.files.slice(1).join(' | '), l.dur, l.ai ? 'Yes' : 'No', labels[l.state], l.score, l.match?.views ?? '', l.match ? title(l.match) : '', l.match?.url || ''])])), 'Report downloaded')}>Download CSV</button>
       </div>
       {!slice.length ? <div className="empty"><Search /><h3>No files here</h3><p>Change the search or the filters.</p></div> : <div className="scroll frame"><table>
-        <thead><tr>{['File', 'Folder', 'Type', 'Facebook match', 'Result', ''].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+        <thead><tr>{['File', 'Folder', 'Type', 'Facebook match', 'Views', 'Result', ''].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
         <tbody>{slice.map(l => <tr key={l.sha}>
           <td><button className="video" onClick={() => view(l.sha)}>
             <Picture src={pics[l.sha]} />
@@ -123,8 +138,9 @@ export default function Report({ posts, owner, status, run, busy, banner }: { po
           <td>{l.folder}</td>
           <td>{l.ai ? 'AI' : 'No AI marker'}</td>
           <td>{l.match ? <a className="video row" href={l.match.url} target="_blank" rel="noreferrer"><Picture src={l.match.thumb} /><div><b>{title(l.match)}</b><small>{l.choice || l.job ? '' : l.score + '% picture match · '}{date(l.match.published)}</small></div></a> : '—'}</td>
+          <td className={views(l) == null ? 'num none' : 'num'}>{fmt(views(l))}</td>
           <td><span className={'pill ' + l.state}>{labels[l.state]}</span></td>
-          <td className="actions">{(l.state === 'new' ? ['Upload'] : l.state === 'uploaded' ? ['Upload again', ...(l.match ? ['Delete'] : [])] : ['Check']).map(a => <button key={a} onClick={() => view(l.sha)}>{a}</button>)}</td>
+          <td className="actions">{l.state === 'uploaded' && l.match && <button onClick={() => edit(l.match!)}>Edit title and tags</button>}{(l.state === 'new' ? ['Upload'] : l.state === 'uploaded' ? ['Upload again', ...(l.match ? ['Delete'] : [])] : ['Check']).map(a => <button key={a} onClick={() => view(l.sha)}>{a}</button>)}</td>
         </tr>)}</tbody>
       </table></div>}
       <nav className="pager" aria-label="Report pages">

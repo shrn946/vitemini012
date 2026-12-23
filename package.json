@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "lint": "eslint src api server tests",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/match.test.ts tests/security.test.ts tests/export.test.ts tests/schedule.test.ts tests/suggest.test.ts tests/refresh.test.ts tests/comments.test.ts tests/upload.test.ts"
+    "test": "node --import tsx --test tests/match.test.ts tests/security.test.ts tests/export.test.ts tests/schedule.test.ts tests/suggest.test.ts tests/refresh.test.ts tests/comments.test.ts tests/upload.test.ts tests/find.test.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.3.0",

@@ -1,13 +1,29 @@
-import {defineConfig} from 'vite'
+import {defineConfig,loadEnv,type Plugin} from 'vite'
 import {existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 const offline=!existsSync('node_modules/recharts')
+// `npm run dev` answers only these. Everything that changes Facebook or the connection stays on the live site.
+const local=['whoami','status','find','draft','ideas']
+const api:Plugin={name:'local-api',apply:'serve',configureServer(server){
+ for(const [k,v] of Object.entries(loadEnv('development',process.cwd(),'')))process.env[k]??=v
+ // The database client asks for a WebSocket, which Node 20 lacks and these actions never use.
+ ;(globalThis as any).WebSocket??=class{}
+ server.middlewares.use('/api/manage',async(req:any,res)=>{
+ const reply=(status:number,error:string)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify({error}))}
+ try{
+ let text='';for await(const part of req){text+=part;if(text.length>1e6)return reply(413,'Request too large')}
+ req.body=JSON.parse(text||'{}')
+ if(!local.includes(req.body.action))return reply(400,'This works on the live site only.')
+ await (await server.ssrLoadModule('/api/manage.ts')).default(req,res)
+ }catch(e){console.error(e);if(!res.headersSent)reply(500,'The local server part failed. See the terminal.')}
+ })
+}}
 export default defineConfig({
  resolve:{alias:offline?{recharts:resolve('src/chartFallback.tsx'),stream:resolve('src/browserStream.ts')}:{}},
- plugins:[react(),tailwind()],
- // `npm run dev` has no API functions, so borrow the live public video feed.
+ plugins:[react(),tailwind(),api],
+ // The public video feed is borrowed from the live site.
  server:{proxy:{'/api/site':{target:'https://vitemini012-3fn5.vercel.app',changeOrigin:true}}},
  worker:{format:'es'},
  build:{rollupOptions:{output:{manualChunks(id){

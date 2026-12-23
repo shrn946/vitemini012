@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { active, admin, connection, env, fail, graph, required, seal, send, store, writes, type Req, type Res } from '../server/core.js';
 import { sync } from '../server/meta.js';
 import { analyze, drafts, ideas } from '../server/ai.js';
+import { find } from '../server/find.js';
 import * as talk from '../server/comments.js';
 import { confirm, control, direct, enqueue, release } from '../server/queue.js';
 const number = z.number().nonnegative().optional();
@@ -51,7 +52,8 @@ export default async function manage(req: Req, res: Res) {
     switch (b.action) {
       case 'status':
         {
-          const c = (await s.get('facebook_connections')) ? await connection(s) : null;
+          // Without its key (as on localhost) the stored connection cannot be read, but the rest still works.
+          const c = env.TOKEN_ENCRYPTION_KEY && (await s.get('facebook_connections')) ? await connection(s) : null;
           return send(res, {
             pages: c?.pages.map(({
               name,
@@ -64,7 +66,7 @@ export default async function manage(req: Req, res: Res) {
             expires: c?.expires,
             granted: c?.granted,
             writes: env.ENABLE_META_WRITES === 'true' && env.VERCEL_ENV !== 'preview',
-            configured: Object.fromEntries(['META_APP_ID', 'META_APP_SECRET', 'META_GRAPH_API_VERSION', 'TOKEN_ENCRYPTION_KEY', 'META_REDIRECT_URI', 'APP_URL', 'CRON_SECRET', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY'].map(k => [k, !!env[k]]))
+            configured: Object.fromEntries(['META_APP_ID', 'META_APP_SECRET', 'META_GRAPH_API_VERSION', 'TOKEN_ENCRYPTION_KEY', 'META_REDIRECT_URI', 'APP_URL', 'CRON_SECRET', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'TINYFISH_API_KEY'].map(k => [k, !!env[k]]))
           });
         }
       case 'connect':
@@ -197,6 +199,8 @@ export default async function manage(req: Req, res: Res) {
         return send(res, await drafts(b));
       case 'ideas':
         return send(res, await ideas(b));
+      case 'find':
+        return send(res, await find(b));
       case 'comments':
         return send(res, await talk.comments(s, b));
       case 'comment':

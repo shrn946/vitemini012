@@ -18,7 +18,7 @@ npm run build
 npm run dev
 ```
 
-Vite serves the client. Use `npx vercel dev` with your linked project for the API functions. Without Supabase configuration the client shows setup instructions. The registry was unreachable during development. Generate and review package-lock.json on the first connected install and commit it before using npm ci. The tested offline build falls back to a meter chart if Recharts is absent. Normal installs include Recharts. Avoid copying node_modules across machines.
+Vite serves the client, and also answers search, status and AI drafts and ideas using the values in `.env.local`. Everything else, such as syncing, uploading and editing on Facebook, is refused locally. Use `npx vercel dev` with your linked project for all API functions. Without Supabase configuration the client shows setup instructions. The registry was unreachable during development. Generate and review package-lock.json on the first connected install and commit it before using npm ci. The tested offline build falls back to a meter chart if Recharts is absent. Normal installs include Recharts. Avoid copying node_modules across machines.
 
 ## Supabase setup
 
@@ -57,6 +57,10 @@ In Chrome or Edge on Windows select a folder, then Scan. Use unique root folder 
 Frames are normalized at 10, 30, 50, 70 and 90 percent of duration. A worker computes SHA-256, dHash, relative audio energy and matching scores. Large sets use candidate buckets with bounded fan-out. This trades some recall for speed. Low-information frames, similar intros and common names can mislead. Thumbnail comparison depends on URL availability and cross-origin permission. Import the original export for stronger evidence. Scores are heuristics, never proof of publication status. Review and link each post independently. Manual links persist. No missing record implies an unpublished clip.
 
 Statistics exclude unavailable values. Reel plays are distinct from video views. Engagement uses reactions plus comments plus shares divided by reach. Publication charts group current lifetime counts. Daily changes credit deltas to the observation day, including gaps between syncs. There is no reconstruction of unobserved days. Best hours are descriptive means and can be skewed by a small sample.
+
+## Video search
+
+Set TINYFISH_API_KEY on the server to use Find Videos, and in `.env.local` to use it with `npm run dev`. It finds public Facebook videos through TinyFish web search and does not read Facebook directly. Each search uses three requests.
 
 ## AI setup
 

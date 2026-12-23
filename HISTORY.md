@@ -1,0 +1,110 @@
+# Project history
+
+Newest information first. Last updated 2026-12-23.
+
+## Where things stand
+
+- **Live site:** https://vitemini012-3fn5.vercel.app (public site on the front page, admin app at `/login`). Vercel project: `vitemini012-3fn5`.
+- **Repository:** `shrn946/vitemini012`. The local remote still uses the old name `minigiggles`, which works.
+- **Facebook:** the MiniGiggles Page connects, and is the default Page.
+- **Everything built so far is pushed to `main`.**
+
+### Still to do
+
+1. Vercel: set `ENABLE_META_WRITES` to `true` for Production and redeploy. Editing, uploading, deleting and publishing comments all need it.
+2. Upload one video from the Upload Report as a test. Uploading, deleting and comments were tested only with a simulated Facebook.
+3. Facebook Videos: press Refresh statistics. If likes and comments stay empty, press Reconnect and approve every permission. The last sync was refused reactions and comments (error 10).
+4. For AI comments and ideas: add `GEMINI_API_KEY` in Vercel and redeploy.
+5. For publishing comments: add `pages_manage_engagement` in the Meta app, then press Allow commenting.
+6. Supabase: run `supabase/migrations/003_visitors.sql`, then `004_signup_notices.sql`, if not done yet.
+7. Supabase Auth: add the live site as a redirect URL, and set up a mail service for sign-up emails.
+8. Vercel: set `CRON_SECRET` for the daily sync.
+
+### Ideas for later
+
+- YouTube trends.
+- Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
+- One inbox for comments on all videos, a "what works" report, and an AI-made label.
+
+## 2026-12-23: Find Videos, report views and local search
+
+- Upload Report: shows views, filters and sorts by views, and edits the title and tags of uploaded videos.
+- `npm run dev` now answers search, status and AI drafts and ideas. Everything that changes Facebook or the connection works on the live site only, because the local app uses the same live database. Local search needs `TINYFISH_API_KEY` in `.env.local`.
+
+- Finds popular public Facebook videos through TinyFish web search, most viewed first, and saves them to Saved Videos.
+- Needs `TINYFISH_API_KEY` in Vercel. Each search uses three requests.
+- Views come from the search engine, so they can be old or missing. Facebook itself is not read.
+
+## 2026-12-23: Upload Report (commits 4207a43, 6c971f9)
+
+A page that lists the videos in `J:\ai videos` and shows which are already on Facebook. From it a file can be uploaded, uploaded again, or its Facebook post deleted.
+
+**Result:** 2,006 files from Download and Movies, 1,899 different videos: 928 already uploaded, 910 not uploaded, 61 to check. They were compared with 1,020 MiniGiggles videos. The FilmoraGo folder was left out on request.
+
+**How the comparison was made** (on the computer with OpenCV, not in the app)
+- Up to 150 small grey pictures from each file were compared with every Facebook cover.
+- 97% or more counts as uploaded, 70% to 97% as please check, less as not uploaded.
+- Files with the same content or the same pictures share one row.
+- 1,892 of the 1,899 videos carry a Google AI marker.
+- Results are saved in the `video_fingerprints` table as `report:N`, `pics:N` and `choice:HASH`.
+
+**Limits**
+- Only covers are compared, so a clip used later inside a longer video can still be listed as not uploaded.
+- The report does not update itself. New files need a new comparison.
+
+**Added later the same day:** a Views column, a views filter, sorting by views, and an Edit title and tags button that opens the same popup as Facebook Videos.
+
+**How uploading works:** the browser sends the file to private Supabase storage, Facebook collects it from there, and the copy is removed once the post is confirmed. The file does not pass through Vercel. The limit is 3 a day, up to 30 in Settings. Upload and Delete work only on the live site.
+
+## 2026-12-23: Saved Videos, Comments and Video Ideas (commit 4207a43)
+
+- **Saved Videos:** links to competitor or trending videos, with numbers typed by hand.
+- **Comments:** read, draft with AI, and publish comments and replies on MiniGiggles posts, with a history.
+- **Video Ideas:** original ideas from saved videos and the most viewed own videos.
+- No official way was found for an app to comment on other Pages, so those comments are copied and pasted by hand.
+- No new SQL: saved videos and ideas use `video_categories`, comment history uses `scheduled_posts`.
+- The default AI model is now `gemini-3.8-flash`.
+
+## 2026-12-23: titles, tags and statistics (commits 5e75d9d to eb091ef)
+
+- Rewritten titles and tags for 1,019 videos in `src/suggestions.json`, with at most five tags each. They are shown in the edit popup and change nothing on Facebook until saved.
+- Statistics are read for Reels, and refused figures are explained.
+- Twelve unused tabs were removed on request, including the old local video and publishing pages.
+- New Facebook videos reach the website when someone visits, at most every five minutes.
+- The video table has numbered pages, newest first.
+
+## 2026-12-23: public site (commits d061629 to 061066e, 34ac3b5)
+
+- Cartoon-style public site with Home, Videos and About, hover previews and a hero slider.
+- Visitor accounts with likes, kept separate from the admin login.
+
+## 2026-12-23: theminigiggles missing from the Page dropdown
+
+**Solved:** the Page connects and its videos are shown on the live site. The notes below are from before that.
+
+**Problem:** Settings → Facebook Integration offered only one Page, and not theminigiggles.
+
+**Findings**
+- `api/callback.ts` saves every Page returned by `me/accounts`, so the limit is on Facebook's side.
+- The Meta account has business portfolios, including "Mini Giggles" with 2 Pages. It is not yet confirmed that theminigiggles is one of them.
+- The old Meta app (minigigles) had access to one Page only (Cutelumi) in Graph API Explorer.
+- A new Meta app (mini) was created. Login showed "Invalid Scopes" for `pages_read_engagement`, `pages_manage_posts` and `read_insights`.
+
+**Changes (commit 4451970, pushed to `main`)**
+- Added `business_management` to the login scopes in `api/manage.ts`.
+- Added an "Edit Page access" button in `src/Settings.tsx`.
+- Noted `business_management` in `README.md`.
+- Kept the earlier removal of `pages_manage_engagement` and `pages_manage_metadata` from the login scopes. The README still lists them.
+
+**Not verified:** the change was not type-checked (dependencies are not installed locally), and the Vercel deployment was not checked.
+
+**Still to do**
+1. In the Meta app, add the requested permissions under Use cases → Customize.
+2. Confirm Vercel has the new app's `META_APP_ID` and `META_APP_SECRET`.
+3. Reconnect, tick the Mini Giggles business and the theminigiggles Page, then Test connection.
+
+**Repository:** `shrn946/minigiggles` has moved to `shrn946/vitemini012`. Live site: https://vitemini012-3fn5.vercel.app
+
+## Editing published posts
+
+"Update Facebook message" replaces the whole post text (title, description, hashtags). It needs `ENABLE_META_WRITES=true`. Meta may refuse to edit posts that this app did not publish.
