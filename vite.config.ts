@@ -1,7 +1,8 @@
 import {readFileSync} from 'node:fs'
 import {parseEnv} from 'node:util'
 import {defineConfig,type Plugin} from 'vite'
-import {existsSync} from 'node:fs'
+import {existsSync,writeFileSync} from 'node:fs'
+import {heads,headTags} from './server/heads.ts'
 import {resolve} from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
@@ -38,9 +39,18 @@ const videos:Plugin={name:'local-videos',apply:'serve',configureServer(server){
  }catch(e){next(e)}
  })
 }}
+// Every main page gets a file of its own, with its own title, description and share picture. See vercel.json for their addresses.
+const mark='<!--head-->'
+const pages:Plugin={name:'page-heads',
+ transformIndexHtml(html,ctx){return ctx.server?html.replace(mark,()=>headTags((ctx.originalUrl||'').split(/[?#]/)[0].slice(1))):html},
+ writeBundle(options){
+ const html=readFileSync(resolve(options.dir!,'index.html'),'utf8')
+ if(!html.includes(mark))throw Error('index.html has no place for the page titles')
+ for(const page of Object.keys(heads))writeFileSync(resolve(options.dir!,(page||'index')+'.html'),html.replace(mark,()=>headTags(page)))
+ }}
 export default defineConfig({
  resolve:{alias:offline?{recharts:resolve('src/chartFallback.tsx'),stream:resolve('src/browserStream.ts')}:{}},
- plugins:[react(),tailwind(),api,videos],
+ plugins:[react(),tailwind(),api,videos,pages],
  // The public video feed is borrowed from the live site.
  server:{proxy:Object.fromEntries(['/api/site','/picture/','/cover/','/clip/'].map(p=>[p,{target:live,changeOrigin:true}]))},
  worker:{format:'es'},

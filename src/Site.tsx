@@ -15,6 +15,7 @@ import { point, show as begin, hush, silence, useSound } from './sound';
 import Subscribe from './Subscribe';
 import { AutoplaySwitch, Player, Share, useAutoplay } from './Watch';
 import { related } from './related';
+import { address, heads } from '../server/heads';
 import Gallery, { type Picture } from './Gallery';
 import { useLikes, useVisitor, Visitor } from './likes';
 import { arrival, db } from './data';
@@ -512,19 +513,12 @@ export default function Site() {
   useEffect(() => {
     // A video page keeps the title and address the server gave it.
     if (watch) return;
-    const seo = feed?.seo;
-    const label = view && t(view === 'videos' ? 'allVideos' : view === 'account' ? 'signIn' : view as Key);
-    document.title = label ? label + ' | ' + name : seo?.title || name;
-    if (!seo) return;
-    // With SEO on in Settings, every page tells Google its description and its one true address.
-    const about = Object.assign(document.createElement('meta'), { name: 'description', content: view === 'videos' ? t('videosText') : view === 'gallery' ? t('galleryText') : seo.about }),
-      address = Object.assign(document.createElement('link'), { rel: 'canonical', href: 'https://' + seo.domain + '/' + view });
-    document.head.append(about, address);
-    return () => {
-      about.remove();
-      address.remove();
-    };
-  }, [name, feed?.seo, view]);
+    const page = heads[view], seo = view ? undefined : feed?.seo;
+    document.title = seo?.title || page.title;
+    // The page arrived with these tags. They follow when the visitor goes to another page.
+    document.querySelector('meta[name=description]')?.setAttribute('content', seo?.about || page.about);
+    document.querySelector('link[rel=canonical]')?.setAttribute('href', address + '/' + view);
+  }, [feed?.seo, view]);
   const found = (sort.filter === 'surprise' ? sort.mix : arrange(feed?.videos || [], sort.filter)).filter(v => (v.title + ' ' + v.description).toLowerCase().includes(query.toLowerCase()));
   const shown = view === 'videos' ? found.slice(0, limit) : found.slice(0, 8);
   const latest = feed?.videos[0];

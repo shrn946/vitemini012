@@ -26,6 +26,12 @@ Newest information first. Last updated 2026-12-24.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
 
+## 2026-12-24: Titles of the main pages
+
+- Home, Videos, Gallery and About arrive with their own title, description, address and share picture, so WhatsApp and Facebook show them too. The texts are in `server/heads.ts`; the build writes one file per page (`vite.config.ts`).
+- The share picture is `public/share.jpg` (1200 x 630). Sign in, Register and the admin app tell Google not to list them.
+- A home page title changed in Settings shows on the site and in Google, but WhatsApp and Facebook keep the one in `server/heads.ts`.
+
 ## 2026-12-24: Gallery and normal addresses
 
 - **Sound:** on by default, but a card is heard only while the mouse is on it. Cards under **More giggles** play only on hover. The middle card of **Old vibes** still plays by itself, silently (`src/sound.ts`). A video page's own player keeps its own sound.

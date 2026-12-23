@@ -86,6 +86,7 @@ function Gate() {
 }
 // The public site is the front page. The private app lives at /login; Facebook returns to /?facebook=….
 const admin = /^\/login\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('facebook');
+if (admin) document.title = 'MiniGiggles Video Manager';
 const root = document.getElementById('root')!;
 // A video page arrives from the server ready to read. It stays on screen until the full site can take its place.
 if (location.pathname.startsWith('/video/')) void import('./Site').then(({ default: Full }) => {

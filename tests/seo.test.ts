@@ -1,3 +1,4 @@
+import { heads, headTags } from '../server/heads.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -98,4 +99,15 @@ test('with SEO off a video page opens but is hidden from Google, and nothing is 
   assert.match(on.body, /rel="canonical" href="https:\/\/minigiggles\.com/);
   assert.equal((await ask('kind=sitemap')).status, 200);
   globalThis.fetch = real;
+});
+test('every main page has its own title and description, and private ones are not listed', () => {
+  const listed = Object.keys(heads).filter(page => !heads[page].hidden);
+  assert.deepEqual(listed, ['', 'videos', 'gallery', 'about']);
+  assert.equal(new Set(listed.map(page => heads[page].title)).size, 4);
+  for (const page of listed) {
+    assert.ok(heads[page].title.length <= 60 && heads[page].about.length <= 155, page);
+    assert.match(headTags(page), new RegExp('rel="canonical" href="https://theminigiggles.com/' + page + '"'));
+    assert.match(headTags(page), /og:image" content="https:\/\/theminigiggles\.com\/share\.jpg/);
+  }
+  assert.match(headTags('login'), /noindex/);
 });
