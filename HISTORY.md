@@ -26,6 +26,16 @@ Newest information first. Last updated 2026-12-23.
 - Competitor search and analysis. This needs Meta approval (Page Public Content Access and business verification).
 - One inbox for comments on all videos, a "what works" report, and an AI-made label.
 
+## 2026-12-23: Upload from PC, scheduling, covers, sound and SEO
+
+- **Upload from PC** on Facebook Videos and Upload Report: publish now, or on a date and time from 20 minutes to 29 days ahead. Facebook holds a scheduled video and publishes it itself (`video_state=SCHEDULED`), because Vercel's timer here runs only once a day. A scheduled video can be cancelled until one minute before its time.
+- The daily limit (Settings, Upload Settings, 3 by default) counts scheduled videos on the day they go live. Facebook's own limit is 30 in 24 hours.
+- **Covers:** the app offers five frames and picks one. Facebook takes it in a separate step that needs `pages_manage_engagement`. If Facebook refuses, the video is still published with Facebook's own cover.
+- **Website:** a new video without a cover shows a frame of the video until Facebook supplies one. The playing card has sound; browsers keep it silent until the visitor's first click or tap.
+- **Old vibes** shows different videos on every refresh, from the older half of all videos. Recently shown ones come last.
+- **Google & SEO** in Settings, off by default: a page for every video, `sitemap.xml`, `robots.txt` and cover addresses that do not expire. It needs an own domain. The page uses Facebook's own player, so plays can count as Facebook views. Facebook refuses that player for videos about an hour old, so those play from the file until it allows it.
+- Tested with a simulated Facebook only. No video was uploaded, scheduled or cancelled on the real Page.
+
 ## 2026-12-23: Admin styling, automatic sync and missing covers
 
 - Admin pages restyled with shadcn/ui parts (badge, tabs, dropdown menu) in `src/components/ui`. The public site's design was not changed.

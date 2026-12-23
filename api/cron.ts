@@ -20,12 +20,14 @@ export default async function cron(req: Req, res: Res) {
     await db.from('upload_queue').update({
       state: 'uncertain'
     }).eq('state', 'sending').lt('updated_at', new Date(Date.now() - 300000).toISOString());
-    const {
-      data,
-      error
-    } = await db.rpc('claim_job');
-    if (error) throw error;
-    if (data?.[0]) await processJob(store(data[0].owner), data[0]);
+    // Several scheduled videos can go live in a day, so check as many as there is time for.
+    let data;
+    do {
+      const claimed = await db.rpc('claim_job');
+      if (claimed.error) throw claimed.error;
+      data = claimed.data;
+      if (data?.[0]) await processJob(store(data[0].owner), data[0]);
+    } while (data?.length && Date.now() - started < 8000);
     if (!data?.length) {
       const expired = await db.rpc('expired_staging');
       if (expired.error) throw expired.error;

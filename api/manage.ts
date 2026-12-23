@@ -4,7 +4,7 @@ import { sync } from '../server/meta.js';
 import { analyze, drafts, ideas } from '../server/ai.js';
 import { find } from '../server/find.js';
 import * as talk from '../server/comments.js';
-import { confirm, control, direct, enqueue, release } from '../server/queue.js';
+import { cancel, confirm, control, direct, enqueue, release } from '../server/queue.js';
 const number = z.number().nonnegative().optional();
 const str = z.string().max(16000).optional();
 const archive = z.object({
@@ -215,6 +215,8 @@ export default async function manage(req: Req, res: Res) {
         return send(res, await confirm(s, b));
       case 'upload-release':
         return send(res, await release(s, b));
+      case 'upload-cancel':
+        return send(res, await cancel(s, b));
       case 'enqueue':
         return send(res, await enqueue(s, b));
       case 'control':

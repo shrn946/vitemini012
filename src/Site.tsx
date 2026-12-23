@@ -11,7 +11,7 @@ import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown
 import './site.css';
 import { SignIn } from './Account';
 import { AccountHeader, Dashboard } from './AccountPage';
-import { soundWanted, useSound } from './sound';
+import { hear, silence, useSound } from './sound';
 import Subscribe from './Subscribe';
 import { useLikes, useVisitor, Visitor } from './likes';
 import { arrival, db } from './data';
@@ -19,8 +19,8 @@ import { Language, languages, translate, useText, type Key, type Lang } from './
 
 gsap.registerPlugin(ScrollTrigger);
 
-type Video = { id: string; title: string; description: string; url: string; thumb?: string; published?: string; duration?: number };
-type Feed = { name: string; pages?: { name: string; url: string }[]; videos: Video[] };
+type Video = { id: string; title: string; description: string; url: string; thumb?: string; published?: string; duration?: number; page?: string };
+type Feed = { seo?: { domain: string; title: string; about: string }; name: string; pages?: { name: string; url: string }[]; videos: Video[] };
 const pages: [string, Key][] = [['', 'home'], ['videos', 'videos'], ['about', 'about']];
 const views = ['videos', 'about', 'account', 'register'];
 const section = () => views.includes(location.hash.slice(1)) ? location.hash.slice(1) : '';
@@ -59,6 +59,26 @@ function shuffled(videos: Video[]) {
   return copy;
 }
 
+// Every visit deals the older half of the videos in a new order, with the ones shown on recent visits last.
+// The order stays the same until the page is opened again, so nothing changes while someone is watching.
+let deal: string[] = [];
+const recent = (): string[] => JSON.parse(localStorage.getItem('site-old-seen') || '[]');
+function oldDeck(older: Video[]) {
+  const pool = older.slice(0, Math.max(16, Math.ceil(older.length / 2)));
+  if (!deal.length) {
+    const before = new Set(recent());
+    const ids = shuffled(pool).map(v => v.id);
+    deal = [...ids.filter(id => !before.has(id)), ...ids.filter(id => before.has(id))];
+  }
+  const byId = new Map(pool.map(v => [v.id, v]));
+  return deal.flatMap(id => byId.get(id) || []);
+}
+// Remembers at most half of them, so there is always something unseen left to show.
+function remember(videos: Video[], total: number) {
+  const ids = videos.map(v => v.id);
+  localStorage.setItem('site-old-seen', JSON.stringify([...recent().filter(id => !ids.includes(id)), ...ids].slice(-Math.floor(total / 2))));
+}
+
 const previews = new Map<string, Promise<string>>();
 function previewOf(id: string) {
   if (!previews.has(id)) previews.set(id, fetch('/api/site?preview=' + encodeURIComponent(id)).then(async r => r.ok ? String((await r.json()).source || '') : '').catch(() => ''));
@@ -88,7 +108,7 @@ function ToTop() {
 }
 
 // Resting a mouse on a thumbnail plays the first few seconds. Touch screens keep the still image.
-// With `auto` the preview starts by itself, silently; pointing at it brings the sound in.
+// With `auto` the preview starts by itself.
 function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; auto?: boolean; link?: { tabIndex: number } }) {
   const [broken, fail] = useState(false);
   const [drawn, draw] = useState(false);
@@ -109,12 +129,8 @@ function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; au
   useEffect(() => {
     const element = film.current;
     if (!element) return;
-    element.muted = !hover.current.over || !soundWanted();
-    element.play().catch(() => {
-      // Browsers refuse sound until the visitor has clicked somewhere on the page.
-      element.muted = true;
-      element.play().catch(() => {});
-    });
+    hear(element);
+    return () => silence(element);
   }, [clip]);
   // A hero card that is no longer on top goes back to its picture.
   const covered = link?.tabIndex === -1;
@@ -127,6 +143,18 @@ function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; au
     wait(false);
   }, [covered]);
   const id = video?.id;
+  // Facebook makes the cover of a new video a little later. Until then a frame of the video itself is shown.
+  const [still, freeze] = useState('');
+  const bare = !!video && !video.thumb;
+  useEffect(() => {
+    if (!bare || !id) return;
+    let current = true;
+    void previewOf(id).then(source => current && freeze(source));
+    return () => {
+      current = false;
+      freeze('');
+    };
+  }, [bare, id]);
   useEffect(() => {
     if (!auto || !id || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let current = true;
@@ -148,11 +176,7 @@ function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; au
     hover.current.over = true;
     const running = film.current;
     if (running) {
-      running.muted = !soundWanted();
-      running.play().catch(() => {
-        running.muted = true;
-        running.play().catch(() => {});
-      });
+      hear(running);
       return;
     }
     // A very short pause, so sweeping across the grid does not request every video.
@@ -167,11 +191,11 @@ function Shot({ video, eager, auto, link }: { video?: Video; eager?: boolean; au
     if (!auto) return stop();
     hover.current.over = false;
     clearTimeout(hover.current.timer);
-    if (film.current) film.current.muted = true;
   }}>
     {video?.thumb && !broken && <img src={video.thumb} alt="" className={eager && !drawn ? 'waiting' : ''} loading={eager ? 'eager' : 'lazy'} onLoad={() => draw(true)} onError={() => fail(true)} />}
     {/* No cover, or one that no longer opens: a smile instead of an empty box. */}
     {video && (!video.thumb || broken) && <Laugh className="site-coverless" aria-hidden="true" />}
+    {still && <video className="still" src={still + '#t=1'} muted playsInline preload="metadata" aria-hidden="true" />}
     {eager && !drawn && !broken && (!video || video.thumb) && <span className="site-loader" aria-hidden="true" />}
     {clip && <video className={playing ? 'ready' : ''} src={clip} ref={film} playsInline preload="auto" onPlaying={() => {
       showing(true);
@@ -194,7 +218,7 @@ function Card({ video, auto }: { video: Video; auto?: boolean }) {
       e.stopPropagation();
       void toggle(video.id);
     }}><Heart aria-hidden="true" /></button>
-    <a className="site-card" href={video.url} target="_blank" rel="noreferrer">
+    <a className="site-card" href={video.page || video.url} {...(video.page ? {} : { target: '_blank', rel: 'noreferrer' })}>
     <Shot video={video} auto={auto} />
     <strong dir="auto">{video.title}</strong>
     <small>{video.published && new Date(video.published).toLocaleDateString()}{video.duration ? ' · ' + Math.round(video.duration) + 's' : ''}</small>
@@ -270,11 +294,16 @@ function Deck({ videos }: { videos: Video[] }) {
   </div>;
 }
 
-// `pool` runs oldest first; each reset steps on to the next 16 and wraps round at the end.
+// Shows 16 of the pool; each reset steps on to the next 16 and wraps round at the end.
 function Carousel({ pool }: { pool: Video[] }) {
   const [start, jump] = useState(0);
   const t = useText();
   const videos = pool.slice(start, start + 16);
+  const total = pool.length;
+  const showing = videos.map(v => v.id).join();
+  useEffect(() => {
+    if (total > 32) remember(videos, total);
+  }, [showing, total]);
   // Only fetch and play while the carousel is actually on screen.
   const box = useRef<HTMLDivElement>(null);
   const [onScreen, seen] = useState(false);
@@ -441,18 +470,32 @@ export default function Site() {
       show(section());
       scrollTo(0, 0);
     };
+    let gone = false;
     addEventListener('hashchange', change);
     fetch('/api/site').then(async r => {
       const body = await r.json();
       if (!r.ok) throw Error(body.error);
       load(body);
+      let videos: Video[] = body.videos;
       // The saved list is on screen; now see whether Facebook has a newer video and show it.
-      const { added } = await fetch('/api/site?refresh').then(r => r.json()).catch(() => ({}));
-      if (!added) return;
-      const fresh = await fetch('/api/site?after=' + Date.now()).catch(() => null);
-      if (fresh?.ok) load(await fresh.json());
+      // While a new video still has no cover, look a few more times.
+      for (let i = 0; i < 5; i++) {
+        const { added } = await fetch('/api/site?refresh').then(r => r.json()).catch(() => ({}));
+        const fresh = added ? await fetch('/api/site?after=' + Date.now()).catch(() => null) : null;
+        if (fresh?.ok) {
+          const latest = await fresh.json();
+          videos = latest.videos;
+          load(latest);
+        }
+        if (videos.slice(0, 10).every(v => v.thumb)) return;
+        await new Promise(r => setTimeout(r, 125000));
+        if (gone) return;
+      }
     }).catch(() => warn('unavailable'));
-    return () => removeEventListener('hashchange', change);
+    return () => {
+      gone = true;
+      removeEventListener('hashchange', change);
+    };
   }, []);
   const name = feed?.name || 'Mini Giggles';
   const visitor = useVisitor();
@@ -485,13 +528,23 @@ export default function Site() {
   }, [view, ready, lang]);
   const mine = visitor.liked.map(id => feed?.videos.find(v => v.id === id)).filter((v): v is Video => !!v);
   useEffect(() => {
-    document.title = name;
-  }, [name]);
+    const seo = feed?.seo;
+    document.title = seo?.title || name;
+    if (!seo) return;
+    // With SEO on in Settings, the home page tells Google its description and its one true address.
+    const about = Object.assign(document.createElement('meta'), { name: 'description', content: seo.about }),
+      home = Object.assign(document.createElement('link'), { rel: 'canonical', href: 'https://' + seo.domain + '/' });
+    document.head.append(about, home);
+    return () => {
+      about.remove();
+      home.remove();
+    };
+  }, [name, feed?.seo]);
   const found = (sort.filter === 'surprise' ? sort.mix : arrange(feed?.videos || [], sort.filter)).filter(v => (v.title + ' ' + v.description).toLowerCase().includes(query.toLowerCase()));
   const shown = view === 'videos' ? found.slice(0, limit) : found.slice(0, 8);
   const latest = feed?.videos[0];
   // Oldest first, never repeating the eight under "Fresh giggles".
-  const older = (feed?.videos || []).slice(8).reverse();
+  const older = oldDeck((feed?.videos || []).slice(8).reverse());
   const girls = (feed?.videos || []).filter(v => girlWords.test(v.title + ' ' + v.description));
   const list = error ? <p role="alert">{t('unavailable')}</p> : !feed ? <div className="site-grid" role="status" aria-label={t('loading')}>{[0, 1, 2, 3].map(i => <div className="site-blank" key={i} />)}</div> : !shown.length ? <p>{query ? t('noMatch', { query }) : t('empty')}</p> : <div className="site-grid site-pop-in" key={sort.filter + sort.turn}>{shown.map(v => <Card key={v.id} video={v} />)}</div>;
   const bar = <div className="site-filters" role="group" aria-label={t('sort')}>

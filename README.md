@@ -81,3 +81,7 @@ The queue stages files before scheduling. Cron claims one job per tick using SKI
 - Test a representative 5,000-file folder on target hardware. Matching-only tests do not measure media decoding, storage quotas or network throughput.
 - Validate queue transitions using mocked Meta responses, including connection loss after submission and cleanup failure. Keep live Facebook writes disabled throughout testing.
 - Only enable production writes after a deliberate release decision and Page permission review. Detection and recommendations never trigger deletion.
+
+## Google pages for videos
+
+Off until **Settings, Google & SEO** is switched on with a domain. `api/seo.ts` then serves `/video/<title>-<number>`, `/cover/<number>.jpg`, `/clip/<number>.mp4`, `/sitemap.xml` and `/robots.txt`; while it is off they all answer 404. To enable it: add the domain to the Vercel project, enter it in Settings, switch it on, save, then add the domain to Google Search Console and submit the sitemap. Pages are cached for about 10 minutes, so switching it on or off takes that long to show.

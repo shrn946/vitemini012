@@ -102,6 +102,32 @@ export async function thumbnail(url: string) {
     pixels: [frame(image, 9, 8).pixels()]
   })).frames;
 }
+// Five pictures from the video, large enough for a cover, and the first of them that is not dark, blank or faded.
+export async function stills(url: string) {
+  const v = document.createElement('video');
+  try {
+    v.muted = true;
+    v.preload = 'auto';
+    v.src = url;
+    await wait(v, 'loadeddata');
+    const scale = Math.min(1, 1080 / Math.min(v.videoWidth, v.videoHeight));
+    const images: string[] = [];
+    const contrasts: number[] = [];
+    for (const t of [.1, .3, .5, .7, .9]) {
+      v.currentTime = v.duration * t;
+      await wait(v, 'seeked');
+      const p = frame(v, 32, 32).pixels(),
+        light = Array.from({ length: 1024 }, (_, i) => p[i * 4] * .3 + p[i * 4 + 1] * .59 + p[i * 4 + 2] * .11);
+      const mean = light.reduce((a, b) => a + b) / 1024;
+      contrasts.push(light.reduce((a, b) => a + (b - mean) ** 2, 0));
+      images.push(frame(v, Math.round(v.videoWidth * scale), Math.round(v.videoHeight * scale)).jpeg());
+    }
+    return { images, best: contrasts.findIndex(c => c >= Math.max(...contrasts) * .5) };
+  } finally {
+    v.removeAttribute('src');
+    v.load();
+  }
+}
 export async function inspect(file: File, analysis = false) {
   const v = document.createElement('video'),
     url = URL.createObjectURL(file);

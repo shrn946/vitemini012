@@ -38,7 +38,11 @@ export const defaults = {
   language: 'English',
   subfolders: true,
   notifications: true,
-  thumbs: true
+  thumbs: true,
+  seo: false,
+  domain: '',
+  siteTitle: 'MiniGiggles: funny AI kids videos',
+  siteAbout: 'Short, funny AI-made cartoon videos for the whole family. New giggles every day.'
 };
 export type Settings = typeof defaults;
 export function dhash(p: Uint8ClampedArray) {

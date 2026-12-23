@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Film, FolderOpen, Search, X } from 'lucide-react';
+import Upload, { Cover, digest, JobActions, moment, pageName, plan, sendVideo, switchedOff, waiting, When } from './Upload';
 import { call, db, remove, save, useRows, type Row } from './data';
 import { download, toCsv } from './export';
-import type { Clip } from './match';
+import type { Clip, Settings } from './match';
 import { cached, type Directory } from './scanner';
-import { stage } from './stage';
 import { date, fmt, title, type Run } from './ui';
 import { Badge } from './components/ui/badge';
 import { Button } from './components/ui/button';
@@ -14,13 +14,12 @@ import { MenuItem, MoreMenu } from './components/ui/dropdown-menu';
 // report:N holds the files, pics:N their small pictures, choice:HASH what the person decided.
 const table = 'video_fingerprints';
 type Item = { sha: string; files: string[]; size: number; dur: number; ai: boolean; result: 'uploaded' | 'check' | 'new'; post?: string; score: number; pics: number };
-type State = 'new' | 'check' | 'uploaded' | 'sending' | 'unsure';
-const labels: Record<State, string> = { new: 'Not uploaded', check: 'Please check', uploaded: 'Already uploaded', sending: 'Uploading', unsure: 'Upload not confirmed' };
+type State = 'new' | 'check' | 'uploaded' | 'scheduled' | 'sending' | 'unsure';
+const labels: Record<State, string> = { new: 'Not uploaded', check: 'Please check', uploaded: 'Already uploaded', scheduled: 'Scheduled', sending: 'Uploading', unsure: 'Upload not confirmed' };
 type Line = Item & { state: State; name: string; folder: string; job?: Row; choice?: { same: boolean; post?: string }; match?: Clip };
 const ranges: Record<string, [string, number, number]> = { low: ['Under 100 views', 0, 100], some: ['100 to 999 views', 100, 1000], good: ['1,000 to 9,999 views', 1000, 10000], top: ['10,000 views or more', 10000, Infinity] };
-const tones: Record<State, '' | 'good' | 'warn' | 'muted'> = { new: '', check: 'warn', uploaded: 'good', sending: 'muted', unsure: 'warn' };
+const tones: Record<State, '' | 'good' | 'warn' | 'muted'> = { new: '', check: 'warn', uploaded: 'good', scheduled: 'good', sending: 'muted', unsure: 'warn' };
 const size = 25;
-const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 async function read(like: string) {
   const { data, error } = await db.from(table).select('id,data').like('id', like);
   if (error) throw error;
@@ -34,12 +33,11 @@ async function open(folder: Directory | undefined, item: Item) {
     const parts = path.split('/');
     for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
     const file = await (await dir.getFileHandle(parts.at(-1)!)).getFile();
-    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
-    if (hash === item.sha) return file;
+    if (await digest(file) === item.sha) return file;
   } catch {/* Try the next copy. */}
   throw Error('This video was not found. Choose the folder that contains Download and Movies.');
 }
-export default function Report({ edit, posts, owner, status, run, busy, banner }: { edit: (post: Clip) => void; posts: Clip[]; owner: string; status: any; run: Run; busy: boolean; banner: React.ReactNode }) {
+export default function Report({ config, edit, posts, owner, status, run, busy, banner }: { config: Settings; edit: (post: Clip) => void; posts: Clip[]; owner: string; status: any; run: Run; busy: boolean; banner: React.ReactNode }) {
   const report = useQuery({ queryKey: [table, 'report'], queryFn: () => read('report:%'), staleTime: 300000 }),
     choices = useQuery({ queryKey: [table, 'choice'], queryFn: () => read('choice:%') }),
     jobs = useRows('upload_queue');
@@ -63,7 +61,7 @@ export default function Report({ edit, posts, owner, status, run, busy, banner }
       const job = latest.get(i.sha),
         choice = picked.get(i.sha);
       const post = job?.data.post || (choice && !choice.same ? undefined : choice?.post || i.post);
-      const found: State = job?.state === 'published' ? 'uploaded' : job?.state === 'uncertain' ? 'unsure' : job && job.state !== 'failed' ? 'sending' : choice ? choice.same ? 'uploaded' : 'new' : i.result;
+      const found: State = job?.state === 'published' ? 'uploaded' : job?.state === 'uncertain' ? 'unsure' : waiting(job) ? 'scheduled' : job && job.state !== 'failed' ? 'sending' : choice ? choice.same ? 'uploaded' : 'new' : i.result;
       // A post that was deleted from Facebook leaves its file ready to upload again.
       const state = found === 'uploaded' && post && !byPost.has(post) ? 'new' : found;
       return { ...i, state, job, choice, match: byPost.get(post), name: i.files[0].split('/').at(-1)!, folder: i.files[0].split('/').slice(0, -1).join('/') };
@@ -85,9 +83,11 @@ export default function Report({ edit, posts, owner, status, run, busy, banner }
   const error = report.error || choices.error || jobs.error;
   const current = lines.find(l => l.sha === sha);
   if (report.isPending) return <section><p>Loading report…</p></section>;
-  if (!lines.length) return <section>{error ? <p role="alert">{error.message}</p> : <p>No report yet. The videos folder has to be compared with Facebook first.</p>}</section>;
+  const uploader = <Upload owner={owner} status={status} config={config} jobs={jobs.data || []} run={run} busy={busy} banner={banner} />;
+  if (!lines.length) return <>{uploader}<section>{error ? <p role="alert">{error.message}</p> : <p>No report yet. The videos folder has to be compared with Facebook first.</p>}</section></>;
   const made = report.data?.[0]?.data.made;
   return <>
+    {uploader}
     <section>
       <div className="stats">{(['all', 'uploaded', 'new', 'check'] as const).map(s => <button key={s} aria-pressed={show === s} className={show === s ? 'active' : ''} onClick={() => {
         filter(s);
@@ -148,7 +148,7 @@ export default function Report({ edit, posts, owner, status, run, busy, banner }
                 <MenuItem onSelect={() => view(l.sha)}>Upload again</MenuItem>
                 {l.match && <MenuItem danger onSelect={() => view(l.sha)}>Delete</MenuItem>}
               </MoreMenu>
-            </> : <button onClick={() => view(l.sha)}>{l.state === 'new' ? 'Upload' : 'Check'}</button>}
+            </> : <button onClick={() => view(l.sha)}>{l.state === 'new' ? 'Upload' : l.state === 'scheduled' ? 'View' : 'Check'}</button>}
           </div></td>
         </tr>)}</tbody>
       </table></div>}
@@ -159,16 +159,18 @@ export default function Report({ edit, posts, owner, status, run, busy, banner }
       </nav>
       <small className="pager-note">{shown.length.toLocaleString()} files</small>
     </section>
-    {current && <Details key={sha} line={current} picture={pics[sha]} folder={folder} owner={owner} status={status} run={run} busy={busy} banner={banner} close={() => view('')} />}
+    {current && <Details key={sha} config={config} jobs={jobs.data || []} line={current} picture={pics[sha]} folder={folder} owner={owner} status={status} run={run} busy={busy} banner={banner} close={() => view('')} />}
   </>;
 }
 function Picture({ src }: { src?: string }) {
   return src ? <img className="thumb" loading="lazy" referrerPolicy="no-referrer" src={src} alt="" /> : <span className="thumb"><Film /></span>;
 }
-function Details({ line: l, picture, folder, owner, status, run, busy, banner, close }: { line: Line; picture?: string; folder?: Directory; owner: string; status: any; run: Run; busy: boolean; banner: React.ReactNode; close: () => void }) {
+function Details({ config, jobs, line: l, picture, folder, owner, status, run, busy, banner, close }: { config: Settings; jobs: Row[]; line: Line; picture?: string; folder?: Directory; owner: string; status: any; run: Run; busy: boolean; banner: React.ReactNode; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [url, play] = useState(''),
-    [step, tell] = useState('');
+    [step, tell] = useState(''),
+    [due, set] = useState<string>(),
+    [cover, pickCover] = useState('');
   const again = l.state === 'uploaded';
   const [name, rename] = useState(l.match && again ? title(l.match) : ''),
     [text, write] = useState(l.match && again ? (l.match.description || '').split('\n').slice(1).join('\n').trim() : '#MiniGiggles');
@@ -176,40 +178,16 @@ function Details({ line: l, picture, folder, owner, status, run, busy, banner, c
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url);
   }, [url]);
-  const pageName = status?.pages?.find((p: any) => p.id === status.selected)?.name;
-  const locked = !pageName ? 'Select a Facebook Page first.'
-    : !status.writes ? 'Uploading is switched off on the server. In Vercel, set ENABLE_META_WRITES to true for Production, then redeploy.'
-      : !folder ? 'Choose the videos folder first.'
+  const page = pageName(status);
+  const locked = switchedOff(status) || (!folder ? 'Choose the videos folder first.'
         : !url ? 'Play the video first, to be sure it is the right one.'
-          : !name.trim() ? 'Write a title first.' : '';
+          : !name.trim() ? 'Write a title first.' : '');
   const decide = (same: boolean) => run(() => save(table, 'choice:' + l.sha, { kind: 'choice', same, post: same ? l.post : undefined }), 'Saved');
-  // Facebook needs a little time, so ask a few times before giving up.
-  async function follow(id: string, first?: { state?: string; message?: string }) {
-    let r = first;
-    for (let i = 0; i < 8 && (!r || r.state === 'verify'); i++) {
-      tell('Facebook is processing the video…');
-      if (first) await wait(10000);
-      r = await call('upload-check', { id });
-      if (!first) break;
-    }
-    if (r?.state === 'published') return 'Published on Facebook';
-    if (r?.state === 'verify') return 'Facebook is still processing the video. Press Check Facebook again in a few minutes.';
-    throw Error(r?.message || 'Upload could not be confirmed.');
-  }
-  const upload = () => {
-    if (!confirm((again ? 'This video is already on Facebook. Uploading it again makes a second post with no likes or views, and repeated videos may reach fewer people.\n\n' : '') + 'Publish ' + l.name + ' as a Reel on ' + pageName + ' now?\n\n' + name.trim())) return;
-    run(async () => {
-      try {
-        const file = await open(folder, l),
-          id = crypto.randomUUID();
-        await stage(owner + '/' + id, file, tell, new AbortController().signal);
-        tell('Sending to Facebook…');
-        return await follow(id, await call('upload', { id, hash: l.sha, size: file.size, name: l.name, title: name.trim(), description: [name.trim(), text.trim()].filter(Boolean).join('\n\n'), again: again || l.job?.state === 'published', confirmed: true }));
-      } finally {
-        tell('');
-      }
-    });
-  };
+  const upload = () => run(async () => {
+    const at = plan(due, config.zone);
+    if (!confirm((again ? 'This video is already on Facebook. Uploading it again makes a second post with no likes or views, and repeated videos may reach fewer people.\n\n' : '') + (at ? 'Schedule ' : 'Publish ') + l.name + ' as a Reel on ' + page + (at ? ' for ' + moment(at, config.zone) + ' (' + config.zone + ')?' : ' now?') + '\n\n' + name.trim())) return 'Nothing was uploaded';
+    return sendVideo({ owner, file: await open(folder, l), hash: l.sha, title: name, text, again: again || l.job?.state === 'published', at, cover, zone: config.zone }, tell);
+  });
   const kept = !l.match || !again ? '' : !status?.writes ? 'Deleting is switched off on the server, like uploading.'
     : l.match.protected ? 'This video is protected, so it cannot be deleted here.'
       : l.match.source !== 'Graph' ? 'This post came from an imported archive, so it cannot be deleted here.'
@@ -248,14 +226,14 @@ function Details({ line: l, picture, folder, owner, status, run, busy, banner, c
     </div>
     {l.job?.data.message && l.job.state !== 'published' && <p role="status">{l.job.data.message}</p>}
     {step && <p role="status">{step}</p>}
-    {l.state === 'sending' || l.state === 'unsure' ? <div className="row">
-      <Button disabled={busy} onClick={() => run(() => follow(l.job!.id).finally(() => tell('')))}>Check Facebook again</Button>
-      {l.state === 'unsure' && <button disabled={busy} onClick={() => confirm('Did you look at your Facebook Page, and the video is not there? The file can then be uploaded again.') && run(() => call('upload-release', { id: l.job!.id, confirmed: true }), 'You can upload it again')}>It is not on Facebook</button>}
-    </div> : l.state === 'check' ? <p>Decide first: is it the same video or a different one?</p> : <article>
-      <h3>{again ? 'Upload again' : 'Upload to ' + (pageName || 'Facebook')}</h3>
+    {l.state === 'scheduled' && <p>Facebook publishes it {moment(l.job!.data.at, config.zone)} ({config.zone}).</p>}
+    {['sending', 'unsure', 'scheduled'].includes(l.state) ? <JobActions job={l.job!} run={run} busy={busy} tell={tell} /> : l.state === 'check' ? <p>Decide first: is it the same video or a different one?</p> : <article>
+      <h3>{again ? 'Upload again' : 'Upload to ' + (page || 'Facebook')}</h3>
       <label>Title<input dir="auto" maxLength={200} value={name} onChange={e => rename(e.target.value)} /></label>
       <label>Description and tags<textarea dir="auto" rows={3} maxLength={4500} value={text} onChange={e => write(e.target.value)} /></label>
-      <Button disabled={busy || !!locked} onClick={upload}>{again ? 'Upload again as a new post' : 'Upload to Facebook'}</Button>
+      <Cover url={url} cover={cover} set={pickCover} status={status} />
+      <When due={due} set={set} config={config} jobs={jobs} />
+      <Button disabled={busy || !!locked} onClick={upload}>{due !== undefined ? 'Schedule on Facebook' : again ? 'Upload again as a new post' : 'Upload to Facebook'}</Button>
       {locked && <small role="status">{locked}</small>}
     </article>}
   </dialog>;

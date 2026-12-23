@@ -1,0 +1,67 @@
+import { graph, type Req, type Res } from '../server/core.js';
+import { allPosts, publicPage, seoOf } from '../server/public.js';
+import { playable, robots, sitemap, toPost, videoPage, videoPath } from '../server/seo.js';
+// /video/…, /cover/….jpg, /clip/….mp4, /sitemap.xml and /robots.txt. All of them answer 404 until SEO is on in Settings.
+export default async function seoPages(req: Req, res: Res) {
+  const end = (status: number, type: string, body: string | Buffer, cache = 'no-store') => {
+    res.writeHead(status, { 'Content-Type': type, 'Cache-Control': cache });
+    res.end(body);
+  };
+  const missing = () => end(404, 'text/html; charset=utf-8', '<!doctype html><meta name="robots" content="noindex"><title>Not found</title><p>This page is not here. <a href="/">Go to the home page</a></p>');
+  const go = (status: number, to: string, cache: string) => {
+    res.writeHead(status, { Location: to, 'Cache-Control': cache });
+    res.end();
+  };
+  try {
+    const asked = new URL(req.url || '/', 'http://localhost').searchParams,
+      query = (req as Req & { query?: Record<string, string> }).query;
+    const kind = String(query?.kind ?? asked.get('kind') ?? ''),
+      slug = String(query?.slug ?? asked.get('slug') ?? '');
+    const site = await publicPage();
+    const seo = site && await seoOf(site);
+    if (!site || !seo) return missing();
+    const page = 'public, s-maxage=600, stale-while-revalidate=600';
+    if (kind === 'robots') return end(200, 'text/plain; charset=utf-8', robots(seo), page);
+    if (kind === 'sitemap') return end(200, 'application/xml; charset=utf-8', sitemap(await allPosts(site), seo, site.page.name), page);
+    const digits = slug.match(/(\d{5,30})$/)?.[1];
+    if (!digits) return missing();
+    const posts = () => site.db.from('facebook_posts').select('id,data').eq('owner', site.owner).eq('data->>page', site.page.id).eq('data->>source', 'Graph');
+    const { data: row, error } = await posts().eq('id', site.page.id + '_' + digits).maybeSingle();
+    if (error) throw Error('Database read failed');
+    if (!row || row.data.deleted || !row.data.url) return missing();
+    if (kind === 'video') {
+      const post = toPost(row.id, row.data);
+      if ('/video/' + slug !== videoPath(post)) return go(301, videoPath(post), page);
+      const embed = playable(post);
+      const older = await posts().lt('data->>published', post.published || '').order('data->>published', { ascending: false }).limit(4),
+        newer = await posts().gt('data->>published', post.published || '').order('data->>published').limit(4);
+      if (older.error || newer.error) throw Error('Database read failed');
+      const more = [...newer.data.reverse(), ...older.data].filter(r => !r.data.deleted && r.data.url && r.data.thumb).map(r => toPost(r.id, r.data));
+      return end(200, 'text/html; charset=utf-8', videoPage(post, more, site.page.name, seo, await embed), page);
+    }
+    const video = /^\d+$/.test(row.data.video || '') ? row.data.video as string : '';
+    if (kind === 'clip') {
+      const source = video && (await graph(video, site.page.access_token, { fields: 'source' })).source;
+      return source ? go(302, source, 'public, s-maxage=1800') : missing();
+    }
+    if (kind === 'cover') {
+      // Facebook's picture addresses expire, so this one stays the same and asks for a new one when needed.
+      const load = async (address?: string) => {
+        if (!address) return null;
+        const u = new URL(address);
+        if (u.protocol !== 'https:' || !u.hostname.endsWith('.fbcdn.net')) return null;
+        const r = await fetch(u, { signal: AbortSignal.timeout(10000), redirect: 'error' });
+        const type = r.headers.get('content-type') || '';
+        return r.ok && /^image\/(jpeg|png|webp)$/.test(type) ? { type, body: Buffer.from(await r.arrayBuffer()) } : null;
+      };
+      const picture = await load(row.data.thumb).catch(() => null) || (video ? await load((await graph(video, site.page.access_token, { fields: 'picture' })).picture) : null);
+      return picture ? end(200, picture.type, picture.body, 'public, max-age=86400, s-maxage=2592000') : missing();
+    }
+    return missing();
+  } catch (e) {
+    console.error(e);
+    // Tells Google to come back later instead of dropping the page.
+    res.setHeader('Retry-After', '600');
+    end(503, 'text/plain; charset=utf-8', 'Please try again later.');
+  }
+}

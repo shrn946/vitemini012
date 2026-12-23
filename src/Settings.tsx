@@ -4,9 +4,10 @@ import { Badge } from './components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
 import { Button } from './components/ui/button';
 import type { Settings as Config } from './match';
+import { host } from '../server/seo';
 import type { Run } from './ui';
-const tabs = ['General', 'Facebook Integration', 'AI Providers', 'Local Folder Settings', 'Matching Sensitivity', 'Performance Rules', 'Upload Settings', 'Scheduling', 'Notifications', 'Storage Management', 'Security'];
-const keys: (keyof Config)[][] = [['language', 'zone'], [], ['provider', 'model'], ['subfolders'], ['high', 'possible', 'review'], ['protect', 'keep', 'improve', 'edit', 'days'], ['limit'], ['slots'], ['notifications'], ['thumbs'], []];
+const tabs = ['General', 'Facebook Integration', 'AI Providers', 'Local Folder Settings', 'Matching Sensitivity', 'Performance Rules', 'Upload Settings', 'Scheduling', 'Notifications', 'Storage Management', 'Security', 'Google & SEO'];
+const keys: (keyof Config)[][] = [['language', 'zone'], [], ['provider', 'model'], ['subfolders'], ['high', 'possible', 'review'], ['protect', 'keep', 'improve', 'edit', 'days'], ['limit'], ['slots'], ['notifications'], ['thumbs'], [], ['domain', 'siteTitle', 'siteAbout', 'seo']];
 const labels = {
   language: 'Metadata language',
   zone: 'Time zone',
@@ -24,7 +25,11 @@ const labels = {
   limit: 'Rolling 24-hour limit',
   slots: 'Time slots, comma separated',
   notifications: 'Show notification count',
-  thumbs: 'Save compressed thumbnails'
+  thumbs: 'Save compressed thumbnails',
+  domain: 'Your domain, for example minigiggles.com',
+  siteTitle: 'Home page title on Google',
+  siteAbout: 'Home page description on Google',
+  seo: 'Turn on a Google page for every video'
 };
 // Kept apart from Reconnect: Facebook refuses the login until this permission is added in the Meta app.
 export function AllowComments({ run }: { run: Run }) {
@@ -90,6 +95,16 @@ export default function Settings({
       } = await db.auth.signOut();
       if (error) throw error;
     })}>Sign out of all sessions</button>}
+ {tab === 11 && <>
+      <p><Badge tone={config.seo && host(config.domain) ? 'good' : 'muted'}>{config.seo && host(config.domain) ? 'On' : 'Off'}</Badge></p>
+      <p>When this is on, every video gets its own page on your site, with its title, cover and player, and Google gets a list of them all. Cards on the website then open these pages instead of Facebook.</p>
+      <p>Keep it off until you own a domain. Changing the address of every page later makes Google start again.</p>
+      <ol>
+        <li>Buy the domain and add it to this project in Vercel, under Settings, Domains.</li>
+        <li>Type it below, turn this on and save.</li>
+        <li>Add the domain in Google Search Console and submit <code>{'https://' + (host(c.domain) || 'your-domain.com') + '/sitemap.xml'}</code></li>
+      </ol>
+    </>}
  <div className="stack">{keys[tab].map(k => <label key={k}>{labels[k]}{k === 'provider' ? <select value={c.provider} onChange={e => change({
           ...c,
           provider: e.target.value,
@@ -98,7 +113,7 @@ export default function Settings({
             'Claude': 'claude-sonnet-4-6',
             'OpenAI': 'gpt-4.1-mini'
           } as Record<string, string>)[e.target.value]
-        })}>{['Gemini', 'Claude', 'OpenAI'].map(p => <option key={p}>{p}</option>)}</select> : typeof c[k] === 'boolean' ? <input type="checkbox" checked={Boolean(c[k])} onChange={e => change({
+        })}>{['Gemini', 'Claude', 'OpenAI'].map(p => <option key={p}>{p}</option>)}</select> : typeof c[k] === 'boolean' ? <input type="checkbox" checked={Boolean(c[k])} disabled={k === 'seo' && !c.seo && !host(c.domain)} onChange={e => change({
           ...c,
           [k]: e.target.checked
         })} /> : <input type={typeof c[k] === 'number' ? 'number' : 'text'} value={String(c[k])} onChange={e => change({
@@ -110,7 +125,8 @@ export default function Settings({
           timeZone: c.zone
         });
         if (!(100 >= c.high && c.high > c.possible && c.possible > c.review && c.review > 0 && c.protect >= c.keep && c.keep > c.improve && c.improve > c.edit && c.edit > 0 && c.days >= 0 && Number.isInteger(c.limit) && c.limit >= 1 && c.limit <= 30 && c.slots.split(',').every(t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t.trim())))) throw Error('Check thresholds, daily limit and HH:mm slots.');
-        await save('app_settings', 'main', c);
+        if ((c.seo || c.domain.trim()) && !host(c.domain)) throw Error('Type your domain like minigiggles.com, or turn SEO off.');
+        await save('app_settings', 'main', { ...c, domain: host(c.domain) });
       }, 'Preferences saved')}>Save settings</Button>}</div>
     </TabsContent>
     </Tabs>

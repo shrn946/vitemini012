@@ -14,6 +14,7 @@ import Comments from './Comments';
 import Ideas from './Ideas';
 import Find from './Find';
 import Report from './Report';
+import Upload from './Upload';
 import { runWorker, thumbnail, checkpoint } from './scanner';
 import { importArchive } from './archive';
 // Page numbers are saved in the browser, so they stay the same when pages are removed.
@@ -174,11 +175,16 @@ export default function App({
   // The server asks Facebook at most once every two minutes, however often this runs.
   const working = useRef(busy);
   working.current = busy;
+  const lined = useRef(jobs);
+  lined.current = jobs;
   useEffect(() => {
     const look = async () => {
       if (document.hidden || working.current) return;
       const { added } = await fetch('/api/site?refresh').then(r => r.json()).catch(() => ({}));
-      if (added) void client.invalidateQueries();
+      // Scheduled videos whose time has come: see whether Facebook has published them.
+      const ready = lined.current.filter(j => j.state === 'verify' && Date.parse(j.data.at) < Date.now() - 60000);
+      for (const j of ready) await call('upload-check', { id: j.id }).catch(() => {});
+      if (added || ready.length) void client.invalidateQueries();
     };
     void look();
     const timer = setInterval(look, 125000);
@@ -286,6 +292,7 @@ export default function App({
  {!item && banner}{errors && <p role="alert">{errors.error?.message}</p>}
  {localQ.isPending || postQ.isPending ? <div className="skeleton">Loading library…</div> : <>
  {page === 0 && <Dashboard insights={snapshots.data || empty} owner={owner} zone={config.zone} posts={p} metrics={[1, 14].map(i => [names[i], lists[i].length, i] as [string, number, number])} go={navigate} />}
+ {page === 1 && <Upload owner={owner} status={status.data} config={config} jobs={jobs} run={run} busy={busy} banner={banner} />}
  {page === 1 && <section className="split">
             <div>
               <h2>Facebook Page</h2>
@@ -314,7 +321,7 @@ export default function App({
  {page === 19 && <Saved run={run} busy={busy} talk={talk} />}
  {page === 20 && <Comments posts={p} config={config} status={status.data} run={run} busy={busy} target={target} aim={aim} />}
  {page === 21 && <Ideas posts={p} config={config} status={status.data} run={run} busy={busy} />}
- {page === 22 && <Report edit={open} posts={p} owner={owner} status={status.data} run={run} busy={busy} banner={banner} />}
+ {page === 22 && <Report config={config} edit={open} posts={p} owner={owner} status={status.data} run={run} busy={busy} banner={banner} />}
  {page === 17 && !settings.isPending && <Settings config={config} status={status.data} run={run} />}
  {item && <Review pageName={status.data?.pages?.find((p: any) => p.id === status.data?.selected)?.name || 'Select a Page'} item={item} posts={p} locals={l} owner={owner} links={links} config={config} versions={versions} jobs={jobs} run={run} close={() => open(undefined)} talk={talk} writes={!!status.data?.writes && !!status.data?.selected} busy={busy} banner={banner} />}
  </>}</div>

@@ -1,4 +1,6 @@
-import { admin, graph, reveal, store, type Req, type Res } from '../server/core.js';
+import { admin, graph, store, type Req, type Res } from '../server/core.js';
+import { allPosts, publicPage, seoOf } from '../server/public.js';
+import { videoPath } from '../server/seo.js';
 import { refresh } from '../server/meta.js';
 
 // Public, read-only feed for /site. It returns only fields already visible on the Facebook Page.
@@ -23,13 +25,10 @@ export default async function site(req: Req, res: Res) {
       }
       return reply({ ok: true });
     }
-    const { data: connections, error } = await db.from('facebook_connections').select('owner,data').eq('id', 'main').limit(2);
     // With more than one connected account there is no safe way to choose whose videos to publish.
-    if (error || connections.length !== 1) return reply({ error: 'Videos are not available yet.' }, 503);
-    const { owner, data } = connections[0];
-    const connection = reveal(data.secret);
-    const page = connection.pages.find((p: { id: string }) => p.id === connection.selected);
-    if (!page) return reply({ error: 'Videos are not available yet.' }, 503);
+    const site = await publicPage(db);
+    if (!site) return reply({ error: 'Videos are not available yet.' }, 503);
+    const { owner, connection, page } = site;
     // The website asks for this once per visit, after showing the saved list.
     if (new URL(req.url || '/', 'http://localhost').searchParams.has('refresh')) {
       res.setHeader('Cache-Control', 'no-store');
@@ -47,25 +46,12 @@ export default async function site(req: Req, res: Res) {
       const video = await graph(post.video, page.access_token, { fields: 'source' });
       return video.source ? reply({ source: video.source }) : reply({ error: 'No preview.' }, 404);
     }
-    const videos = [];
-    for (let from = 0; ; from += 1000) {
-      const rows = await db.from('facebook_posts').select('id,data').eq('owner', owner).eq('data->>page', page.id).eq('data->>source', 'Graph').order('id').range(from, from + 999);
-      if (rows.error) throw Error('Database read failed');
-      for (const { id, data: post } of rows.data) if (!post.deleted && post.url) videos.push({
-        id,
-        title: post.title || String(post.description || '').split('\n')[0] || 'Video',
-        description: post.description || '',
-        url: post.url,
-        thumb: post.thumb,
-        published: post.published,
-        duration: post.duration
-      });
-      if (rows.data.length < 1000) break;
-    }
-    videos.sort((a, b) => String(b.published).localeCompare(String(a.published)));
+    const seo = await seoOf(site);
+    // With SEO on, the cards lead to each video's own page here, so Google and visitors can find them.
+    const videos = (await allPosts(site)).map(v => seo ? { ...v, page: videoPath(v) } : v);
     // Names and addresses of the connected Pages, for the footer. Tokens never leave the server.
     const pages = connection.pages.map((p: { id: string; name: string }) => ({ name: p.name, url: 'https://www.facebook.com/' + p.id }));
-    reply({ name: page.name, pages, videos });
+    reply({ name: page.name, pages, videos, ...(seo ? { seo } : {}) });
   } catch {
     reply({ error: 'Videos are not available right now.' }, 503);
   }
