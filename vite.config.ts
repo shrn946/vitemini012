@@ -1,4 +1,6 @@
-import {defineConfig,loadEnv,type Plugin} from 'vite'
+import {readFileSync} from 'node:fs'
+import {parseEnv} from 'node:util'
+import {defineConfig,type Plugin} from 'vite'
 import {existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 import react from '@vitejs/plugin-react'
@@ -7,7 +9,8 @@ const offline=!existsSync('node_modules/recharts')
 // `npm run dev` answers only these. Everything that changes Facebook or the connection stays on the live site.
 const local=['whoami','status','find','draft','ideas']
 const api:Plugin={name:'local-api',apply:'serve',configureServer(server){
- for(const [k,v] of Object.entries(loadEnv('development',process.cwd(),'')))process.env[k]??=v
+ // The file wins over keys saved in Windows, which may be older.
+ if(existsSync('.env.local'))Object.assign(process.env,parseEnv(readFileSync('.env.local','utf8')))
  // The database client asks for a WebSocket, which Node 20 lacks and these actions never use.
  ;(globalThis as any).WebSocket??=class{}
  server.middlewares.use('/api/manage',async(req:any,res)=>{
