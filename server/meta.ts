@@ -40,6 +40,27 @@ export async function refresh(s: Store, until: number) {
   if (known.data.length === ids.length && !unfinished) return { added: 0 };
   return autoSync(s, until);
 }
+// Facebook labels Reels as ordinary videos in a post, so ask for both kinds: it leaves out what does not apply.
+const videoMetrics = ['total_video_views', 'total_video_view_total_time', 'total_video_avg_time_watched', 'total_video_reactions_by_type_total',
+  'fb_reels_total_plays', 'blue_reels_play_count', 'post_video_view_time', 'post_video_avg_time_watched', 'post_video_likes_by_reaction_type', 'post_video_social_actions'];
+export function readStats(got: Record<string, unknown>) {
+  const number = (...names: string[]) => names.map(n => got[n]).find(v => typeof v === 'number') as number | undefined;
+  // Counts split by kind, such as { REACTION_LIKE: 5, REACTION_LOVE: 2 }. An empty one means nobody did it.
+  const group = (...names: string[]) => names.map(n => got[n]).find(v => v && typeof v === 'object') as Record<string, number> | undefined;
+  const total = (g: Record<string, number> | undefined, kind = /./) => g && Object.entries(g).reduce((sum, [k, n]) => kind.test(k) ? sum + n : sum, 0);
+  const reactions = group('post_video_likes_by_reaction_type', 'total_video_reactions_by_type_total'), social = group('post_video_social_actions');
+  const plays = number('fb_reels_total_plays', 'blue_reels_play_count');
+  return Object.fromEntries(Object.entries({
+    plays,
+    views: plays ?? number('total_video_views'),
+    watch: number('post_video_view_time', 'total_video_view_total_time'),
+    avgWatch: number('post_video_avg_time_watched', 'total_video_avg_time_watched'),
+    likes: total(reactions, /(^|_)like$/i),
+    reactions: total(reactions),
+    comments: total(social, /comment/i),
+    shares: total(social, /share/i)
+  }).filter(([, v]) => v !== undefined)) as Record<string, number>;
+}
 export async function sync(s: Store, mode: string, cursor?: string) {
   const {
     id,
@@ -104,13 +125,18 @@ export async function sync(s: Store, mode: string, cursor?: string) {
       status: 'Published',
       source: 'Graph'
     };
+    const fresh = new Set<string>();
     for (const [k, v] of Object.entries({
       likes: p.likes?.summary?.total_count,
       reactions: p.reactions?.summary?.total_count,
       comments: p.comments?.summary?.total_count,
       // Meta leaves shares out when a post has none.
       shares: counted ? p.shares?.count ?? 0 : undefined
-    })) if (typeof v === 'number') record[k] = v;
+    })) if (typeof v === 'number') {
+      record[k] = v;
+      fresh.add(k);
+    }
+    if (!p.shares) fresh.delete('shares');
     if (video && /^\d+$/.test(video)) {
       try {
         const v = await graph(video, t, {
@@ -132,39 +158,39 @@ export async function sync(s: Store, mode: string, cursor?: string) {
         partial = true;
       }
       try {
-        const names: Record<string, string> = /reel/i.test(a.type) ? {
-          post_video_view_time: 'watch',
-          blue_reels_play_count: 'plays',
-          post_impressions_unique: 'reach',
-          post_video_avg_time_watched: 'avgWatch'
-        } : {
-          total_video_views: 'views',
-          total_video_view_total_time: 'watch',
-          total_video_avg_time_watched: 'avgWatch'
-        };
+        const got: Record<string, unknown> = {};
         const read = async (metric: string) => {
-          const metrics = await graph(video + '/video_insights', t, {
-            metric
-          });
-          for (const m of metrics.data) if (names[m.name] && typeof m.values?.[0]?.value === 'number') record[names[m.name]] = m.values[0].value;
+          const metrics = await graph(video + '/video_insights', t, { metric });
+          for (const m of metrics.data) got[m.name] ??= m.values?.[0]?.value;
         };
+        // Metrics Facebook has already called invalid in this sync are not asked for again.
+        const wanted = videoMetrics.filter(m => denied[m] !== '100');
         try {
-          await read(Object.keys(names).join(','));
+          await read(wanted.join(','));
         } catch (e) {
           if (!String(e).includes('rejected')) throw e;
           partial = true;
           // One retired metric rejects the whole request, so read them one at a time.
-          for (const metric of Object.keys(names)) await read(metric).catch(error => {
+          const failed: [string, unknown][] = [];
+          for (const metric of wanted) await read(metric).catch(error => {
             if (!String(error).includes('rejected')) throw error;
-            refused(metric, error);
+            failed.push([metric, error]);
           });
+          // When every one fails, the video is the problem rather than the metrics.
+          if (failed.length === wanted.length) refused('video insights', e);
+          else for (const [metric, error] of failed) refused(metric, error);
         }
+        const stats = readStats(got);
+        if (!Object.keys(stats).length && !denied['video insights']) {
+          partial = true;
+          denied['video insights'] = 'none';
+        }
+        // The post's own counts win; these fill in what the post did not give.
+        for (const [k, v] of Object.entries(stats)) if (!fresh.has(k)) record[k] = v;
       } catch (e) {
         if (!String(e).includes('rejected')) throw e;
         refused('video insights', e);
       }
-      // Reels report plays rather than video views.
-      if (/reel/i.test(a.type) && record.plays !== undefined) record.views = record.plays;
     }
     await s.put('facebook_posts', record, p.id);
     await s.put('video_insights', {

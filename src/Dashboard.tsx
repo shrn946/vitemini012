@@ -101,7 +101,7 @@ export default function Dashboard({
         <h3>No measurements available</h3>
         <p>Sync Facebook or import an archive to see performance.</p>
       </div>}
- <small>{chart === 'Daily view changes' ? 'Changes since the preceding snapshot are credited to the sync day. At least two readings are needed. ' : ''}Lifetime metrics grouped by publication date in {zone}. Best days and hours use mean views. Engagement uses interactions divided by reach. Missing values are excluded.</small>
+ <small>{chart === 'Daily view changes' ? 'Changes since the preceding snapshot are credited to the sync day. At least two readings are needed. ' : ''}Lifetime metrics grouped by publication date in {zone}. Best days and hours use mean views. Engagement uses interactions divided by reach, or by views when reach is unknown. Missing values are excluded.</small>
     </section>
   </>;
 }

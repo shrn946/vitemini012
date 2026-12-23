@@ -61,8 +61,8 @@ dialog{position:fixed;inset:0;margin:auto;color:inherit;background:var(--panel);
 .library{padding:18px}
 .library .frame{border:1px solid var(--stroke);border-radius:12px}
 .library table{border-collapse:separate;border-spacing:0}
-.library th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:12px 10px}
-.library td{padding:9px 10px}
+.library th{font-size:12px;padding:12px 7px}
+.library td{padding:9px 7px}
 .library tbody tr:nth-child(even){background:color-mix(in srgb,var(--bg) 55%,transparent)}
 .library tbody tr:hover{background:var(--soft)}
 .library tbody tr:last-child td{border-bottom:0}
@@ -71,6 +71,7 @@ dialog{position:fixed;inset:0;margin:auto;color:inherit;background:var(--panel);
 .library .thumb{border-radius:8px;overflow:hidden}
 .library .pill{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--link);font-size:12px;font-weight:600}
 .library .actions button{padding:5px 12px;margin-right:8px}
+@media(max-width:1500px){.library table .video b,.library table .video small{max-width:150px}.library th{white-space:normal;padding-inline:5px}.library td{padding-inline:5px}.library .actions button,.library .actions a{display:block;margin:0 0 4px}}
 .library .actions a{font-size:12px}
 .library .cards article{margin:0;transition:border-color .15s,transform .15s}
 .library .cards article:hover{border-color:var(--accent);transform:translateY(-2px)}

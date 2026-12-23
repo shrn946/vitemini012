@@ -156,8 +156,8 @@ export default function Review({
       <button disabled={!!upload} aria-label="Close" onClick={close}><X /></button>
     </div>
  {banner}
-    <div className="pair">
-      <article>
+    <div className={locals.length ? 'pair' : undefined}>
+      {locals.length > 0 && <article>
         <h3>Local original</h3>
         <select aria-label="Local video" value={lid} onChange={e => {
           setLocal(e.target.value);
@@ -173,7 +173,7 @@ export default function Review({
           <div className="row">
             <button disabled={busy} onClick={() => run(refresh, 'File verified')}>Preview & compare again</button>{protect(local)}</div>
           <div className="frames">{images.map((i, n) => <img key={n} src={i} />)}</div>
-        </>}</article>
+        </>}</article>}
  <article>
         <h3>Facebook post</h3>
         <select aria-label="Facebook post" value={pid} onChange={e => setPost(e.target.value)}>

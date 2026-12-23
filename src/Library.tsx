@@ -3,7 +3,7 @@ import { Search, LayoutGrid, List, Download, SlidersHorizontal } from 'lucide-re
 import { save, type Row } from './data';
 import { usePref, title, date, Thumb, fmt, day, type Run } from './ui';
 import { type Clip, engagement } from './match';
-const filters = ['All videos', 'Uploaded', 'Unmatched', 'Duplicate', 'Missing local file', 'Low views', 'High views', 'No title', 'No description', 'Missing hashtags', 'SEO improvement required', 'Protected', 'Scheduled'];
+const filters = ['All videos', 'Low views', 'High views', 'No title', 'No description', 'Missing hashtags', 'SEO improvement required', 'Protected'];
 import { exportRows } from './export';
 type Props = {
   items: Clip[];
@@ -57,7 +57,7 @@ export default function Library({
   }
   const filtered = items.filter(v => {
     const d = v.published ? day(v.published, zone) : '';
-    return [v.name, v.title, v.description, v.id, v.category].join(' ').toLowerCase().includes(f.query.toLowerCase()) && (!f.min || v.duration! >= +f.min) && (!f.max || v.duration! <= +f.max) && (!f.from || d >= f.from) && (!f.to || d && d <= f.to) && (!f.language || v.language?.toLowerCase().includes(f.language.toLowerCase())) && (!f.category || v.category?.toLowerCase().includes(f.category.toLowerCase())) && [true, v.uploaded, !v.uploaded, v.duplicate, v.missing, v.low, v.high, !v.title, !v.description, !v.description?.includes('#'), (v.seo ?? 0) < 80, v.protected, v.scheduled][filters.indexOf(f.filter)];
+    return [v.name, v.title, v.description, v.id, v.category].join(' ').toLowerCase().includes(f.query.toLowerCase()) && (!f.min || v.duration! >= +f.min) && (!f.max || v.duration! <= +f.max) && (!f.from || d >= f.from) && (!f.to || d && d <= f.to) && (!f.language || v.language?.toLowerCase().includes(f.language.toLowerCase())) && (!f.category || v.category?.toLowerCase().includes(f.category.toLowerCase())) && [true, v.low, v.high, !v.title, !v.description, !v.description?.includes('#'), (v.seo ?? 0) < 80, v.protected][Math.max(0, filters.indexOf(f.filter))];
   }).sort((a, b) => String(b.published || '').localeCompare(String(a.published || '')));
   const pages = Math.max(1, Math.ceil(filtered.length / 24)),
     p = Math.min(page, pages - 1),
@@ -111,21 +111,21 @@ export default function Library({
  {!slice.length ? <div className="empty">
       <Search />
       <h3>No videos to show</h3>
-      <p>Check your filters, scan a local folder or sync Facebook.</p>
+      <p>Check your filters or sync Facebook.</p>
     </div> : grid ? <div className="cards">{slice.map(v => <article key={v.id}>{check([v.id])}
         <button onClick={() => open(v)}>
           <Thumb v={v} />{info(v)}
-          <small>{fmt(v.views)} views · {fmt(v.confidence)} match</small>
+          <small>{fmt(v.views)} views · SEO {fmt(v.seo)}</small>
         </button>{link(v)}
       </article>)}</div> : <div className="scroll frame"><table>
-        <thead><tr>{['', 'Video', 'Published', 'Seconds', 'Views', 'Likes', 'Reactions', 'Comments', 'Shares', 'Engagement %', 'Match %', 'SEO', 'Status', ''].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+        <thead><tr>{['', 'Video', 'Published', 'Seconds', 'Views', 'Likes', 'Reactions', 'Comments', 'Shares', 'Engagement %', 'SEO', 'Status', ''].map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
         <tbody>{slice.map(v => <tr key={v.id}>
             <td>{check([v.id])}</td>
             <td><button className="video" onClick={() => open(v)}>
                 <Thumb v={v} />
                 <div>{info(v)}</div>
               </button></td>
-            <td>{date(v.published)}</td>{[v.duration, v.views, v.likes, v.reactions, v.comments, v.shares, engagement(v), v.confidence, v.seo].map((n, i) => <td key={i} className={n == null ? 'num none' : 'num'}>{n == null ? '—' : fmt(n)}</td>)}
+            <td>{date(v.published)}</td>{[v.duration, v.views, v.likes, v.reactions, v.comments, v.shares, engagement(v), v.seo].map((n, i) => <td key={i} className={n == null ? 'num none' : 'num'}>{n == null ? '—' : fmt(n)}</td>)}
             <td>{v.status && <span className="pill">{v.status}</span>}</td>
             <td className="actions"><button onClick={() => open(v)}>{v.folder ? 'Review' : 'Edit'}</button> {link(v)}</td>
           </tr>)}</tbody>

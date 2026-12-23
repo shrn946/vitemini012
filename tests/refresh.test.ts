@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { defaultPage, reveal, seal, type Store } from '../server/core.ts';
-import { refresh } from '../server/meta.ts';
+import { readStats, refresh, sync } from '../server/meta.ts';
 
 process.env.TOKEN_ENCRYPTION_KEY = randomBytes(32).toString('base64');
 process.env.META_GRAPH_API_VERSION = 'v0';
@@ -61,4 +61,30 @@ test('a new photo post does not start a sync', async () => {
   const x = setup([], [{ id: 'p_3', type: 'photo' }]);
   assert.equal((await refresh(x.s, Date.now() + 5000)).added, 0);
   assert.equal(x.calls(), 1);
+});
+
+test('Reel figures are read, and empty counts mean zero', () => {
+  assert.deepEqual(readStats({ fb_reels_total_plays: 200, blue_reels_play_count: 150, post_video_avg_time_watched: 4000, post_video_likes_by_reaction_type: { REACTION_LIKE: 5, REACTION_LOVE: 2 }, post_video_social_actions: { COMMENT: 3, SHARE: 1 } }),
+    { plays: 200, views: 200, avgWatch: 4000, likes: 5, reactions: 7, comments: 3, shares: 1 });
+  assert.deepEqual(readStats({ total_video_views: 0, total_video_reactions_by_type_total: {} }), { views: 0, likes: 0, reactions: 0 });
+  assert.deepEqual(readStats({}), {});
+});
+test('a Reel that Facebook labels as a video gets its figures, even if one metric is retired', async () => {
+  const x = setup([], [{ id: 'p_1', type: 'video_inline' }, { id: 'p_2', type: 'video_inline' }]);
+  const base = globalThis.fetch;
+  let insights = 0;
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = new URL(url);
+    if (!u.pathname.endsWith('/video_insights')) return base(url, init);
+    insights++;
+    const asked = u.searchParams.get('metric')!.split(',');
+    if (asked.includes('blue_reels_play_count')) return Response.json({ error: { code: 100 } }, { status: 400 });
+    const reel: Record<string, unknown> = { fb_reels_total_plays: 90, post_video_likes_by_reaction_type: { REACTION_LIKE: 4 }, post_video_social_actions: { COMMENT: 2, SHARE: 3 } };
+    return Response.json({ data: asked.filter(m => m in reel).map(name => ({ name, values: [{ value: reel[name] }] })) });
+  }) as typeof fetch;
+  const job = await sync(x.s, 'stats');
+  const { views, likes, reactions, comments } = x.rows.facebook_posts.p_2.data;
+  assert.deepEqual({ views, likes, reactions, comments }, { views: 90, likes: 4, reactions: 4, comments: 2 });
+  assert.deepEqual(job.denied, { blue_reels_play_count: '100' });
+  assert.equal(insights, 12);
 });

@@ -1,20 +1,19 @@
 import { useState, useRef, useEffect, useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Gauge, Video, Folder, ScanLine, GitCompare, CheckCheck, Unlink, Copy, FileQuestion, TrendingDown, Sparkles, Upload, Repeat, Calendar, Shield, Trash2, History, Settings as Gear, PanelLeft, Bell, RefreshCw, LogOut, FolderOpen } from 'lucide-react';
-import { client, call, db, useRows, save, type Row } from './data';
-import { defaults, engagement, type Clip, type Link } from './match';
-import { Brand, usePref, type Run, title } from './ui';
+import { Gauge, Video, Shield, Trash2, History, Settings as Gear, PanelLeft, Bell, RefreshCw, LogOut } from 'lucide-react';
+import { client, call, db, useRows, type Row } from './data';
+import { defaults, engagement, seoScore, type Clip, type Link } from './match';
+import { Brand, usePref, type Run } from './ui';
 import { Button } from './components/ui/button';
 import Dashboard from './Dashboard';
 import Settings, { Connection } from './Settings';
 import Library from './Library';
-import Review, { generate } from './Review';
-import Distribute from './Distribute';
-import Queue from './Queue';
-import { collect, cached, scan, runWorker, media, thumbnail, checkpoint, type Directory } from './scanner';
+import Review from './Review';
+import { runWorker, thumbnail, checkpoint } from './scanner';
 import { importArchive } from './archive';
-const names = ['Dashboard', 'Facebook Videos', 'Local Videos', 'Scan Folder', 'Video Matching', 'Already Uploaded', 'Unmatched Videos', 'Duplicate Videos', 'Missing Local Videos', 'Low Performance', 'AI SEO Studio', 'Upload Manager', 'Re-upload Manager', 'Scheduled Videos', 'Protected Videos', 'Deleted History', 'Activity Logs', 'Settings', 'Notifications'];
-const icons = [Gauge, Video, Folder, ScanLine, GitCompare, CheckCheck, Unlink, Copy, FileQuestion, TrendingDown, Sparkles, Upload, Repeat, Calendar, Shield, Trash2, History, Gear];
+// Page numbers are saved in the browser, so they stay the same when pages are removed.
+const names: Record<number, string> = { 0: 'Dashboard', 1: 'Facebook Videos', 14: 'Protected Videos', 15: 'Deleted History', 16: 'Activity Logs', 17: 'Settings', 18: 'Notifications' };
+const menu: [number, typeof Gauge][] = [[0, Gauge], [1, Video], [14, Shield], [15, Trash2], [16, History], [17, Gear]];
 const empty: Row[] = [];
 function flatten(rows: Row[]): Clip[] {
   return rows.map(r => ({
@@ -31,8 +30,9 @@ export default function App({
   email: string;
   theme: ReactNode;
 }) {
-  const [page, go] = usePref(owner + 'page', location.search.includes('facebook=') ? 1 : 0),
+  const [saved, go] = usePref(owner + 'page', location.search.includes('facebook=') ? 1 : 0),
     [collapsed, fold] = usePref('collapsed', innerWidth < 800);
+  const page = names[saved] ? saved : 0;
   const [selected, select] = useState<string[]>([]),
     [item, open] = useState<Clip>(),
     [notice, tell] = useState(location.search.includes('facebook=failed') ? 'Facebook login failed. Check redirect URI and permissions.' : '');
@@ -43,8 +43,6 @@ export default function App({
     cancelled: false,
     paused: false
   });
-  const [folder, choose] = useState<Directory>(),
-    [fallback, setFiles] = useState<File[]>([]);
   const localQ = useRows('local_videos'),
     postQ = useRows('facebook_posts'),
     linkQ = useRows('video_matches'),
@@ -125,7 +123,7 @@ export default function App({
       protected: protectedIds.has(v.id) || (v.views ?? 0) > config.protect,
       scheduled: scheduled.has(v.id),
       rate: engagement(v),
-      seo: draft?.score,
+      seo: draft?.score ?? seoScore(v),
       language: draft?.language || v.language,
       category: draft?.category || v.category,
       title: v.title || p?.title || draft?.title,
@@ -137,20 +135,9 @@ export default function App({
   }
   const l = locals.map(enrich),
     p = posts.map(enrich),
-    all = [...l, ...p],
-    allMap = new Map(all.map(v => [v.id, v]));
+    all = [...l, ...p];
   const lists: Record<number, Clip[]> = {
     1: p,
-    2: l,
-    4: l.filter(v => !v.uploaded && v.match),
-    5: l.filter(v => v.uploaded),
-    6: l.filter(v => !v.uploaded),
-    7: all.filter(v => v.duplicate),
-    8: l.filter(v => v.missing),
-    9: p.filter(v => v.low),
-    10: l,
-    11: l,
-    12: l.filter(v => v.uploaded),
     14: all.filter(v => v.protected)
   };
   const busy = !!task;
@@ -229,16 +216,10 @@ export default function App({
       <button onClick={() => tell('')}>Dismiss</button>
     </div>}</>;
   const errors = [localQ, postQ, linkQ, settings, protectedQ, dup, seo, queue, sync, search, history, notifications, log].find(q => q.error);
-  const marked = l.filter(v => selected.includes(v.id));
   return <div className={'shell ' + (collapsed ? 'collapsed' : '')}>
     <aside>
       <Brand />
-      <nav>{icons.map((Icon, i) => <div key={i}>{[0, 4, 10, 14].includes(i) && <small>{({
-              0: 'Library',
-              4: 'Review',
-              10: 'Publishing',
-              14: 'Workspace'
-            } as Record<number, string>)[i]}</small>}
+      <nav>{menu.map(([i, Icon]) => <div key={i}>{(i === 0 || i === 14) && <small>{i ? 'Workspace' : 'Library'}</small>}
           <button aria-current={page === i ? 'page' : undefined} title={names[i]} onClick={() => navigate(i)}>
             <Icon />
             <span>{names[i]}</span>
@@ -265,15 +246,13 @@ export default function App({
             <small>Last sync · {last?.completed ? new Date(last.completed).toLocaleString() : 'No completed sync'}</small>
           </div>
           <div className="row">
-            <button onClick={() => navigate(3)}>
-              <FolderOpen />Scan folder</button>
             <Button disabled={busy} onClick={() => status.data?.selected ? syncPage('latest') : navigate(1)}>
               <RefreshCw />{status.data?.selected ? 'Sync latest' : 'Connect Facebook'}</Button>
           </div>
         </div>
  {!item && banner}{errors && <p role="alert">{errors.error?.message}</p>}
  {localQ.isPending || postQ.isPending ? <div className="skeleton">Loading library…</div> : <>
- {page === 0 && <Dashboard insights={snapshots.data || empty} owner={owner} zone={config.zone} posts={p} metrics={[...[2, 1, 5, 6, 4, 7, 8, 9, 14].map(i => [names[i], lists[i].length, i] as [string, number, number]), ['Scheduled Videos', scheduled.size, 13]]} go={navigate} />}
+ {page === 0 && <Dashboard insights={snapshots.data || empty} owner={owner} zone={config.zone} posts={p} metrics={[1, 14].map(i => [names[i], lists[i].length, i] as [string, number, number])} go={navigate} />}
  {page === 1 && <section>
             <Connection run={run} status={status.data} />
             <hr />
@@ -286,66 +265,9 @@ export default function App({
                 }} />
               </label>
             </div>
- <p>{last?.count ?? 0} posts in last sync · {p.filter(v => v.views != null).length} of {p.length} have views · {p.filter(v => v.frames?.length).length} have visual evidence.</p>
-            <small>{last?.partial ? 'Some Graph fields were denied. ' : ''}{Object.keys(last?.denied || {}).length ? 'Facebook refused ' + Object.entries(last?.denied || {}).map(([what, code]) => what + ' (error ' + code + ')').join(', ') + '. ' : ''}Published posts and archives may omit videos. Reel plays are reported separately. A missing match never proves a video was unpublished.</small>
+ <p>{last?.count ?? 0} posts in last sync · {p.filter(v => v.views != null).length} of {p.length} have views.</p>
+            <small>{last?.partial ? 'Some figures are missing. ' : ''}{Object.keys(last?.denied || {}).length ? 'Not available from Facebook: ' + Object.entries(last?.denied || {}).map(([what, code]) => what + (code === 'none' ? ' (sent no figures)' : ' (error ' + code + ')')).join(', ') + '. ' : ''}Published posts and archives may omit videos. For Reels, views are plays.</small>
           </section>}
- {page === 3 && <section>
-            <h2>{folder?.name || fallback[0]?.webkitRelativePath.split('/')[0] || 'Choose a local folder'}</h2>
-            <p>Select your original mobile videos. Only fingerprints, metadata and optional preview images are synchronized.</p>
-            <div className="row">
- {'showDirectoryPicker' in window && <>
-                <Button onClick={() => run(async () => {
-                  const d = await (window as any).showDirectoryPicker();
-                  choose(d);
-                  setFiles([]);
-                  await cached(owner + '/folder', d);
-                }, 'Folder selected')}>Select folder</Button>
-                <button onClick={() => run(async () => {
-                  const d = await cached(owner + '/folder');
-                  if (!d || (await d.requestPermission()) !== 'granted') throw Error('Choose the folder again.');
-                  choose(d);
-                  setFiles([]);
-                }, 'Reconnected')}>Reconnect folder</button>
-              </>}
- <label>Directory input<input type="file" multiple {...{
-                  webkitdirectory: ''
-                }} onChange={e => {
-                  choose(undefined);
-                  setFiles(Array.from(e.target.files || []));
-                }} />
-              </label>
- <Button disabled={busy || !folder && !fallback.length} onClick={() => start('Scanning folder', async () => {
-                const name = folder?.name || fallback[0].webkitRelativePath.split('/')[0];
-                const entries: [string, File | FileSystemFileHandle][] = folder ? await collect(folder, config.subfolders, control.current) : fallback.map(f => [f.webkitRelativePath.split('/').slice(1).join('/'), f] as [string, File]).filter(([path]) => media.test(path) && (config.subfolders || !path.includes('/')));
-                await save('local_folders', name, {
-                  name,
-                  count: entries.length
-                });
-                const bad = await scan(entries, name, owner, locals, control.current, count, config.subfolders, config.thumbs);
-                return entries.length + ' files checked · ' + bad + ' could not be decoded';
-              })}>Scan / rescan</Button>
-            </div>
-            <p>Subfolders {config.subfolders ? 'included' : 'excluded'} · Use unique folder names. Select the same folder again to resume cached work.</p>
-          </section>}
- {[4, 6].includes(page) && <section>Unmatched means unconfirmed. Incomplete Facebook coverage may hide an existing upload. Open a file for manual comparison.</section>}
- {page === 7 && groups.map((ids, i) => {
-            const group = ids.map(id => allMap.get(id)).filter((v): v is Clip => !!v).sort((a, b) => (b.views ?? -1) - (a.views ?? -1));
-            return <section key={i}>
-            <h3>Group {i + 1}</h3>{group.map(v => <button key={v.id} onClick={() => open(v)}>{title(v)} · {v.views ?? '—'} views</button>)}{group[0]?.views != null && <p>Keep candidate by available views · {title(group[0])}</p>}</section>;
-          })}
- {page === 10 && <section>
-            <p>{marked.length} videos · {marked.length * 5} frames · up to {marked.length * (config.provider === 'Gemini' ? 1 : 2)} API calls</p>
-            <Button disabled={busy || !marked.length} onClick={() => confirm('Send sampled frames and available audio to ' + config.provider + (config.provider !== 'Gemini' ? ' and OpenAI' : '') + ' for selected videos?') && start('Analyzing videos', async () => {
-              let n = 0;
-              for (const v of marked) {
-                await checkpoint(control.current);
-                await generate(v, owner, config, 'Generate SEO');
-                count(++n, marked.length);
-              }
-            })}>Analyze selected</Button>
-          </section>}
- {page === 11 && <Distribute owner={owner} items={marked} page={status.data?.pages?.find((v: any) => v.id === status.data.selected)?.name} enabled={!busy && !!status.data?.writes && !!status.data?.selected} c={config} jobs={jobs} drafts={drafts} start={fn => start('Distributing videos', () => fn(control.current))} />}
- {[11, 12, 13].includes(page) && <Queue jobs={jobs} history={history.data || empty} run={run} zone={config.zone} calendar={page === 13} open={id => open(allMap.get(id))} />}
  {lists[page] && <Library items={lists[page]} owner={owner} zone={config.zone} run={run} saved={search.data || empty} selected={selected} select={select} open={open} />}
  {[15, 16, 18].includes(page) && <section>{!log.data?.length && <p>No records yet.</p>}{[...(log.data || empty)].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(r => <article key={r.id}>{r.data.message || r.data.title || r.id}
               <small>{new Date(r.created_at).toLocaleString()} · {r.data.record}</small>
