@@ -111,13 +111,13 @@ export function engagement(v: Clip) {
   const seen = v.reach || v.views;
   return seen && v.reactions != null && v.comments != null && v.shares != null ? 100 * (v.reactions + v.comments + v.shares) / seen : undefined;
 }
-// How complete a post's title, text and tags are, out of 100. This is the app's own check, not a Facebook figure.
+// How complete a post's title, text and tags are, out of 100. Facebook says up to five tags work best. This is the app's own check, not a Facebook figure.
 export function seoScore(v: Clip) {
   const text = v.description || '', tags = (text.match(/#[\p{L}\p{N}_]+/gu) || []).length;
   const lines = text.split('\n').map(l => l.replace(/#[\p{L}\p{N}_]+/gu, '').trim()).filter(Boolean);
   const headline = v.title || lines[0] || '';
   return (headline ? 30 : 0) + (headline.length >= 20 && headline.length <= 80 ? 20 : 0)
-    + (lines.some(l => l !== headline) ? 20 : 0) + (tags >= 3 ? 20 : 0) + (tags && tags <= 10 ? 10 : 0);
+    + (lines.some(l => l !== headline) ? 20 : 0) + (tags >= 3 ? 20 : 0) + (tags && tags <= 5 ? 10 : 0);
 }
 export type Link = {
   local: string;
