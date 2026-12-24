@@ -33,7 +33,11 @@ function setup(saved: string[], posts: { id: string; type: string }[]) {
       return q;
     },
     insert: async ({ id, data }: any) => rows[name][id] ? { error: { code: '23505' } } : (rows[name][id] = { data }, { error: null }),
-    select: () => ({ eq: () => ({ in: async (_: string, ids: string[]) => ({ data: ids.filter(i => rows[name][i]).map(id => ({ id, data: rows[name][id].data })), error: null }) }) })
+    select: () => {
+      // The question about deleted posts has its own test, so it finds nothing here.
+      const q: any = { eq: () => q, gt: () => q, lte: () => q, limit: async () => ({ data: [], error: null }), in: async (_: string, ids: string[]) => ({ data: ids.filter(i => rows[name][i]).map(id => ({ id, data: rows[name][id].data })), error: null }) };
+      return q;
+    }
   });
   const s = { owner: 'o', db: { from: table }, get: async (t: string, id = 'main') => rows[t]?.[id], put: async (t: string, data: any, id: string) => { (rows[t] ??= {})[id] = { data }; } } as unknown as Store;
   let calls = 0;
@@ -56,7 +60,8 @@ test('opening the website brings in a new Facebook video, at most every two minu
   assert.equal(x.calls(), before);
   x.rows.sync_jobs.website.data.at = new Date(Date.now() - 3 * 60000).toISOString();
   assert.equal((await refresh(x.s, Date.now() + 5000)).added, 0);
-  assert.equal(x.calls(), before + 1);
+  // One request for new posts, one for deleted ones.
+  assert.equal(x.calls(), before + 2);
 });
 test('a video saved before its cover was ready is read again', async () => {
   const x = setup(['p_1'], [{ id: 'p_1', type: 'video_inline' }]);
@@ -79,13 +84,13 @@ test('old image posts are brought in once, without touching videos', async () =>
   x.rows.facebook_posts.p_3 = { data: { description: 'old', frames: 1 } };
   delete x.rows.sync_jobs[defaultPage + ':pictures'];
   assert.equal((await refresh(x.s, Date.now() + 5000)).added, 1);
-  assert.equal(x.calls(), 2);
+  assert.equal(x.calls(), 3);
   assert.deepEqual(x.rows.facebook_posts.p_1.data, {});
   assert.deepEqual([x.rows.facebook_posts.p_3.data.description, x.rows.facebook_posts.p_3.data.frames], ['Hi', 1]);
   assert.ok(x.rows.sync_jobs[defaultPage + ':pictures'].data.completed);
   x.rows.sync_jobs.website.data.at = new Date(Date.now() - 3 * 60000).toISOString();
   await refresh(x.s, Date.now() + 5000);
-  assert.equal(x.calls(), 3);
+  assert.equal(x.calls(), 5);
 });
 test('a post gives all its pictures, unless it has a video', () => {
   const photo = (id: string) => ({ type: 'photo', target: { id }, media: { image: { src: 's' + id } } });

@@ -2,6 +2,13 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-24: videos deleted on Facebook leave the website
+
+- Before, only a deletion in the admin app was noticed. Now every check for new posts (a visit, at most every 2 minutes, and the schedule every 15 minutes) also looks for deleted ones: `checkGone` in `server/gone.ts`.
+- It compares the newest 100 posts, plus one older group of 100 that moves on each time. Its place is kept in `sync_jobs` under `<page>:gone`.
+- A post goes only if it is missing from Facebook's list and Facebook answers error 100 for the post itself. It is marked `deleted` and `gone`, and a copy goes to Deleted history. If it is restored on Facebook, it comes back.
+- The page then answers 404 and leaves the lists, categories and sitemap. `forget` in `server/cached.ts` clears Vercel's copies by tag (`@vercel/functions`). A visitor's own browser may keep a picture for up to a day.
+
 ## 2026-12-24: no Urdu script on the website
 
 - The website is in English. 15 videos had a title and description in Urdu or Punjabi script; they are English now (`server/texts.ts`), with the same addresses and tags. A test keeps that script out of the file.

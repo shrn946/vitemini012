@@ -1,4 +1,5 @@
 import { admin, graph, store, type Req, type Res } from '../server/core.js';
+import { lists } from '../server/cached.js';
 import { allPosts, homeOnly, publicPage, seoOf } from '../server/public.js';
 import { refresh } from '../server/meta.js';
 import { leavePage } from '../server/letter.js';
@@ -64,6 +65,7 @@ export default async function site(req: Req, res: Res) {
       const video = await graph(post.video, page.access_token, { fields: 'source' });
       return video.source ? reply({ source: video.source }) : reply({ error: 'No preview.' }, 404);
     }
+    res.setHeader('Vercel-Cache-Tag', lists);
     const seo = await seoOf(site);
     // With SEO on, the cards lead to each video's own page here, so Google and visitors can find them.
     const all = await allPosts(site), part = home ? homeOnly(all) : { videos: all.videos, pictures: all.pictures, trending: all.trending, popular: all.popular };

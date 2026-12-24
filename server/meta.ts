@@ -1,4 +1,5 @@
 import { active, graph, type Store } from './core.js';
+import { checkGone } from './gone.js';
 import { imagesOf, isVideo, jobOf, oldPictures, savePicture, type Attachment } from './pictures.js';
 // Runs on a schedule, with nobody on the site. New posts are looked for each time; the figures of recent ones once a day.
 export async function autoCheck(s: Store, until: number) {
@@ -37,6 +38,8 @@ export async function refresh(s: Store, until: number) {
     if (first.error) return { added: 0 };
   }
   const found = await newer(s, until, now);
+  // `added` counts every change, so an open page loads its list again when a deleted video went away.
+  found.added += await checkGone(s, until).catch(e => (console.error('deleted posts', e), 0));
   // The first time, the old image posts are brought in too, as many as there is time for.
   const { id } = await active(s);
   if ((await s.get('sync_jobs', jobOf(id)))?.data.completed) return found;

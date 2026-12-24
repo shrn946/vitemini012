@@ -1,3 +1,4 @@
+import { forget } from '../server/cached.js';
 import { z } from 'zod';
 import { active, admin, connection, env, fail, graph, required, seal, send, store, writes, type Req, type Res } from '../server/core.js';
 import { sync } from '../server/meta.js';
@@ -205,6 +206,7 @@ export default async function manage(req: Req, res: Res) {
               ...original,
               deleted: true
             }, id);
+            await forget([id]);
           } else {
             const message = z.string().min(1).max(5000).parse(b.message);
             const result = await graph(id, page.access_token, {
