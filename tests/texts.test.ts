@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { publicPost } from '../server/public.ts';
+import { latin, publicPost } from '../server/public.ts';
 import { short } from '../server/seo.ts';
 import { check, join, split } from '../server/text.ts';
 import { texts } from '../server/texts.ts';
@@ -39,4 +39,8 @@ test('related videos share words, never include the video itself and all others 
 });
 test('more than five tags lowers the SEO score', () => {
   assert.equal(seoScore({ id: '1', description: 'A clear title for the video\n\nBas dekho\n\n#a #b #c #d #e #f' }), 90);
+});
+test('the website uses English letters, not Urdu script', () => {
+  for (const [id, text] of Object.entries(texts)) assert.doesNotMatch(text.join(' '), /[\u0600-\u06ff]/, id);
+  assert.equal(latin('Must Watch!\n\u06a9\u0628\u06be\u06cc funny\nThe end #a'), 'Must Watch!\nThe end #a');
 });

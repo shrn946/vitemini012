@@ -2,6 +2,13 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-24: no Urdu script on the website
+
+- The website is in English. 15 videos had a title and description in Urdu or Punjabi script; they are English now (`server/texts.ts`), with the same addresses and tags. A test keeps that script out of the file.
+- `latin` in `server/public.ts` leaves lines in Urdu script out of the texts of pictures. Facebook and the database are unchanged.
+- About 1,000 other videos have titles in Urdu written with English letters. They are unchanged.
+- A new video with a Facebook title in Urdu script would still show it. Write an English text for it under Facebook Videos.
+
 ## 2026-12-24: TikTok and Instagram open in their apps
 
 - On phones the two round buttons open the app (`src/apps.ts`). Android gets an `intent:` address with the website as fallback, iPhones a normal link in the same tab. Computers still get a new tab.

@@ -44,6 +44,8 @@ export function homeOnly(all: { videos: Post[]; trending: string[]; popular: str
   const wanted = new Set([...all.videos.slice(0, 8), ...desi].map(v => v.id).concat(...top, classics));
   return { videos: all.videos.filter(v => wanted.has(v.id)), trending, popular, classics, total: all.videos.length };
 }
+// The website is in English letters, so lines in Urdu script are left out of a picture's text. Facebook keeps them.
+export const latin = (text: string) => text.split('\n').filter(line => !/[\u0600-\u06ff]/.test(line)).join('\n');
 export type Picture = { id: string; text: string; url: string; published?: string; count: number };
 // Videos for the website and for Google, and image posts for the website's Pictures page.
 export async function allPosts({ db, owner, page }: Public) {
@@ -53,7 +55,7 @@ export async function allPosts({ db, owner, page }: Public) {
     if (rows.error) throw Error('Database read failed');
     for (const { id, data } of rows.data) {
       if (data.deleted || !data.url) continue;
-      if (data.images) pictures.push({ id, text: data.description || '', url: data.url, published: data.published, count: data.images.length });
+      if (data.images) pictures.push({ id, text: latin(data.description || ''), url: data.url, published: data.published, count: data.images.length });
       else {
         list.push(publicPost(id, data));
         counts.push({ id, views: Number(data.views) || 0, published: data.published });
