@@ -8,6 +8,15 @@ Newest information first. Last updated 2026-12-24.
 - Vercel answers `?home` from a saved copy for up to a day and makes a new one in the background. If the copy was older than 5 minutes, the page asks again after 6 seconds.
 - The older videos in the carousel are a new choice of 32 each day until the whole list is loaded.
 - On localhost `vite.config.ts` cuts the short list from the live list.
+- Live since commit c28079e. Measured there: the saved copy answers in about 0.2 seconds, also when it is old. The hero pictures were ready after 1.8 to 2.9 seconds (4.7 before, one measurement, only until they appeared). The first request after a push took 3.2 seconds.
+
+### Where things stand (end of 2026-12-24)
+
+- Live: new logo, comedy texts and categories (commit f56aeed), faster home page (c28079e).
+- Open: the second full design check of all pages at the sizes between phone and computer.
+- Open: whether sharing to Facebook from the website works. It needs a try with the owner's login.
+- Open: most covers show children, so the site can still look like a kids' site. Videos with adult characters would help.
+- Idea: the other pages still load the whole list of videos (364 KB).
 
 ## 2026-12-24: comedy for everyone, new home page and polish
 
