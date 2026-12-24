@@ -3,7 +3,7 @@ import {parseEnv} from 'node:util'
 import {defineConfig,type Plugin} from 'vite'
 import {existsSync,writeFileSync} from 'node:fs'
 import {heads,headTags} from './server/heads.ts'
-import {homeBody,plain} from './server/seo.ts'
+import {homeBody,plain,top} from './server/seo.ts'
 import {t} from './src/words.ts'
 import {resolve} from 'node:path'
 import react from '@vitejs/plugin-react'
@@ -65,7 +65,7 @@ const pages:Plugin={name:'page-heads',
  const feed=(page:string)=>`<link rel="preload" href="/api/site${page?'':'?home'}" as="fetch" crossorigin>`
  // The home page also gets its text, so it can be read before the scripts have run.
  const home=html.replace(root,()=>'<div id="root">'+homeBody(name,t('headline1')+' '+t('headline2'),t('tagline'),t('intro'))+'</div>')
- for(const page of Object.keys(heads))writeFileSync(resolve(options.dir!,(page||'index')+'.html'),(page?html:home).replace(mark,()=>headTags(page)+(page?'':plain)+(heads[page].hidden?'':feed(page))))
+ for(const page of Object.keys(heads))writeFileSync(resolve(options.dir!,(page||'index')+'.html'),(page?page==='login'?html:html.replace(root,()=>'<div id="root">'+top(name)+'</div>'):home).replace(mark,()=>headTags(page)+(heads[page].hidden?'':feed(page))).replace('</head>',()=>(page==='login'?'':plain)+'</head>'))
  }}
 export default defineConfig({
  resolve:{alias:offline?{recharts:resolve('src/chartFallback.tsx'),stream:resolve('src/browserStream.ts')}:{}},

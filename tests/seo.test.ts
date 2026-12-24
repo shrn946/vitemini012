@@ -37,7 +37,7 @@ test('the video page is complete and cannot be broken by a title', () => {
   assert.match(html, /rel="canonical" href="https:&#47;|rel="canonical" href="https:\/\/minigiggles\.com\/video\/ice-cream/);
   assert.match(html, /href="\/video\/next-55555"/);
   assert.match(html, /<video class="player"[^>]+src="\/clip\/122135638455421310\.mp4"/);
-  assert.match(html, /<\/video><a class="button fan" href="https:\/\/www\.facebook\.com\/theminigiggles"/);
+  assert.match(html, /<\/video><span class="start".+<\/div><a class="button fan" href="https:\/\/www\.facebook\.com\/theminigiggles"/);
   assert.ok(html.includes(' loop ') && !html.includes('plugins/video.php'));
 });
 test('a video joins a topic by hashtag or by a clear word in its title', () => {

@@ -91,6 +91,7 @@ const root = document.getElementById('root')!;
 // The home page and every video, topic or story page arrive ready to read. It stays on screen until the full site can take its place.
 const plain = document.getElementById('plain');
 if (admin) plain?.remove();
+if (plain && !admin) document.documentElement.classList.add('arrived');
 if (plain && !admin) void import('./Site').then(({ default: Full }) => {
   flushSync(() => createRoot(root).render(<Full />));
   plain.remove();

@@ -17,7 +17,9 @@ type Film = { id: string; title: string; thumb?: string };
 export function Player({ video, auto }: { video: Film; auto: boolean }) {
   const film = useRef<HTMLVideoElement>(null);
   const before = useRef(false), counted = useRef(false);
+  // Until the first start only the big button shows. A phone would draw a second play button of its own.
   const [playing, run] = useState(false),
+    [begun, begin] = useState(false),
     [silent, mute] = useState(false);
   useEffect(() => {
     const element = film.current;
@@ -50,8 +52,11 @@ export function Player({ video, auto }: { video: Film; auto: boolean }) {
     };
   }, [auto]);
   return <div className="site-film">
-    <video ref={film} className="site-player" controls controlsList="nodownload" loop playsInline preload={auto ? 'auto' : 'none'} poster={video.thumb} aria-label={video.title} onPlay={e => {
+    <video ref={film} className="site-player" controls={begun} controlsList="nodownload" loop playsInline preload={auto ? 'auto' : 'none'} poster={video.thumb} aria-label={video.title} onClick={() => {
+      if (!begun) void film.current?.play().catch(() => {});
+    }} onPlay={e => {
       run(true);
+      begin(true);
       mute(e.currentTarget.muted);
       hush(true);
       if (counted.current) return;
@@ -61,7 +66,7 @@ export function Player({ video, auto }: { video: Film; auto: boolean }) {
       run(false);
       hush(false);
     }} onVolumeChange={e => mute(e.currentTarget.muted)} src={'/clip/' + video.id.split('_').at(-1) + '.mp4'} />
-    {!playing && <button type="button" className="site-start" aria-label={t('playVideo')} onClick={() => void film.current?.play().catch(() => {})}><Play aria-hidden="true" /></button>}
+    {!begun && <button type="button" className="site-start" aria-label={t('playVideo')} onClick={() => void film.current?.play().catch(() => {})}><Play aria-hidden="true" /></button>}
     {playing && silent && <button type="button" className="site-unmute" onClick={() => {
       if (film.current) film.current.muted = false;
     }}><VolumeX aria-hidden="true" />{t('tapSound')}</button>}

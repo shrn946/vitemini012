@@ -2,6 +2,15 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-24: calm start on phones
+
+- The page the server sends first now has the same header, menu button and play button as the finished page, so nothing jumps when the scripts are ready. On the video page everything stays within 1 pixel (320 to 768 wide, measured locally).
+- That first look is `plain` and `top` in `server/seo.ts`. It must come after `app.css` in the head, or the admin's `header` rules win. `vite.config.ts` puts it there for the built pages. A change to the public header needs the same change in `plain`.
+- The menu opens before the scripts have run (a checkbox, no script).
+- The big play button is in the middle of the video. The browser's own controls appear after the first start.
+- On phones "Follow us" is the last item in the menu, and autoplay is a button under the video.
+- The fonts are only in `public/fonts/` (the copies in `src/fonts/` are gone) and are kept for a year. A changed font needs a new file name.
+
 ## 2026-12-24: faster home page
 
 - The home page asks for `/api/site?home` (`homeOnly` in `server/public.ts`): about 68 videos, 26 KB instead of 364 KB. The whole list is loaded only for sorting, "Reset" or another page.

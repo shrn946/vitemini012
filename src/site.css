@@ -1,5 +1,5 @@
-@font-face{font-family:"Baloo 2";font-weight:400 800;font-display:swap;src:url("./fonts/baloo-2-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:"Baloo 2";font-weight:400 800;font-display:swap;src:url("./fonts/baloo-2-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C4}
+@font-face{font-family:"Baloo 2";font-weight:400 800;font-display:swap;src:url("/fonts/baloo-2-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Baloo 2";font-weight:400 800;font-display:swap;src:url("/fonts/baloo-2-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C4}
 
 /* Public site: a saturated cartoon world, independent of the admin theme. */
 .site{--plum:#2b1055;--sun:#ffcf1f;--sky:#bfeaff;--tomato:#d9361c;--mint:#12b5a5;--white:#fff;--ease-out:cubic-bezier(.23,1,.32,1);
@@ -599,7 +599,7 @@
 @media(max-width:479px){.site-stories{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* The logo: the boy in his circle, and the name in the round letters of the logo picture, yellow and white on dark blue with a white edge. */
-@font-face{font-family:Fredoka;font-weight:700;font-display:swap;src:url("./fonts/fredoka-logo.woff2") format("woff2")}
+@font-face{font-family:Fredoka;font-weight:700;font-display:swap;src:url("/fonts/fredoka-logo.woff2") format("woff2")}
 .site .site-mark{width:58px;height:58px;border-radius:50%}
 .site .site-word{font:700 1.2em/1 Fredoka,"Baloo 2",system-ui,sans-serif;letter-spacing:.02em;-webkit-text-stroke:8px #1b085f;paint-order:stroke fill;filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)}
 .site .site-word>span{color:var(--white)}
@@ -607,3 +607,13 @@
 .site .site-badge{display:block;width:150px;height:auto}
 @media(max-width:799px){.site .site-mark{width:46px;height:46px}.site .site-word{-webkit-text-stroke-width:7px}}
 @media(max-width:359px){.site .site-mark{width:38px;height:38px}.site .site-word{-webkit-text-stroke-width:6px}}
+
+/* A page that arrives ready to read (server/seo.ts) must not move again when the full site takes its place. On a phone the logo stands still at once. */
+.arrived .site :is(.site-mark,.site-word>span,.site-rise>*,.site-pop-word,.site-scribble path){animation:none}
+@media(max-width:799px){.site .site-mark,.site .site-word>span{animation:none}}
+/* On a phone "Follow us" is the last line of the menu, and the autoplay switch stands with the other buttons instead of over the page. */
+.site .site-head nav .site-more,.site .site-auto{display:none}
+@media(max-width:799px){.site .site-tools{display:none}
+  .site .site-head nav .site-more{display:flex;gap:8px;justify-content:center;margin-top:6px;background:var(--tomato);color:var(--white)}
+  .site .site-auto{display:inline-flex}.site .site-auto[aria-pressed=true]{background:var(--sun)}
+  .site .site-float button.autoplay{display:none}}

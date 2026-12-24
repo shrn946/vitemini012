@@ -579,6 +579,7 @@ export default function Site() {
       <nav id="site-menu" className={unfolded ? 'open' : undefined} aria-label="Main">
         {menu.map(([id, label]) => <a key={id} href={'/' + id} aria-current={view === id ? 'page' : undefined}>{t(label)}</a>)}
         {visitor.user && <button type="button" onClick={() => void db.auth.signOut()}>{t('signOut')}</button>}
+        <a className="site-more" href={facebook} target="_blank" rel="noreferrer">{t('follow')}<ArrowUpRight aria-hidden="true" /></a>
       </nav>
       <div className="site-tools">
         <a className="site-button hot site-follow" href={facebook} target="_blank" rel="noreferrer">{t('follow')}<ArrowUpRight /></a>
@@ -646,6 +647,7 @@ export default function Site() {
               <a className="site-button hot" href={watch.video.url} target="_blank" rel="noreferrer"><Play />{t('watchFacebook')}</a>
               {told && <a className="site-button" href={'/story/' + told.slug}>{t('readStory')}</a>}
               <a className="site-button" href="/videos">{t('allVideos')}</a>
+              <button type="button" className="site-button site-auto" aria-pressed={auto} onClick={flip}><Play aria-hidden="true" />{t(auto ? 'autoplayOn' : 'autoplayOff')}</button>
             </div>
             <Share title={watch.video.title} />
             <VideoTopics video={watch.video} />
