@@ -1,3 +1,4 @@
+import { openInApp } from './apps';
 import { useEffect, useRef, useState } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import gsap from 'gsap';
@@ -813,11 +814,11 @@ export default function Site() {
       <ToTop />
       {watch && <AutoplaySwitch on={auto} flip={flip} />}
       <SoundToggle />
-      <a className="tiktok" href="https://www.tiktok.com/@minigigglez" target="_blank" rel="noreferrer" aria-label="TikTok">
+      <a className="tiktok" href="https://www.tiktok.com/@minigigglez" target="_blank" rel="noreferrer" aria-label="TikTok" onClick={e => openInApp(e, 'com.zhiliaoapp.musically')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v11a4.5 4.5 0 1 1-4.5-4.5M14 4c.4 3 2.6 5 5.5 5.2" /></svg>
         <span aria-hidden="true">TikTok</span>
       </a>
-      <a className="instagram" href="https://www.instagram.com/minigigglez/" target="_blank" rel="noreferrer" aria-label="Instagram">
+      <a className="instagram" href="https://www.instagram.com/minigigglez/" target="_blank" rel="noreferrer" aria-label="Instagram" onClick={e => openInApp(e, 'com.instagram.android')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5" /><circle cx="12" cy="12" r="4.2" /><path d="M17.3 6.7h.01" /></svg>
         <span aria-hidden="true">Instagram</span>
       </a>

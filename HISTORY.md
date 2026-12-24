@@ -2,6 +2,13 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-24: TikTok and Instagram open in their apps
+
+- On phones the two round buttons open the app (`src/apps.ts`). Android gets an `intent:` address with the website as fallback, iPhones a normal link in the same tab. Computers still get a new tab.
+- Inside the Facebook, Instagram or TikTok browser the normal link is kept, because `intent:` addresses often fail there.
+- The Android app names are `com.zhiliaoapp.musically` (TikTok) and `com.instagram.android`. The TikTok app for East and Southeast Asia and the Lite apps have other names, so there the website opens.
+- Tested only in a simulated phone, not with the real apps.
+
 ## 2026-12-24: calm start on phones
 
 - The page the server sends first now has the same header, menu button and play button as the finished page, so nothing jumps when the scripts are ready. On the video page everything stays within 1 pixel (320 to 768 wide, measured locally).
