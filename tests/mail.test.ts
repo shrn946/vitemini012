@@ -2,6 +2,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { letter } from '../server/letter.ts';
 import site from '../api/site.ts';
+import contactApi from '../api/contact.ts';
 import { contact, leaveLink, leaving, removeSubscriber, sendAll, welcome, subscribers, test as trial } from '../server/mail.ts';
 // The database client asks for a WebSocket, which Node 20 lacks.
 (globalThis as any).WebSocket ??= class {};
@@ -204,6 +205,30 @@ test('the contact form reaches our inbox, with limits, and a failed one can be s
   assert.equal(rows.length, 0);
   delete process.env.RESEND_API_KEY;
   await assert.rejects(contact(db, good), /Configure RESEND/);
+});
+test('the contact form refuses bots, and lets people pass when the bot check is down', async () => {
+  const context = Symbol.for('@vercel/request-context'), log = console.error, warn = console.warn, mode = process.env.NODE_ENV;
+  (globalThis as any)[context] = { get: () => ({ headers: { 'x-vercel-oidc-token': 't' }, url: 'https://x.com/api/contact', mutateResponseHeadersBeforeFlush() {} }) };
+  process.env.NODE_ENV = 'production';
+  console.error = console.warn = () => {};
+  const ask = async (answer: () => Response) => {
+    globalThis.fetch = (async () => answer()) as any;
+    let status = 0;
+    await contactApi({ method: 'POST', body: {} } as any, { writeHead: (n: number) => (status = n), end() {} } as any);
+    return status;
+  };
+  try {
+    assert.equal(await ask(() => Response.json({ isBot: true })), 403);
+    // An empty form that passes the check is refused for its content.
+    assert.equal(await ask(() => Response.json({ isBot: false })), 400);
+    assert.equal(await ask(() => { throw Error('down'); }), 400);
+  } finally {
+    delete (globalThis as any)[context];
+    if (mode === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = mode;
+    console.error = log;
+    console.warn = warn;
+  }
 });
 test('a test goes only to the signed-in person', async () => {
   const r = fake([]);

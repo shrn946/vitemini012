@@ -2,6 +2,10 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-24: share buttons
+
+- They always share the live address. From localhost they used to send Facebook an address it cannot open.
+
 ## 2026-12-24: menu on phones
 
 - Below 800 px the header shows a Menu button that opens the pages as a card (`site-burger` and `nav.open` in `src/Site.tsx`, end of `src/site.css`). Wider screens keep the row of links.
@@ -10,7 +14,8 @@ Newest information first. Last updated 2026-12-24.
 
 - `/contact` has a form (`src/ContactForm.tsx`). `api/contact.ts` sends it with Resend to hello@theminigiggles.com; Reply goes to the visitor. No copy of the message is kept in the database.
 - Each message leaves a notice in the admin app's Notifications. Those notices are also the limit: 3 messages a day per address, 30 a day in total. Resend's free plan allows 100 emails a day for everything.
-- No new SQL and no new keys. On localhost the form goes to the live site, so it sends a real email.
+- Against bots: a hidden field, and Vercel BotID (`botid` package, Basic level, free). It is invisible and needs no keys. If the check itself fails, the message still goes through.
+- No new SQL and no new keys. The form only sends on the live site: from localhost the bot check refuses it.
 
 ## 2026-12-24: own player, and a new upload popup
 

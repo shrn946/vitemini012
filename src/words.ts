@@ -71,6 +71,7 @@ const words = {
   contactSent: 'Thank you! Your message is on its way.',
   contactSentText: 'We will answer to the email address you gave us.',
   contactAgain: 'Write another message',
+  contactGuard: 'Protected from spam by an invisible check. No puzzles to solve.',
   contactFailed: 'Your message was not sent. Please try again, or write to hello@theminigiggles.com.',
   terms: 'Terms of use',
   topics: 'Topics',

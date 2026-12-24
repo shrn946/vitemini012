@@ -16,7 +16,7 @@ export default function Privacy({ facebook, settings }: { facebook: string; sett
     <h3>If you subscribe</h3>
     <p>Your email address and the date you signed up, so that we can send you a welcome email and news about new videos. Every email has an Unsubscribe link.</p>
     <h3>If you write to us</h3>
-    <p>Your name, your email address and your message, so that we can answer you. The contact form sends them to our email inbox. To stop misuse of the form, we also note when a message was sent, with a code made from your email address.</p>
+    <p>Your name, your email address and your message, so that we can answer you. The contact form sends them to our email inbox. To stop misuse of the form, we also note when a message was sent, with a code made from your email address. On the Contact page, Vercel also looks at technical details of your browser to tell people from bots.</p>
     <h3>In your browser</h3>
     <p>Your sign-in, your sound and autoplay choices, your answer about cookies, and which older videos you were shown, so that you see different ones next time. The website needs these to work the way you set it.</p>
     <h2>Google Analytics</h2>
