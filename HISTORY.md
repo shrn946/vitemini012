@@ -2,6 +2,10 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-24: new Google Analytics code
+
+- The website now sends its visits to `G-9SGV8JRRZH`, a Google Analytics stream made for theminigiggles.com. Before, it was `G-5FE97B2M3M`, whose numbers stay there.
+
 ## 2026-12-24: Analytics page and link maker
 
 - New **Analytics** page in the admin app with a button to Google Analytics, a short guide to its reports, and a link maker. The numbers stay in Google Analytics, because the owner did not want to add an API key.

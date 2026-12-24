@@ -1,6 +1,6 @@
 import { arrival } from './data';
 // Google Analytics, on the public site only (src/Site.tsx starts it) and only after the visitor has said yes.
-const id = 'G-5FE97B2M3M', key = 'site-cookies';
+const id = 'G-9SGV8JRRZH', key = 'site-cookies';
 type Tagged = Window & { dataLayer?: unknown[] } & Record<string, unknown>;
 const page = globalThis.window as unknown as Tagged;
 export const answer = () => localStorage.getItem(key);
