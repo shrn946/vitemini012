@@ -4,13 +4,17 @@ import { storyAt } from './stories.js';
 import { topicAt } from './topics.js';
 export const address = 'https://theminigiggles.com';
 type Head = { title: string; about: string; hidden?: boolean };
+// Shown until the owner writes others under Settings, Google & SEO. The first ones there are still the old defaults, so those do not count.
+const old = 'minigiggles: funny ai kids videos';
+export const homeHead = (seo?: { title: string; about: string }): Head =>
+  !seo?.title || seo.title.toLowerCase() === old ? heads[''] : { title: seo.title, about: seo.about || heads[''].about };
 export const heads: Record<string, Head> = {
-  '': { title: 'MiniGiggles: Funny AI Kids Videos', about: 'Short, funny AI-made cartoon videos for the whole family. New giggles every day.' },
-  videos: { title: 'All Funny Urdu Cartoon Videos | MiniGiggles', about: 'Watch every MiniGiggles video in one place: short, funny AI-made cartoons with Urdu jokes, cute kids and family moments. Search, sort and play.' },
-  topics: { title: 'Funny Cartoon Videos by Topic | MiniGiggles', about: 'Pick a topic and start laughing: food, school, family, doctor, animals, shayari and more. Short AI-made cartoon videos in Urdu and Punjabi.' },
-  stories: { title: 'Funny Short Stories for the Family | MiniGiggles', about: 'Short, funny stories about desi family life, each one with the MiniGiggles cartoon behind it. Easy English, good for reading aloud.' },
-  gallery: { title: 'Funny Cartoon Pictures Gallery | MiniGiggles', about: 'Cute and funny cartoon pictures from MiniGiggles. Open any picture to see it large and read the story that goes with it.' },
-  about: { title: 'About MiniGiggles: Funny AI-Made Cartoons', about: 'MiniGiggles makes short, funny AI-made cartoon videos for the whole family. See what you will find here and where to follow us.' },
+  '': { title: 'Funny Videos, AI Comedy & Short Reels | MiniGiggles', about: 'Discover funny videos, hilarious AI comedy, desi humor, trending reels, Urdu and Punjabi comedy, funny shayari and entertaining shorts on MiniGiggles.' },
+  videos: { title: 'All Funny Videos and Comedy Shorts | MiniGiggles', about: 'Watch every MiniGiggles video in one place: funny clips, desi comedy, funny dialogues and AI comedy reels in Urdu and Punjabi. Search, sort and play.' },
+  topics: { title: 'Comedy Categories: Desi, Family, AI & More | MiniGiggles', about: 'Choose your kind of funny: AI comedy, desi and Punjabi comedy, husband and wife jokes, shayari, school, animals, kids and everyday humor.' },
+  stories: { title: 'Funny Short Stories to Read | MiniGiggles', about: 'Short, funny stories about desi family life, each with the MiniGiggles video behind it. Easy English, ready in a few minutes.' },
+  gallery: { title: 'Funny Pictures Gallery | MiniGiggles', about: 'Funny pictures from MiniGiggles. Open any picture to see it large and read the joke that goes with it.' },
+  about: { title: 'About MiniGiggles: AI Comedy and Funny Shorts', about: 'MiniGiggles makes short AI comedy for everyone: desi humor, relatable moments and funny dialogues. See what we do and where to follow us.' },
   privacy: { title: 'Privacy Policy | MiniGiggles', about: 'What MiniGiggles keeps about visitors, how cookies and Google Analytics are used, and how to have your information deleted.' },
   contact: { title: 'Contact Us | MiniGiggles', about: 'How to reach MiniGiggles by email or on Facebook with a question, an idea for a video, or a problem with the website.' },
   terms: { title: 'Terms of Use | MiniGiggles', about: 'The simple rules for using the MiniGiggles website: watching, sharing, accounts, and how our videos and stories may be used.' },
@@ -26,11 +30,12 @@ export function headTags(page: string) {
   const tags = `<title>${esc(title)}</title>${about ? `<meta name="description" content="${esc(about)}">` : ''}`;
   // Google need not list the account pages.
   if (hidden) return tags + '<meta name="robots" content="noindex">';
-  const share = Object.entries({ 'og:type': 'website', 'og:site_name': 'MiniGiggles', 'og:title': title, 'og:description': about, 'og:url': url, 'og:image': address + '/share.jpg', 'og:image:width': '1200', 'og:image:height': '630', 'og:image:alt': 'MiniGiggles cartoon characters' })
+  const share = Object.entries({ 'og:type': 'website', 'og:site_name': 'MiniGiggles', 'og:title': title, 'og:description': about, 'og:url': url, 'og:image': address + '/share.jpg', 'og:image:width': '1200', 'og:image:height': '630', 'og:image:alt': 'MiniGiggles: Short Videos. Big Laughs.' })
     .map(([name, value]) => `<meta property="${name}" content="${esc(value)}">`).join('');
+  const twitter = Object.entries({ card: 'summary_large_image', title, description: about, image: address + '/share.jpg' }).map(([name, value]) => `<meta name="twitter:${name}" content="${esc(value)}">`).join('');
   const site = { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'WebSite', name: 'MiniGiggles', url: address + '/' },
-    { '@type': 'Organization', name: 'MiniGiggles', url: address + '/', logo: address + '/favicon.svg', sameAs: ['https://www.facebook.com/theminigiggles', 'https://www.tiktok.com/@minigigglez', 'https://www.instagram.com/minigigglez/'] }
+    { '@type': 'WebSite', '@id': address + '/#website', name: 'MiniGiggles', description: about, publisher: { '@id': address + '/#organization' }, alternateName: ['Mini Giggles', 'theminigiggles.com'], url: address + '/', inLanguage: ['en', 'ur-Latn'] },
+    { '@type': 'Organization', '@id': address + '/#organization', name: 'MiniGiggles', slogan: 'Short Videos. Big Laughs.', description: 'Comedy, humor and entertainment: AI-generated comedy, funny shorts and desi humor for all audiences.', url: address + '/', logo: address + '/icon-512.png', sameAs: ['https://www.facebook.com/theminigiggles', 'https://www.tiktok.com/@minigigglez', 'https://www.instagram.com/minigigglez/'] }
   ] };
-  return `${tags}<link rel="canonical" href="${url}">${share}<meta name="twitter:card" content="summary_large_image">${page ? '' : `<script type="application/ld+json">${JSON.stringify(site)}</script>`}`;
+  return `${tags}<link rel="canonical" href="${url}">${share}${twitter}${page ? '' : `<script type="application/ld+json">${JSON.stringify(site)}</script>`}`;
 }

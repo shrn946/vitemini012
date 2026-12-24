@@ -5,7 +5,7 @@ import { t } from './words';
 const cover = (s: Story) => '/cover/' + s.video.id.split('_')[1] + '.jpg';
 
 export function StoryGrid({ list = stories }: { list?: Story[] }) {
-  return <div className="site-grid">{list.map(s => <a key={s.slug} className="site-card" href={'/story/' + s.slug}>
+  return <div className={'site-grid' + (list.length > 4 ? ' site-stories' : '')}>{list.map(s => <a key={s.slug} className="site-card" href={'/story/' + s.slug}>
     <span className="site-shot"><img src={cover(s)} alt="" loading="lazy" /></span>
     <strong>{s.name}</strong>
     <small>{t('readTime', { count: minutes(s) })}</small>

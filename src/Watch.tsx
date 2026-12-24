@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Check, Link2, Play, Share2, VolumeX } from 'lucide-react';
 import { address } from '../server/heads';
 import { count } from './analytics';
@@ -95,6 +95,14 @@ export function Share({ title }: { title: string }) {
   // Always the live address: other websites cannot open one from localhost.
   const url = address + location.pathname, link = encodeURIComponent(url), text = encodeURIComponent(title);
   const shared = (method: string) => count('share', { method, content_type: 'video', item_id: location.pathname });
+  // A small window of its own, as Facebook expects: it can close itself after posting, which a normal tab often cannot.
+  // Phones, and browsers that block the window, follow the link as usual.
+  const open = (e: MouseEvent<HTMLAnchorElement>, place: string) => {
+    shared(place);
+    if (e.ctrlKey || e.metaKey || e.shiftKey || !matchMedia('(min-width:800px) and (pointer:fine)').matches) return;
+    const left = Math.max(0, screenX + (outerWidth - 680) / 2), top = Math.max(0, screenY + (outerHeight - 720) / 2);
+    if (window.open(e.currentTarget.href, 'share', `popup,width=680,height=720,left=${left},top=${top}`)) e.preventDefault();
+  };
   const places = [
     { name: 'WhatsApp', kind: 'whatsapp', href: 'https://wa.me/?text=' + text + '%0A' + link, icon: <><path d="M3 21l1.5-4.4A9 9 0 1 1 7.6 19.7z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path transform="translate(7.1 6.9) scale(.41)" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></> },
     { name: 'Facebook', kind: 'facebook', href: 'https://www.facebook.com/sharer/sharer.php?u=' + link, icon: letter },
@@ -102,7 +110,7 @@ export function Share({ title }: { title: string }) {
   ];
   return <div className="site-share" role="group" aria-label={t('share')}>
     <strong aria-hidden="true">{t('share')}</strong>
-    {places.map(p => <a key={p.kind} className={p.kind} href={p.href} target="_blank" rel="noreferrer" aria-label={t('shareOn', { place: p.name })} title={p.name} onClick={() => shared(p.name)}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{p.icon}</svg></a>)}
+    {places.map(p => <a key={p.kind} className={p.kind} href={p.href} target="_blank" rel="noreferrer" aria-label={t('shareOn', { place: p.name })} title={p.name} onClick={e => open(e, p.name)}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{p.icon}</svg></a>)}
     <button type="button" aria-label={t('copyLink')} title={t('copyLink')} onClick={() => {
       shared('Copy link');
       void navigator.clipboard.writeText(url).then(() => copy(true), () => prompt(t('copyLink'), url));

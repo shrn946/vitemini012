@@ -25,7 +25,7 @@ test('the website shows an edited text first, then the starting text, then that 
   const [id, [title, description, tags]] = Object.entries(texts)[0];
   const data = { title: 'Facebook title', description: 'Facebook text\n#a', url: 'u' };
   const own = publicPost(id, data);
-  assert.deepEqual([own.title, own.description, own.page], [title, description + '\n\n' + tags, '/video/facebook-title-' + short(id)]);
+  assert.deepEqual([own.title, own.description, own.page], [title, (description + '\n\n' + tags).replace(/#FunnyKids\b/g, '#FunnyVideos'), '/video/facebook-title-' + short(id)]);
   const edited = publicPost(id, { ...data, web: ['New', '', '#b'] });
   assert.deepEqual([edited.title, edited.description, edited.page], ['New', '#b', own.page]);
   const fresh = publicPost('1_122000000000421310', data);

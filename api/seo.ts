@@ -2,7 +2,7 @@ import { graph, type Req, type Res } from '../server/core.js';
 import { allPosts, publicPage, publicPost, seoOf } from '../server/public.js';
 import { robots, sitemap, storyPage, topicPage, videoPage } from '../server/seo.js';
 import { storyAt } from '../server/stories.js';
-import { inTopic, topicAt } from '../server/topics.js';
+import { inTopic, topicAt, trending } from '../server/topics.js';
 // /video/…, /topic/…, /story/…, /cover/….jpg, /clip/….mp4, /picture/….jpg, /sitemap.xml and /robots.txt. Until SEO is on in Settings the last two answer 404,
 // and the video pages open from the app's own list but ask Google not to list them.
 export default async function seoPages(req: Req, res: Res) {
@@ -27,13 +27,17 @@ export default async function seoPages(req: Req, res: Res) {
     // Kept only briefly while SEO is off, so Google never meets an old "do not list" page after it is switched on.
     const page = seo ? 'public, s-maxage=60, stale-while-revalidate=60' : 'public, s-maxage=30';
     if (seo && kind === 'robots') return end(200, 'text/plain; charset=utf-8', robots(seo), page);
-    if (seo && kind === 'sitemap') return end(200, 'application/xml; charset=utf-8', sitemap((await allPosts(site)).videos, seo, site.page.name), page);
+    if (seo && kind === 'sitemap') {
+      const all = await allPosts(site);
+      return end(200, 'application/xml; charset=utf-8', sitemap(all.videos, seo, site.page.name, !!all.trending.length), page);
+    }
     if (kind === 'story') {
       const story = storyAt('story/' + slug);
       return story ? end(200, 'text/html; charset=utf-8', storyPage(story, site.page.name, seo), page) : missing();
     }
     if (kind === 'topic') {
-      const topic = topicAt('topic/' + slug), list = topic ? inTopic(topic, (await allPosts(site)).videos) : [];
+      const topic = topicAt('topic/' + slug), all = topic && await allPosts(site);
+      const list = !all ? [] : topic === trending ? all.trending.flatMap(id => all.videos.find(v => v.id === id) || []) : inTopic(topic!, all.videos);
       // It reads the whole list, so a finished page is kept longer than a video's.
       return topic && list.length ? end(200, 'text/html; charset=utf-8', topicPage(topic, list, site.page.name, seo), seo ? 'public, s-maxage=600, stale-while-revalidate=3600' : page) : missing();
     }

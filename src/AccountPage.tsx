@@ -1,3 +1,4 @@
+import Title from './Title';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Heart, Link, Mail, Search, Settings, Shuffle, Trash2, UserRound, Volume2, VolumeX } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
@@ -19,7 +20,7 @@ export function AccountHeader({ user, videos }: { user: User; videos: Liked[] })
     <div className="site-who">
       <span className="site-avatar" style={{ background: String(user.user_metadata.colour || colours[0]) }} aria-hidden="true">{nameOf(user).charAt(0).toUpperCase()}</span>
       <div>
-        <h1 dir="auto">{t('hi', { name: nameOf(user) })}</h1>
+        <Title>{t('hi', { name: nameOf(user) })}</Title>
         <p>{user.email} · {t('memberSince', { date: day(user.created_at) })}</p>
       </div>
     </div>

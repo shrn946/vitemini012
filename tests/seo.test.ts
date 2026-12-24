@@ -3,8 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { defaultPage, seal } from '../server/core.ts';
-import { inTopic, topicAt, topics, topicsOf } from '../server/topics.ts';
+import { everyTopic, inTopic, topicAt, topics, topicsOf } from '../server/topics.ts';
 import { stories, storyAt, storyOf } from '../server/stories.ts';
+import { publicPost, ranks } from '../server/public.ts';
 import seoPages from '../api/seo.ts';
 import { host, readSeo, robots, sitemap, storyPage, topicPage, videoPage, videoPath } from '../server/seo.ts';
 const seo = { domain: 'minigiggles.com', title: 'T', about: 'A' };
@@ -30,7 +31,9 @@ test('the video page is complete and cannot be broken by a title', () => {
   assert.deepEqual([own.video.title, own.video.thumb, own.more[0].page], [post.title, '/cover/122135638455421310.jpg', '/video/next-55555']);
   for (const file of ['/assets/app.js', '/assets/app.css']) assert.ok(html.includes(file));
   const data = JSON.parse(html.match(/ld\+json">(.*?)<\/script>/s)![1]);
-  assert.deepEqual([data['@type'], data.uploadDate, data.duration, data.thumbnailUrl[0], data.contentUrl], ['VideoObject', '2026-12-23T08:26:09.000Z', 'PT10S', 'https://minigiggles.com/cover/122135638455421310.jpg', 'https://minigiggles.com/clip/122135638455421310.mp4']);
+  const [film, trail] = data['@graph'];
+  assert.deepEqual(trail.itemListElement.map((x: { name: string }) => x.name).slice(0, 2), ['Home', 'Videos']);
+  assert.deepEqual([film['@type'], film.uploadDate, film.duration, film.thumbnailUrl[0], film.contentUrl], ['VideoObject', '2026-12-23T08:26:09.000Z', 'PT10S', 'https://minigiggles.com/cover/122135638455421310.jpg', 'https://minigiggles.com/clip/122135638455421310.mp4']);
   assert.match(html, /rel="canonical" href="https:&#47;|rel="canonical" href="https:\/\/minigiggles\.com\/video\/ice-cream/);
   assert.match(html, /href="\/video\/next-55555"/);
   assert.match(html, /<video class="player"[^>]+src="\/clip\/122135638455421310\.mp4"/);
@@ -46,23 +49,37 @@ test('a video joins a topic by hashtag or by a clear word in its title', () => {
   assert.equal(inTopic(topicAt('/topic/food/')!, [{ title: 'Chai', description: '' }, { title: 'x', description: '' }]).length, 1);
   assert.equal(topicAt('topic/nothing'), undefined);
 });
+test('trending and popular come from real views, and old or unseen videos do not trend', () => {
+  const now = Date.parse('2026-12-24T00:00:00Z'), v = (id: string, views: number, published: string) => ({ id, views, published });
+  const got = ranks([v('old', 90000, '2026-07-01'), v('new', 5000, '2026-12-22'), v('slow', 6000, '2026-11-10'), v('few', 99, '2026-12-23')], now);
+  assert.deepEqual(got, { trending: ['new', 'slow'], popular: ['old', 'slow', 'new'] });
+});
+test('#FunnyKids stays on the website only for videos about kids', () => {
+  const row = (message: string) => publicPost('1_122000000000421310', { title: 'x', description: message, url: 'u' }).description;
+  assert.equal(row('Chai #ChaiLovers #FunnyKids'), 'Chai #ChaiLovers #FunnyVideos');
+  assert.equal(row('Hi #CuteKids #FunnyKids'), 'Hi #CuteKids #FunnyKids');
+});
 test('the hashtag that the upload form adds puts a video in exactly that topic', () => {
   for (const t of topics) assert.deepEqual(topicsOf({ title: '', description: '#' + t.tag }), [t]);
 });
 test('every topic page has its own address, title and texts, and is in the sitemap', () => {
-  const map = sitemap([], seo, 'MiniGiggles');
-  for (const key of ['slug', 'title', 'about', 'intro', 'more', 'heading'] as const) assert.equal(new Set(topics.map(t => t[key])).size, topics.length, key);
-  for (const t of topics) {
+  const map = sitemap([], seo, 'MiniGiggles', true);
+  assert.ok(!sitemap([], seo, 'MiniGiggles').includes('/topic/trending'));
+  for (const key of ['slug', 'name', 'title', 'about', 'intro', 'more', 'heading'] as const) assert.equal(new Set(everyTopic.map(t => t[key])).size, everyTopic.length, key);
+  // Addresses that Google and visitors already know.
+  for (const slug of 'food animals school doctor wedding husband-wife family comebacks songs-dance shayari friends phone cute-kids money makeup punjabi'.split(' ')) assert.ok(topicAt('topic/' + slug), slug);
+  for (const t of everyTopic) {
     assert.ok(t.title.length <= 60 && t.about.length <= 155 && /^[a-z-]+$/.test(t.slug), t.slug);
     assert.ok(map.includes('<loc>https://minigiggles.com/topic/' + t.slug + '</loc>'));
     assert.ok(headTags('topic/' + t.slug).includes('canonical" href="https://theminigiggles.com/topic/' + t.slug));
   }
-  const html = topicPage(topics[0], Array(30).fill(post), 'MiniGiggles', seo);
+  const food = topicAt('topic/food')!;
+  const html = topicPage(food, Array(30).fill(post), 'MiniGiggles', seo);
   assert.ok(!html.includes('<b>'));
   assert.equal(html.match(/<li>/g)!.length, 24);
   assert.equal(JSON.parse(html.match(/id="topic">(.*?)<\/script>/s)![1]).videos.length, 24);
   assert.equal(JSON.parse(html.match(/ld\+json">(.*?)<\/script>/s)![1])['@graph'][1].itemListElement[2].item, 'https://minigiggles.com/topic/food');
-  assert.match(topicPage(topics[0], [post], 'MiniGiggles', null), /content="noindex"/);
+  assert.match(topicPage(food, [post], 'MiniGiggles', null), /content="noindex"/);
 });
 test('every story has its own address, texts and video, and its page holds the whole text', () => {
   const map = sitemap([], seo, 'MiniGiggles');

@@ -46,8 +46,6 @@
 .site .site-button{display:inline-flex;align-items:center;gap:10px;padding:10px 26px;border:3px solid var(--plum);border-radius:99px;background:var(--white);color:var(--plum);font:800 17.6px "Baloo 2",system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform 140ms var(--ease-out),background-color 140ms ease}
 .site .site-button.hot{background:var(--tomato);color:var(--white)}
 
-.site-tv{justify-self:center;width:100%;max-width:340px;display:block;background:var(--mint);border:4px solid var(--plum);border-radius:40px;padding:14px;transform:rotate(3deg);text-decoration:none;box-shadow:0 22px 36px -18px #2b105599;animation:site-pop 320ms var(--ease-out);transition:transform 220ms var(--ease-out)}
-.site-tv .site-shot{border-radius:28px}
 
 .site-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:36px 24px;margin:28px 0 36px}
 .site-card{display:block;min-width:0;text-decoration:none}
@@ -125,7 +123,7 @@
 @media(prefers-reduced-motion:reduce){.site-pop-in>*,.site .site-filters .site-button,.site .site-filters svg{animation:none!important}}
 
 /* Hero entrance: heading, then text, then controls rise in turn. */
-.site-rise>:not(.site-rise,.site-tv,.site-note){animation:site-rise 500ms var(--ease-out) backwards}
+.site-rise>:not(.site-rise,.site-note){animation:site-rise 500ms var(--ease-out) backwards}
 .site-rise>:nth-child(2){animation-delay:80ms}
 .site-rise>:nth-child(3){animation-delay:150ms}
 .site-note{animation:site-swing 700ms var(--ease-out) 150ms backwards}
@@ -198,12 +196,9 @@
   .site footer a:hover{text-decoration:underline;text-underline-offset:4px}
   .site .site-button:not(.hot):not([aria-pressed=true]):hover{background:var(--sun)}
   .site-card:hover .site-shot{transform:translateY(-6px) rotate(-1.5deg)}
-  .site-tv:hover{transform:rotate(0)}
 }
-@keyframes site-pop{from{opacity:0;transform:rotate(3deg) scale(.95)}}
 @media(max-width:799px){
   .site-hero .site-split,.site-hero .site-about,.site-about{grid-template-columns:1fr;gap:32px}
-  .site-tv{max-width:260px}
   .site-head{position:static;height:auto;grid-template-columns:1fr auto}
   .site-head nav{grid-row:2;grid-column:1/-1;justify-content:space-between}
   .site-head nav a{padding:4px 16px}
@@ -213,7 +208,7 @@
   .site-rows>div{grid-template-columns:1fr}
 }
 @media(max-width:479px){.site-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.site-shot{border-width:3px;border-radius:18px}.site-play{width:40px;height:40px;right:8px;bottom:8px}.site-card strong{font-size:16px}}
-@media(prefers-reduced-motion:reduce){.site-bubble,.site .site-star,.site .site-waves svg{animation:none}.site-tv{animation:none}.site-card:hover .site-shot,.site-shot{transform:none}}
+@media(prefers-reduced-motion:reduce){.site-bubble,.site .site-star,.site .site-waves svg{animation:none}.site-card:hover .site-shot,.site-shot{transform:none}}
 .site-waves+.site-band{margin-top:14px}
 /* Topic pages: a second heading under a list, the text about a topic, and the topics of one video. */
 /* It rises into place over the links below, so it must not catch their clicks. */
@@ -251,18 +246,13 @@
 
 /* Logo */
 .site .site-mark{width:52px;height:52px;flex:none;overflow:visible;animation:site-logo-drop 800ms cubic-bezier(.34,1.56,.64,1) backwards}
-.site-mark .bubble{fill:#7c3aed;stroke:var(--plum);stroke-width:4;stroke-linejoin:round}
-.site-mark .eyes{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round}
-.site-mark .mouth{fill:#fff;transform-origin:32px 31px;animation:site-giggle 1.2s ease-in-out 900ms 2}
-.site-mark .tongue{fill:#ff8a3d}
 .site .site-name:hover .site-mark{animation:site-giggle-all 600ms ease-in-out}
 .site-word{display:inline-flex;font-weight:800;letter-spacing:-.01em}
 .site-word>span{display:inline-block;animation:site-letter 500ms cubic-bezier(.34,1.56,.64,1) backwards}
 @keyframes site-logo-drop{from{opacity:0;transform:translateY(-40px) rotate(-200deg) scale(.4)}}
 @keyframes site-letter{from{opacity:0;transform:translateY(-22px) rotate(-25deg) scale(.5)}}
-@keyframes site-giggle{25%,75%{transform:scaleY(1.35)}50%{transform:scaleY(.8)}}
 @keyframes site-giggle-all{25%{transform:rotate(-12deg) scale(1.08)}60%{transform:rotate(10deg)}}
-@media(prefers-reduced-motion:reduce){.site .site-mark,.site-mark .mouth,.site-word>span,.site .site-name:hover .site-mark{animation:none}}
+@media(prefers-reduced-motion:reduce){.site .site-mark,.site-word>span,.site .site-name:hover .site-mark{animation:none}}
 
 /* Jump menu: a floating white capsule with breathing room, each section in its own colour. */
 .site .site-jump{top:96px;width:max-content;max-width:calc(100% - 24px);margin:22px auto 0;padding:7px;gap:6px;background:var(--white);border:3px solid var(--plum);border-radius:99px;box-shadow:0 14px 24px -14px #2b105599}
@@ -330,32 +320,8 @@
 @media(max-width:799px){.site .site-float{inset-inline-end:10px;bottom:10px;gap:10px}.site .site-float a{width:44px;height:44px;border-width:2px}.site-float svg{width:23px;height:23px}.site footer{padding-bottom:132px}.site .site-toast{bottom:128px}}
 
 /* Hero deck: the three latest videos. */
-.site-deck{justify-self:center;width:100%;max-width:290px;min-width:0}
-.site-hero .site-split>.site-deck{min-width:0}
-.site-deck .swiper{overflow:visible;width:100%}
-.site-deck .swiper-slide{height:auto;border-radius:36px}
-.site-deal{--frame:var(--mint);display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;padding:12px 12px 16px;background:var(--frame);border:4px solid var(--plum);border-radius:36px;text-align:center;cursor:pointer;box-shadow:0 22px 36px -18px #2b105599}
-.site-deck .swiper-slide:nth-child(2) .site-deal{--frame:#ff8fc0}
-.site-deck .swiper-slide:nth-child(3) .site-deal{--frame:#ff8a3d}
-.site-deck .swiper-slide:nth-child(4) .site-deal{--frame:#b79bff}
-.site-deck .swiper-slide:nth-child(5) .site-deal{--frame:#5cc8ff}
-.site-deck .swiper-slide:nth-child(6) .site-deal{--frame:#ff6b5e}
-.site-deal .site-shot{width:100%;aspect-ratio:9/16;border-radius:26px}
-.site-dots{display:flex;justify-content:center;gap:6px;margin-top:22px}
-.site .site-dots button{width:16px;height:16px;margin:0;padding:0;border:3px solid var(--plum);border-radius:99px;background:var(--white);cursor:pointer;transition:width 220ms var(--ease-out),background-color 160ms ease}
-.site .site-dots button[aria-current]{width:36px;background:var(--plum)}
-@media(max-width:799px){.site-deck{max-width:240px}}
 
 /* Logo letters: candy colours, each with a plum outline so they read on yellow. */
-.site .site-word{font-size:1.12em;-webkit-text-stroke:5px var(--plum);paint-order:stroke fill;filter:drop-shadow(0 3px 0 #2b105540)}
-.site-word>span{color:#ff3b6b}
-.site-word>span:nth-child(7n+2){color:#ff8a00}
-.site-word>span:nth-child(7n+3){color:#fff}
-.site-word>span:nth-child(7n+4){color:#19c37d}
-.site-word>span:nth-child(7n+5){color:#2f8cff}
-.site-word>span:nth-child(7n+6){color:#a855f7}
-.site-word>span:nth-child(7n){color:#22d3ee}
-@media(max-width:479px){.site .site-word{font-size:1.05em;-webkit-text-stroke-width:4px}}
 
 /* Preview sound switch, in the floating stack. Only mouse users get previews. */
 .site .site-float button{position:relative;display:none;place-items:center;width:54px;height:54px;margin:0;padding:0;border:3px solid var(--plum);border-radius:50%;background:var(--white);color:var(--plum);cursor:pointer;box-shadow:0 12px 20px -8px #2b1055aa;transition:transform 160ms var(--ease-out),background-color 160ms ease}
@@ -402,15 +368,6 @@
 @media(max-width:799px){.site-door{grid-template-columns:1fr;max-width:460px}.site .site-door .site-form{transform:none!important}.site-steps{grid-template-columns:1fr}}
 
 /* Hero slider controls. The current dot fills as the next card gets closer. */
-.site-controls{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px}
-.site .site-controls .site-dots{margin:0}
-.site .site-step{display:grid;place-items:center;width:40px;height:40px;margin:0;padding:0;border:3px solid var(--plum);border-radius:50%;background:var(--white);color:var(--plum);cursor:pointer;transition:transform 140ms var(--ease-out)}
-.site .site-step svg{width:18px;height:18px;margin:0}
-.site .site-step:active{transform:scale(.9)}
-.site .site-dots button[aria-current]{position:relative;overflow:hidden;background:var(--white)}
-.site-dots button[aria-current]::after{content:"";position:absolute;inset:0;background:var(--plum);transform-origin:left}
-.site-deck.rolling .site-dots button[aria-current]::after{animation:site-fill 4500ms linear both}
-@keyframes site-fill{from{transform:scaleX(0)}}
 .site .site-steps,.site .site-steps li,.site .site-steps i{color:var(--plum)}
 
 
@@ -486,33 +443,10 @@
 .site-facts dd{margin:0;text-align:end;min-width:0;overflow-wrap:anywhere}
 @media(max-width:479px){.site-avatar{width:68px;height:68px;font-size:32px}.site-stats{gap:8px}.site-stats dd{font-size:20px}.site-stats dt{font-size:12px}.site .site-tabs button{padding:6px 10px;font-size:14px}}
 
-/* Hero card: just the picture in its frame, kept narrow so it stays short. */
-.site .site-deck{max-width:307px}
-.site .site-deal{display:block;padding:10px;border-radius:30px}
-.site .site-deck .swiper,.site .site-deck .swiper-slide{border-radius:30px}
-.site-deal .site-shot{border-radius:22px}
-.site .site-deck .swiper-slide{overflow:visible}
-.site-deal{position:relative}
 .site-new{position:absolute;z-index:2;top:-16px;left:50%;translate:-50% 0;rotate:-3deg;padding:5px 16px;background:var(--tomato);color:var(--white);border:3px solid var(--plum);border-radius:999px;font-weight:700;font-size:16px;line-height:1.35;white-space:nowrap;box-shadow:0 4px 0 var(--plum)}
-.site-deal.on .site-new{animation:site-jelly 600ms var(--ease-out) 250ms}
-@media(prefers-reduced-motion:reduce){.site-deal.on .site-new{animation:none}}
-.site .site-deal a.site-play{color:var(--plum)}
-.site .site-controls{gap:8px}
-@media(max-width:799px){.site .site-deck{max-width:260px}}
-/* Six dots need more room than the card is wide on a phone. */
-@media(max-width:799px){.site .site-deck .site-controls{position:relative;left:50%;translate:-50% 0;width:max-content}.site .site-deck .site-step{flex:none}}
 
-/* Hero card: shorter, with a loader until its picture is ready. */
-.site-stage{display:grid;justify-items:center;width:100%;min-width:0}
-.site-deal .site-shot{aspect-ratio:4/5}
-.site-deck .site-controls{min-height:40px}.site-deck>.site-deal{height:auto}
-.site-deal .site-shot{background:var(--sky)}
-.site-deal .site-shot img{transition:opacity 260ms ease}
-.site-deal .site-shot img.waiting{opacity:0}
 .site-loader{position:absolute;top:50%;left:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border:6px solid var(--white);border-top-color:var(--tomato);border-radius:50%;animation:site-spin 800ms linear infinite}
-.site-deck .swiper-slide:not(:first-child) .site-deal{animation:site-fade 320ms ease backwards}
-@keyframes site-fade{from{opacity:0}}
-@media(prefers-reduced-motion:reduce){.site-loader{animation-duration:2400ms}.site-deck .swiper-slide:not(:first-child) .site-deal{animation:none}}
+@media(prefers-reduced-motion:reduce){.site-loader{animation-duration:2400ms}}
 .site .site-coverless{width:38%;height:auto;aspect-ratio:1;color:var(--plum);opacity:.55;stroke-width:1.5}
 /* A single video's page: the player beside its title, on the same yellow as the other pages. */
 .site-hero .site-watch{display:grid;grid-template-columns:minmax(0,352px) minmax(0,1fr);gap:44px;align-items:center}
@@ -604,3 +538,72 @@
   .site .site-head nav a,.site .site-head nav button{display:flex;align-items:center;min-height:48px;padding:4px 18px;border-radius:18px;font-size:18px;text-align:start}
 }
 @media(max-width:799px) and (prefers-reduced-motion:reduce){.site .site-head nav{animation:none}}
+/* Titles of the inner pages (src/Title.tsx). */
+.site .site-title{padding-bottom:.12em}
+.site-hop{display:inline-block;max-width:100%;animation:site-hop 620ms var(--ease-out) backwards}
+.site-hop>span:first-child{display:inline-block;max-width:100%;transition:transform 220ms cubic-bezier(.34,1.56,.64,1),color 160ms ease}
+.site-emoji{display:inline-block;animation:site-emoji 900ms ease-in-out 3 backwards}
+@keyframes site-hop{35%{transform:translateY(-.32em) rotate(-4deg) scale(1.05)}65%{transform:translateY(.05em) rotate(1deg) scale(1.02,.95)}}
+@keyframes site-emoji{25%{transform:rotate(-16deg) scale(1.18)}60%{transform:rotate(14deg) scale(1.1)}}
+@media(hover:hover) and (pointer:fine){.site-hop:hover>span:first-child{color:var(--tomato);transform:translateY(-.12em) rotate(-3deg)}}
+@media(prefers-reduced-motion:reduce){.site-hop,.site-emoji{animation:none}.site-hop:hover>span:first-child{transform:none}}
+.site .site-hero:has(.site-watch) .s1{display:none}
+
+/* Home hero: the four newest videos like a hand of cards, the newest in front. Every card is a link, so nothing has to slide. */
+.site .site-hero .site-home{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;padding-top:52px;padding-bottom:44px}
+.site .site-home .site-headline{font-size:clamp(38px,4.4vw,60px)}
+.site .site-home .site-headline+.site-tagline{display:block;width:max-content;max-width:100%;margin-top:30px;padding:5px 20px;border-radius:14px;background:var(--plum);color:var(--sun);font-size:clamp(20px,2vw,25px);font-weight:800;line-height:1.4;rotate:-1.5deg}
+.site .site-home .site-tagline+p{max-width:46ch;margin-top:20px;font-size:19px}
+.site-hand{display:flex;width:100%;max-width:620px;margin:0 auto;padding:28px 0 22px;list-style:none}
+.site-hand li{--frame:var(--mint);position:relative;z-index:4;flex:none;width:38%;rotate:-5deg;transform-origin:50% 120%;transition:translate 240ms var(--ease-out),rotate 240ms var(--ease-out)}
+.site-hand li+li{margin-left:-17.333%}
+.site-hand li:nth-child(2){--frame:#ff8fc0;z-index:3;rotate:0deg;translate:0 -10px}
+.site-hand li:nth-child(3){--frame:#ff8a3d;z-index:2;rotate:4deg;translate:0 -8px}
+.site-hand li:nth-child(4){--frame:#b79bff;z-index:1;rotate:9deg;translate:0 6px}
+.site-hand a,.site-hand li>.site-shot{display:block;padding:7px;border:4px solid var(--plum);border-radius:26px;background:var(--frame);box-shadow:0 18px 28px -16px #2b105599}
+.site-hand a .site-shot,.site-hand li>.site-shot{aspect-ratio:5/7}
+.site-hand a .site-shot{border:0;border-radius:17px;background:var(--sky);transform:none}
+.site-hand .site-shot img{transition:opacity 260ms ease}.site-hand .site-shot img.waiting{opacity:0}
+.site-hand .site-loader{display:none}
+.site-hand li:not(:first-child) .site-play{display:none}
+.site .site-hand .site-new{top:-20px}
+.site-hand li:focus-within{z-index:5}
+.site-hand li:active{scale:.98}
+@media(hover:hover) and (pointer:fine){.site-hand li:hover{z-index:5;translate:0 -18px;rotate:0deg}}
+@media(max-width:799px){
+  .site .site-hero .site-home{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:30px;padding-bottom:26px}
+  .site-hand{max-width:460px;padding-top:30px}
+  .site .site-home .site-headline{font-size:clamp(30px,9.6vw,54px)}.site .site-hero:has(.site-home) .s3{display:none}
+  .site .site-home .site-actions{gap:10px;margin-top:22px}.site .site-home .site-button{padding-inline:18px;gap:8px;font-size:16px}
+  .site-hand a,.site-hand li>.site-shot{padding:5px;border-width:3px;border-radius:20px}.site-hand a .site-shot{border-radius:13px}
+  .site .site-hand .site-new{font-size:13px;padding:3px 10px;border-width:2px}
+}
+@media(prefers-reduced-motion:reduce){.site-hand li{transition:none}}
+
+/* Finishing: tap areas, one size for small text, and nothing drawn over words. */
+.site .site-hero .s1,.site .site-hero:not(:has(.site-home)) :is(.s2,.s4){display:none}
+.site-head nav a{padding-block:7px}
+.site .site-jump button{min-height:40px}
+.site .site-watch small{font-size:15px}
+.site-crumbs{display:flex;flex-wrap:wrap;margin:0 0 8px;font-size:15px;font-weight:700}
+.site .site-crumbs a{display:inline-flex;align-items:center;min-height:32px;text-decoration:none}
+.site-crumbs a+a::before{content:"";width:7px;height:7px;margin:0 10px 0 8px;border:solid var(--plum);border-width:2.5px 2.5px 0 0;rotate:45deg}
+.site .site-foot nav a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0}
+.site .site-foot nav:first-of-type{display:grid;grid-template-columns:repeat(2,max-content);gap:0 36px;align-content:start}
+.site .site-foot nav:first-of-type h2{grid-column:1/-1}
+.site .site-foot a:focus-visible,.site footer small :focus-visible{outline-color:var(--sun)}
+.site-stories{grid-template-columns:repeat(auto-fill,minmax(min(100%,196px),1fr))}
+@media(max-width:799px){.site-item>.site-like{width:40px;height:40px}
+  /* A video page is for watching and reading: the round links would cover the ends of its lines. */
+  .site:has(.site-watch) .site-float>a{display:none}}
+@media(max-width:479px){.site-stories{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* The logo: the boy in his circle, and the name in the round letters of the logo picture, yellow and white on dark blue with a white edge. */
+@font-face{font-family:Fredoka;font-weight:700;font-display:swap;src:url("./fonts/fredoka-logo.woff2") format("woff2")}
+.site .site-mark{width:58px;height:58px;border-radius:50%}
+.site .site-word{font:700 1.2em/1 Fredoka,"Baloo 2",system-ui,sans-serif;letter-spacing:.02em;-webkit-text-stroke:8px #1b085f;paint-order:stroke fill;filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)}
+.site .site-word>span{color:var(--white)}
+.site .site-word>.first{color:#ffd21a}
+.site .site-badge{display:block;width:150px;height:auto}
+@media(max-width:799px){.site .site-mark{width:46px;height:46px}.site .site-word{-webkit-text-stroke-width:7px}}
+@media(max-width:359px){.site .site-mark{width:38px;height:38px}.site .site-word{-webkit-text-stroke-width:6px}}
