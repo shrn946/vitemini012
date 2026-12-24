@@ -35,7 +35,7 @@ function setup(saved: string[], posts: { id: string; type: string }[]) {
     insert: async ({ id, data }: any) => rows[name][id] ? { error: { code: '23505' } } : (rows[name][id] = { data }, { error: null }),
     select: () => {
       // The question about deleted posts has its own test, so it finds nothing here.
-      const q: any = { eq: () => q, gt: () => q, lte: () => q, limit: async () => ({ data: [], error: null }), in: async (_: string, ids: string[]) => ({ data: ids.filter(i => rows[name][i]).map(id => ({ id, data: rows[name][id].data })), error: null }) };
+      const q: any = { eq: () => q, gt: () => q, lte: () => q, lt: () => q, is: () => q, not: () => q, order: () => q, limit: async () => ({ data: [], error: null }), in: async (_: string, ids: string[]) => ({ data: ids.filter(i => rows[name][i]).map(id => ({ id, data: rows[name][id].data })), error: null }) };
       return q;
     }
   });

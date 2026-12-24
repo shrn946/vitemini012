@@ -18,7 +18,11 @@ function setup(saved: Record<string, object>, listed: Record<string, string>, al
       eq: () => q,
       gt: (_: string, v: string) => (list = list.filter(r => r.data.published > v), q),
       lte: (_: string, v: string) => (list = list.filter(r => r.data.published <= v), q),
-      limit: async () => ({ data: list, error: null })
+      lt: (_: string, v: string) => (list = list.filter(r => r.data.published < v), q),
+      is: () => (list = list.filter(r => !r.data.deleted), q),
+      not: () => (list = list.filter(r => r.data.video), q),
+      order: () => (list.sort((a, b) => b.data.published.localeCompare(a.data.published)), q),
+      limit: async (n: number) => ({ data: list.slice(0, n), error: null })
     };
     return q;
   };
@@ -68,5 +72,30 @@ test('a restored video comes back, one deleted in the admin app does not, and a 
   const x = setup({ p_1: { published: day(1), deleted: true, gone: 'x', title: 'Back' }, p_2: { published: day(2), deleted: true }, p_3: { published: new Date().toISOString() } }, { p_1: day(1), p_2: day(2) }, { p_3: 100 });
   assert.equal(await checkGone(x.s, later()), 1);
   assert.deepEqual(x.rows.facebook_posts.p_1.data, { published: day(1), title: 'Back' });
-  assert.deepEqual([x.deleted(), x.asked], [['p_2'], []]);
+  assert.deepEqual([x.deleted(), x.asked], [['p_2'], ['p_1']]);
+});
+test('a deleted Reel goes although Facebook still lists its post, and comes back only when the video does', async () => {
+  const saved = Object.fromEntries([1, 2, 3].map(n => ['p_' + n, { published: day(n), video: '90' + n }])), alone: Record<string, number> = { 902: 100 };
+  const x = setup(saved, { p_1: day(1), p_2: day(2), p_3: day(3) }, alone);
+  assert.equal(await checkGone(x.s, later()), 1);
+  assert.deepEqual(x.deleted(), ['p_2']);
+  assert.equal(await checkGone(x.s, later()), 0);
+  delete alone['902'];
+  assert.equal(await checkGone(x.s, later()), 1);
+  assert.deepEqual(x.deleted(), []);
+});
+test('videos stay when none of them can be read, or when Facebook refuses for another reason', async () => {
+  const saved = Object.fromEntries([1, 2, 3].map(n => ['p_' + n, { published: day(n), video: '90' + n }])), listed = { p_1: day(1), p_2: day(2), p_3: day(3) };
+  for (const alone of [{ 901: 100, 902: 100, 903: 100 }, { 902: 10 }, { 902: 190 }]) {
+    const x = setup(saved, listed, alone as Record<string, number>);
+    assert.equal(await checkGone(x.s, later()), 0);
+    assert.deepEqual(x.deleted(), []);
+  }
+});
+test('every older video is asked about in turn', async () => {
+  const n = Array.from({ length: 55 }, (_, i) => i + 1);
+  const x = setup(Object.fromEntries(n.map(i => ['p_' + i, { published: day(i), video: String(900 + i) }])), Object.fromEntries(n.map(i => ['p_' + i, day(i)])), { 901: 100 });
+  for (let i = 0; i < 4; i++) await checkGone(x.s, later());
+  assert.deepEqual(x.deleted(), ['p_1']);
+  assert.equal(new Set(x.asked).size, 55);
 });

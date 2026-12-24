@@ -5,8 +5,9 @@ Newest information first. Last updated 2026-12-24.
 ## 2026-12-24: videos deleted on Facebook leave the website
 
 - Before, only a deletion in the admin app was noticed. Now every check for new posts (a visit, at most every 2 minutes, and the schedule every 15 minutes) also looks for deleted ones: `checkGone` in `server/gone.ts`.
-- It compares the newest 100 posts, plus one older group of 100 that moves on each time. Its place is kept in `sync_jobs` under `<page>:gone`.
-- A post goes only if it is missing from Facebook's list and Facebook answers error 100 for the post itself. It is marked `deleted` and `gone`, and a copy goes to Deleted history. If it is restored on Facebook, it comes back.
+- Facebook keeps the post of a deleted Reel in its list for a while (seen live), so the video itself is asked about: the newest 20 at every check and 10 older ones in turn, all of them in about a day. Error 100 means it is gone. If no video at all can be read, nothing is removed.
+- Posts missing from Facebook's list (also pictures) are found by comparing the newest 100, plus one older group of 100 that moves on each time. They go only if Facebook answers error 100 for the post too.
+- The places are kept in `sync_jobs` under `<page>:gone`. A removed post is marked `deleted` and `gone`, and a copy goes to Deleted history. If it is restored on Facebook, it comes back.
 - The page then answers 404 and leaves the lists, categories and sitemap. `forget` in `server/cached.ts` clears Vercel's copies by tag (`@vercel/functions`). A visitor's own browser may keep a picture for up to a day.
 
 ## 2026-12-24: no Urdu script on the website
