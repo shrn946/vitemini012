@@ -2,6 +2,11 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-24: Analytics page and link maker
+
+- New **Analytics** page in the admin app with a button to Google Analytics, a short guide to its reports, and a link maker. The numbers stay in Google Analytics, because the owner did not want to add an API key.
+- The link maker adds `utm_` notes to a link, so Google Analytics knows where it was placed. Old video addresses keep these notes when they forward to the new address.
+
 ## 2026-12-24: videos deleted on Facebook leave the website
 
 - Before, only a deletion in the admin app was noticed. Now every check for new posts (a visit, at most every 2 minutes, and the schedule every 15 minutes) also looks for deleted ones: `checkGone` in `server/gone.ts`.

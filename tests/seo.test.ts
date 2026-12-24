@@ -157,6 +157,8 @@ test('with SEO off a video page opens but is hidden from Google, and nothing is 
   assert.doesNotMatch(off.body, /canonical|ld\+json|og:url/);
   const old = await ask('kind=video&slug=ice-cream-ka-bill-aaya-122135638455421310');
   assert.deepEqual([old.status, old.headers.Location], [301, '/video/' + slug]);
+  const noted = await ask('kind=video&slug=ice-cream-ka-bill-aaya-122135638455421310&utm_source=facebook&utm_campaign=comment&other=1');
+  assert.equal(noted.headers.Location, '/video/' + slug + '?utm_source=facebook&utm_campaign=comment');
   for (const q of ['kind=sitemap', 'kind=robots', 'kind=video&slug=x-99999']) assert.equal((await ask(q)).status, 404, q);
   settings = { seo: true, domain: 'minigiggles.com' };
   const on = await ask('kind=video&slug=' + slug);

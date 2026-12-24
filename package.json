@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "lint": "eslint src api server tests",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/match.test.ts tests/security.test.ts tests/export.test.ts tests/schedule.test.ts tests/refresh.test.ts tests/comments.test.ts tests/upload.test.ts tests/find.test.ts tests/seo.test.ts tests/texts.test.ts tests/mail.test.ts tests/apps.test.ts tests/gone.test.ts"
+    "test": "node --import tsx --test tests/match.test.ts tests/security.test.ts tests/export.test.ts tests/schedule.test.ts tests/refresh.test.ts tests/comments.test.ts tests/upload.test.ts tests/find.test.ts tests/seo.test.ts tests/texts.test.ts tests/mail.test.ts tests/apps.test.ts tests/gone.test.ts tests/links.test.ts"
   },
   "dependencies": {
     "@radix-ui/react-dropdown-menu": "^2.3.1",

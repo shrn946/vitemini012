@@ -77,7 +77,11 @@ export default async function seoPages(req: Req, res: Res) {
     res.setHeader('Vercel-Cache-Tag', tagOf(row.id));
     if (kind === 'video') {
       const post = publicPost(row.id, row.data);
-      if ('/video/' + slug !== post.page) return go(301, post.page!, page);
+      if ('/video/' + slug !== post.page) {
+        // The notes of the link maker go along, so Google Analytics still learns where the visitor came from.
+        const notes = new URLSearchParams([...asked].filter(([name]) => name.startsWith('utm_'))).toString();
+        return go(301, post.page! + (notes && '?' + notes), page);
+      }
       const older = await posts().lt('data->>published', post.published || '').order('data->>published', { ascending: false }).limit(4),
         newer = await posts().gt('data->>published', post.published || '').order('data->>published').limit(4);
       if (older.error || newer.error) throw Error('Database read failed');
