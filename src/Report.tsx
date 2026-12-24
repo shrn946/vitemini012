@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Film, FolderOpen, Search, X } from 'lucide-react';
-import Upload, { Cover, digest, JobActions, moment, pageName, plan, sendVideo, switchedOff, waiting, When } from './Upload';
+import Upload, { Cover, digest, JobActions, moment, pageName, plan, sendVideo, switchedOff, TopicPick, waiting, When } from './Upload';
 import { call, db, remove, save, useRows, type Row } from './data';
 import { download, toCsv } from './export';
 import type { Clip, Settings } from './match';
@@ -231,6 +231,7 @@ function Details({ config, jobs, line: l, picture, folder, owner, status, run, b
       <h3>{again ? 'Upload again' : 'Upload to ' + (page || 'Facebook')}</h3>
       <label>Title<input dir="auto" maxLength={200} value={name} onChange={e => rename(e.target.value)} /></label>
       <label>Description and tags<textarea dir="auto" rows={3} maxLength={4500} value={text} onChange={e => write(e.target.value)} /></label>
+      <TopicPick title={name} text={text} write={write} />
       <Cover url={url} cover={cover} set={pickCover} status={status} />
       <When due={due} set={set} config={config} jobs={jobs} />
       <Button disabled={busy || !!locked} onClick={upload}>{due !== undefined ? 'Schedule on Facebook' : again ? 'Upload again as a new post' : 'Upload to Facebook'}</Button>

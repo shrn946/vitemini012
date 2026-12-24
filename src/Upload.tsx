@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarClock, Upload as Up, X } from 'lucide-react';
+import { CalendarClock, Film, Upload as Up, X } from 'lucide-react';
 import { call, db, type Row } from './data';
 import type { Settings } from './match';
 import { localTime, nextSlot, toUTC } from './schedule';
 import { stills } from './scanner';
 import { stage } from './stage';
+import { tagsOf, topics, topicsOf } from '../server/topics';
 import type { Run } from './ui';
 import { Badge } from './components/ui/badge';
 import { Button } from './components/ui/button';
@@ -67,6 +68,20 @@ export function Cover({ url, cover, set, status }: { url: string; cover: string;
       <div>{images.map((image, i) => <button type="button" key={i} aria-label={'Cover ' + (i + 1)} aria-pressed={image === cover} onClick={() => set(image)}><img src={image} alt="" /></button>)}</div>
       <small>{status?.granted?.includes('pages_manage_engagement') ? 'Picked automatically. Press another picture to change it.' : 'Picked automatically. Facebook asks for one more permission before it accepts a cover: press Allow commenting in Settings, Facebook Integration. Until then Facebook may use its own.'}</small>
     </>}
+  </fieldset>;
+}
+// A topic is chosen by its hashtag, so it is part of the post and the website reads it from there.
+export function TopicPick({ title, text, write, disabled }: { title: string; text: string; write: (text: string) => void; disabled?: boolean }) {
+  const byTitle = topicsOf({ title, description: '' });
+  return <fieldset className="topics">
+    <legend>Pick a topic</legend>
+    <div>{topics.map(topic => {
+      const own = tagsOf(topic, text), fixed = !own.length && byTitle.includes(topic);
+      return <button type="button" key={topic.slug} disabled={disabled || fixed} title={fixed ? 'Chosen by a word in the title' : '#' + topic.tag} aria-pressed={own.length > 0 || fixed} onClick={() => write(own.length
+        ? text.split(/(#[\p{L}\p{N}_]+)/u).filter(part => !own.includes(part)).join('').replace(/ {2,}/g, ' ').trim()
+        : (text.trimEnd() + ' #' + topic.tag).trimStart())}>{topic.name}</button>;
+    })}</div>
+    <small>Adds a hashtag, so the video shows on that topic page of the website. One or two are enough.</small>
   </fieldset>;
 }
 type Answer = { state?: string; message?: string };
@@ -145,12 +160,20 @@ function Form({ owner, status, config, jobs, run, busy, banner, close }: Shared 
     [text, write] = useState('#MiniGiggles'),
     [due, set] = useState<string>(),
     [cover, choose] = useState(''),
-    [step, tell] = useState('');
+    [step, tell] = useState(''),
+    [over, hover] = useState(false);
   useEffect(() => dialog.current?.showModal(), []);
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url);
   }, [url]);
   const page = pageName(status);
+  const take = (f?: File) => {
+    if (!f) return;
+    pick(f);
+    measure(undefined);
+    fault(false);
+    show(URL.createObjectURL(f));
+  };
   // Facebook's own rules for a Reel. Checking here saves a long upload that it would refuse.
   const wrong = !size ? '' : size.seconds < 3 || size.seconds > 90.5 ? 'Facebook accepts Reels of 3 to 90 seconds. This video is ' + Math.round(size.seconds) + ' seconds.'
     : Math.min(size.width, size.height) < 540 ? 'Facebook needs at least 540 × 960 pixels. This video is ' + size.width + ' × ' + size.height + '.' : '';
@@ -168,37 +191,47 @@ function Form({ owner, status, config, jobs, run, busy, banner, close }: Shared 
       tell('');
     }
   });
-  return <dialog ref={dialog} onCancel={e => {
+  return <dialog ref={dialog} className="uploader" aria-labelledby="uploader" onCancel={e => {
     e.preventDefault();
     if (!step) close();
   }}>
-    <div className="row between"><h2>Upload from PC</h2><button aria-label="Close" disabled={!!step} onClick={close}><X /></button></div>
-    {banner}
-    <div className="pair">
-      <article>
-        <h3>Your video</h3>
-        {url && <video controls src={url} onLoadedMetadata={e => measure({ seconds: e.currentTarget.duration, width: e.currentTarget.videoWidth, height: e.currentTarget.videoHeight })} onError={() => fault(true)} />}
-        <label>{file ? 'Choose another video' : 'Choose a video'}<input type="file" disabled={!!step} accept="video/mp4,video/quicktime,video/webm,.m4v" onChange={e => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          pick(f);
-          measure(undefined);
-          fault(false);
-          show(URL.createObjectURL(f));
-        }} /></label>
-        {file && <small>{(file.size / 1048576).toFixed(1)} MB{size && ' · ' + Math.round(size.seconds) + 's · ' + size.width + ' × ' + size.height}</small>}
-        <Cover url={url} cover={cover} set={choose} status={status} />
+    <header>
+      <div><h2 id="uploader">Upload a video</h2><small>It goes to {page ? 'the Facebook Page ' + page : 'your Facebook Page'}, and then shows on the website by itself.</small></div>
+      <button aria-label="Close" disabled={!!step} onClick={close}><X /></button>
+    </header>
+    <div className="uploader-body">
+      {banner}
+      <div className="uploader-film">
+        {url
+          ? <video controls loop playsInline src={url} onLoadedMetadata={e => measure({ seconds: e.currentTarget.duration, width: e.currentTarget.videoWidth, height: e.currentTarget.videoHeight })} onError={() => fault(true)} />
+          : null}
+        <label className={(url ? 'again' : 'drop') + (over ? ' over' : '')} onDragOver={e => {
+          e.preventDefault();
+          hover(true);
+        }} onDragLeave={() => hover(false)} onDrop={e => {
+          e.preventDefault();
+          hover(false);
+          const f = e.dataTransfer.files[0];
+          if (!step && f && /^video\//.test(f.type)) take(f);
+        }}>
+          {url ? 'Choose another video' : <><Film /><b>Choose a video</b><small>or drop it here. MP4 or MOV, upright, 3 to 90 seconds.</small></>}
+          <input type="file" disabled={!!step} accept="video/mp4,video/quicktime,video/webm,.m4v" onChange={e => take(e.target.files?.[0])} />
+        </label>
+        {file && <small className="about"><b>{file.name}</b>{(file.size / 1048576).toFixed(1)} MB{size && ' · ' + Math.round(size.seconds) + 's · ' + size.width + ' × ' + size.height}</small>}
         {unreadable && <small>This browser cannot play the file, so its length and size were not checked. Facebook will check them.</small>}
-      </article>
-      <article>
-        <h3>Post on {page || 'Facebook'}</h3>
-        <label>Title<input dir="auto" maxLength={200} value={name} onChange={e => rename(e.target.value)} /></label>
-        <label>Description and tags<textarea dir="auto" rows={3} maxLength={4500} value={text} onChange={e => write(e.target.value)} /></label>
+      </div>
+      <div className="uploader-text">
+        <label>Title<input dir="auto" maxLength={200} placeholder="What happens in the video?" value={name} disabled={!!step} onChange={e => rename(e.target.value)} /></label>
+        <label>Description and tags<textarea dir="auto" rows={3} maxLength={4500} value={text} disabled={!!step} onChange={e => write(e.target.value)} /></label>
+        <TopicPick title={name} text={text} write={write} disabled={!!step} />
+        <Cover url={url} cover={cover} set={choose} status={status} />
         <When due={due} set={set} config={config} jobs={jobs} />
-        <Button disabled={busy || !!locked} onClick={upload}>{due === undefined ? 'Upload to Facebook' : 'Schedule on Facebook'}</Button>
-        {locked && <small role="status">{locked}</small>}
-        {step && <p role="status">{step}</p>}
-      </article>
+      </div>
     </div>
+    <footer>
+      <p role="status">{step || locked}</p>
+      <button disabled={!!step} onClick={close}>Cancel</button>
+      <Button disabled={busy || !!locked} onClick={upload}><Up />{due === undefined ? 'Upload to Facebook' : 'Schedule on Facebook'}</Button>
+    </footer>
   </dialog>;
 }

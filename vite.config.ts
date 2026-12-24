@@ -52,7 +52,7 @@ export default defineConfig({
  resolve:{alias:offline?{recharts:resolve('src/chartFallback.tsx'),stream:resolve('src/browserStream.ts')}:{}},
  plugins:[react(),tailwind(),api,videos,pages],
  // The public video feed is borrowed from the live site.
- server:{proxy:Object.fromEntries(['/api/site','/picture/','/cover/','/clip/'].map(p=>[p,{target:live,changeOrigin:true}]))},
+ server:{proxy:Object.fromEntries(['/api/site','/api/contact','/picture/','/cover/','/clip/'].map(p=>[p,{target:live,changeOrigin:true}]))},
  worker:{format:'es'},
  // The video pages come from the server (server/seo.ts), so the names of the first script and stylesheet never change.
  build:{rollupOptions:{output:{entryFileNames:'assets/app.js',assetFileNames:a=>a.names?.includes('index.css')?'assets/app.css':'assets/[name]-[hash][extname]',manualChunks(id){

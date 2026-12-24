@@ -1,6 +1,6 @@
 import { graph, type Req, type Res } from '../server/core.js';
 import { allPosts, publicPage, publicPost, seoOf } from '../server/public.js';
-import { playable, robots, sitemap, storyPage, topicPage, videoPage } from '../server/seo.js';
+import { robots, sitemap, storyPage, topicPage, videoPage } from '../server/seo.js';
 import { storyAt } from '../server/stories.js';
 import { inTopic, topicAt } from '../server/topics.js';
 // /video/…, /topic/…, /story/…, /cover/….jpg, /clip/….mp4, /picture/….jpg, /sitemap.xml and /robots.txt. Until SEO is on in Settings the last two answer 404,
@@ -69,12 +69,11 @@ export default async function seoPages(req: Req, res: Res) {
     if (kind === 'video') {
       const post = publicPost(row.id, row.data);
       if ('/video/' + slug !== post.page) return go(301, post.page!, page);
-      const embed = playable(post);
       const older = await posts().lt('data->>published', post.published || '').order('data->>published', { ascending: false }).limit(4),
         newer = await posts().gt('data->>published', post.published || '').order('data->>published').limit(4);
       if (older.error || newer.error) throw Error('Database read failed');
       const more = [...newer.data.reverse(), ...older.data].filter(r => !r.data.deleted && r.data.url && r.data.thumb).map(r => publicPost(r.id, r.data));
-      return end(200, 'text/html; charset=utf-8', videoPage(post, more, site.page.name, seo, await embed), page);
+      return end(200, 'text/html; charset=utf-8', videoPage(post, more, site.page.name, seo), page);
     }
     const video = /^\d+$/.test(row.data.video || '') ? row.data.video as string : '';
     if (kind === 'clip') {

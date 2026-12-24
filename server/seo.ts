@@ -44,17 +44,6 @@ export function videoPath(p: { id: string; title: string }) {
 const pathOf = (p: Post) => p.page ?? videoPath(p);
 export const coverPath = (id: string) => '/cover/' + number(id) + '.jpg';
 export const clipPath = (id: string) => '/clip/' + number(id) + '.mp4';
-// Facebook's own player, so a play happens at Facebook and not in a copy of the file.
-export const playerUrl = (p: Post) => 'https://www.facebook.com/plugins/video.php?' + new URLSearchParams({ href: p.url, show_text: 'false', width: '352', height: '626' });
-// Facebook refuses to show a video elsewhere in its first hours. It then answers with a short page without any video in it.
-export async function playable(p: Post) {
-  try {
-    const r = await fetch(playerUrl(p), { signal: AbortSignal.timeout(6000) });
-    return r.ok && /playable_url|hd_src|\.mp4|browser_native/i.test(await r.text());
-  } catch {
-    return false;
-  }
-}
 const iso = (d?: string) => d && !Number.isNaN(Date.parse(d)) ? new Date(d).toISOString() : undefined;
 export function about(p: Post, name: string) {
   const text = clean(p.description.replace(/#[\p{L}\d_]+/gu, ' '));
@@ -77,7 +66,7 @@ const top = (name: string) => `<header><a class="name" href="/" aria-label="${es
 const chips = (list: Topic[]) => `<p class="chips">${list.map(t => `<a href="/topic/${t.slug}">${esc(t.name)}</a>`).join('')}</p>`;
 const cards = (list: Post[]) => `<ul>${list.map(m => `<li><a href="${esc(pathOf(m))}"><img loading="lazy" alt="" src="${coverPath(m.id)}">${esc(cut(clean(m.title), 70))}</a></li>`).join('')}</ul>`;
 // The page is complete on its own, for Google and for slow connections. The full site then takes its place (src/main.tsx).
-export function videoPage(p: Post, more: Post[], name: string, seo: Seo | null, embed = false) {
+export function videoPage(p: Post, more: Post[], name: string, seo: Seo | null) {
   // Without SEO the page can be looked at, but it tells Google not to list it and names no address of its own.
   const site = seo ? 'https://' + seo.domain : '',
     link = site + pathOf(p),
@@ -92,9 +81,7 @@ export function videoPage(p: Post, more: Post[], name: string, seo: Seo | null, 
     thumbnailUrl: [site + coverPath(p.id)],
     uploadDate: date,
     duration: p.duration ? 'PT' + Math.max(1, Math.round(p.duration)) + 'S' : undefined,
-    // The file itself is for Google, which cannot read Facebook's player.
     contentUrl: site + clipPath(p.id),
-    embedUrl: embed ? playerUrl(p) : undefined,
     url: link,
     publisher: { '@type': 'Organization', name, url: site + '/', sameAs: ['https://www.facebook.com/theminigiggles'] }
   };
@@ -103,13 +90,10 @@ export function videoPage(p: Post, more: Post[], name: string, seo: Seo | null, 
 ${!seo ? '' : `<meta property="og:type" content="video.other"><meta property="og:site_name" content="${esc(name)}"><meta property="og:title" content="${esc(heading)}"><meta property="og:description" content="${esc(text)}"><meta property="og:url" content="${esc(link)}"><meta property="og:image" content="${esc(site + coverPath(p.id))}"><meta name="twitter:card" content="summary_large_image">`}
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">${seo ? `<script type="application/ld+json">${json(data)}</script>` : ''}
 ${files}</head>
-<body><div id="root">${top(name)}<main><div class="hero"><div class="wrap watch"><div>${embed
-    // Facebook's player starts with the full site, so it is not loaded twice. Without scripts it is here.
-    ? `<noscript><iframe class="player" title="${esc(heading)}" src="${esc(playerUrl(p))}" allowfullscreen></iframe></noscript><img class="player" alt="" src="${coverPath(p.id)}">`
-    : `<video class="player" controls playsinline preload="none" poster="${coverPath(p.id)}" src="${clipPath(p.id)}"></video>`}<a class="button fan" href="https://www.facebook.com/theminigiggles" rel="noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>Follow us on Facebook</a></div>
+<body><div id="root">${top(name)}<main><div class="hero"><div class="wrap watch"><div><video class="player" controls loop playsinline preload="none" poster="${coverPath(p.id)}" src="${clipPath(p.id)}"></video><a class="button fan" href="https://www.facebook.com/theminigiggles" rel="noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>Follow us on Facebook</a></div>
 <div><h1 dir="auto">${esc(p.title)}</h1>${date ? `<p><time datetime="${date}">${new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time></p>` : ''}<p dir="auto">${esc(p.description)}</p><a class="button" href="${esc(p.url)}" rel="noreferrer">Watch on Facebook</a>${storyOf(p) ? ` <a class="button" href="/story/${storyOf(p)!.slug}">Read the story</a>` : ''}${topicsOf(p).length ? chips(topicsOf(p)) : ''}</div></div></div>
 ${more.length ? `<div class="wrap"><h2>More giggles</h2>${cards(more)}</div>` : ''}</main></div>
-<script type="application/json" id="watch">${json({ name, video: card(p), more: more.map(card), player: embed ? playerUrl(p) : '' })}</script></body></html>`;
+<script type="application/json" id="watch">${json({ name, video: card(p), more: more.map(card) })}</script></body></html>`;
 }
 // One page per topic: an introduction, its newest videos and links to the other topics. `list` holds all its videos, newest first.
 export function topicPage(topic: Topic, list: Post[], name: string, seo: Seo | null) {

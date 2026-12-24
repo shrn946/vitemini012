@@ -146,6 +146,17 @@
 .site-subscribe.site-subscribe{margin:0;border:0;border-top:4px solid var(--plum);border-radius:0;box-shadow:none;background:var(--sun);text-align:center;padding:48px 4%}
 .site-subscribe form{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:20px}
 .site-subscribe input{width:min(100%,320px)}
+/* The form on the Contact page: two columns, one on a phone. */
+.site-write.site-write{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;max-width:none;box-shadow:0 22px 34px -22px #2b1055aa}
+.site .site-write h2,.site .site-write>p,.site-write .wide{grid-column:1/-1}
+.site .site-write p{margin:0}
+.site-write p:empty{display:none}
+.site .site-write label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.site-write :is(input,select,textarea){width:100%;margin:0}
+.site-write :is(select,textarea){font:600 18px "Baloo 2",system-ui,sans-serif;color:var(--plum);background:var(--white);border:3px solid var(--plum);border-radius:24px;padding:8px 18px}
+.site-write textarea{min-height:150px;resize:vertical}
+.site-write .site-button{justify-self:start}
+@media(max-width:599px){.site-write.site-write{grid-template-columns:1fr;padding:20px}.site .site-write .site-button{justify-self:stretch;justify-content:center}}
 .site-trap{position:absolute;left:-9999px}
 .site .site-toast{position:fixed;z-index:9;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:90vw;margin:0;padding:10px 20px;border-radius:99px;background:var(--plum);color:var(--white);font-size:16px}
 @media(prefers-reduced-motion:reduce){.site-item>.site-like{animation:none!important}}
@@ -505,6 +516,12 @@
 .site-hero .site-watch{display:grid;grid-template-columns:minmax(0,352px) minmax(0,1fr);gap:44px;align-items:center}
 .site-rise.site-watch>*{animation:none}
 .site .site-player{display:block;width:100%;height:auto;max-width:352px;max-height:none;aspect-ratio:352/626;object-fit:cover;margin:0 auto;background:var(--plum);border:0;border-radius:28px;box-shadow:0 0 0 4px var(--plum),0 14px 30px #2b105533}
+.site .site-film{position:relative;max-width:352px;margin:0 auto}
+.site .site-start{position:absolute;inset:0;margin:auto;display:grid;place-items:center;width:84px;height:84px;padding:0;border:4px solid var(--plum);border-radius:50%;background:var(--sun);color:var(--plum);transition:transform 160ms var(--ease-out)}
+.site .site-start svg{width:36px;height:36px;margin-left:5px;fill:currentColor}
+.site .site-start:active{transform:scale(.94)}
+.site .site-unmute{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border:3px solid var(--plum);border-radius:99px;background:var(--white);color:var(--plum);font:800 16px "Baloo 2",system-ui,sans-serif;white-space:nowrap}
+@media(hover:hover){.site .site-start:hover{background:var(--white)}.site .site-unmute:hover{background:var(--sun)}}
 .site .site-button.site-fan{display:flex;justify-content:center;max-width:360px;margin:20px auto 0;background:#1259c3;color:var(--white)}.site .site-fan svg{width:22px;height:22px}
 @media(hover:hover){.site .site-button.site-fan:not(.hot):not([aria-pressed=true]):hover{background:#0d469b}}
 .site .site-watch h1{font-size:clamp(28px,3.6vw,46px);line-height:1.15;margin:0 0 12px;text-wrap:balance}
@@ -575,3 +592,13 @@
 .site .site-policy li{margin-top:4px;color:var(--plum)}
 .site .site-policy p a{color:var(--plum);font-weight:700}
 .site footer small a{color:inherit}
+/* The menu on a phone: a button that opens a card under the header. */
+.site .site-burger{display:none}
+@media(max-width:799px){
+  .site .site-head{grid-template-columns:1fr auto auto}
+  .site .site-burger{display:inline-flex;grid-row:1;grid-column:3;margin:0;min-height:44px;padding:5px 16px;gap:8px;font-size:16px}
+  .site .site-head nav{display:none;position:absolute;z-index:1;top:calc(100% + 10px);right:0;width:min(280px,100%);flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;padding:10px;border-width:4px;border-radius:26px;box-shadow:0 22px 34px -14px #2b105599;transform-origin:top right;animation:site-menu 180ms var(--ease-out)}
+  .site .site-head nav.open{display:flex}
+  .site .site-head nav a,.site .site-head nav button{display:flex;align-items:center;min-height:48px;padding:4px 18px;border-radius:18px;font-size:18px;text-align:start}
+}
+@media(max-width:799px) and (prefers-reduced-motion:reduce){.site .site-head nav{animation:none}}

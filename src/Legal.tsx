@@ -1,3 +1,4 @@
+import ContactForm from './ContactForm';
 // The Contact and Terms pages. Keep the terms true, and change the date with them.
 export const termsDate = '24 December 2026';
 const mail = 'hello@theminigiggles.com';
@@ -6,16 +7,16 @@ const Page = ({ to, children }: { to: string; children: string }) => <a href={to
 
 export function Contact({ facebook }: { facebook: string }) {
   return <div className="site-wrap site-policy">
-    <h2>Send us an email</h2>
+    <ContactForm />
+    <h2>Or send an email</h2>
     <p>Write to <Mail />, in English or in Urdu.</p>
-    <p><a className="site-button hot" href={'mailto:' + mail}>Write an email</a></p>
     <h2>Send us a message on Facebook</h2>
     <p>You can also reach us on <Page to={facebook}>our Facebook Page</Page>. Comments under a video are fine for a joke, but a message is better for a question.</p>
     <h2>What to write</h2>
     <ul>
       <li><strong>Something does not work:</strong> tell us which page it is, and whether you use a phone or a computer.</li>
       <li><strong>An idea for a video or a story:</strong> we would love to hear it. A line that your own family laughs about is a good start.</li>
-      <li><strong>Your account or our emails:</strong> write from the address you used here. Never send us your password.</li>
+      <li><strong>Your account or our emails:</strong> give the email address you used here. Never send us your password.</li>
       <li><strong>Our videos, stories or pictures:</strong> if you want to use one, or if you think that one of them uses something of yours, send us its link.</li>
       <li><strong>Working together:</strong> tell us who you are and what you have in mind.</li>
     </ul>

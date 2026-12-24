@@ -2,7 +2,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { letter } from '../server/letter.ts';
 import site from '../api/site.ts';
-import { leaveLink, leaving, removeSubscriber, sendAll, welcome, subscribers, test as trial } from '../server/mail.ts';
+import { contact, leaveLink, leaving, removeSubscriber, sendAll, welcome, subscribers, test as trial } from '../server/mail.ts';
 // The database client asks for a WebSocket, which Node 20 lacks.
 (globalThis as any).WebSocket ??= class {};
 const real = globalThis.fetch;
@@ -171,6 +171,39 @@ test('signing up twice sends one welcome email, a failed one keeps the address, 
   assert.match((await ask('POST', link))[1], /You are unsubscribed/);
   assert.ok(!rows.has('a@x.y'));
   assert.equal((await ask('POST', link + 'x'))[0], 400);
+});
+test('the contact form reaches our inbox, with limits, and a failed one can be sent again', async () => {
+  Object.assign(process.env, { TOKEN_ENCRYPTION_KEY: 'k' });
+  const r = fake([]);
+  let rows: string[] = [];
+  const db = () => ({
+    from: (table: string) => table === 'facebook_connections'
+      ? { select: () => ({ eq: () => ({ limit: async () => ({ data: [{ owner: 'o' }] }) }) }) }
+      : {
+        insert: async ({ id, data }: any) => (assert.ok(!JSON.stringify([id, data]).includes('a@x.com')), rows.push(id), {}),
+        delete: () => ({ eq: () => ({ eq: async (_: string, id: string) => (rows = rows.filter(x => x !== id), {}) }) }),
+        select: () => ({ eq: () => ({ like: (_: string, p: string) => ({ gte: async () => ({ count: rows.filter(x => x.startsWith(p.slice(0, -1))).length }) }) }) })
+      }
+  }) as any;
+  const good = { name: 'Sana', email: 'a@x.com', topic: 'A question', message: 'Hi <b>\nسلام', website: '' };
+  assert.equal(await contact(db, good), 'sent');
+  assert.deepEqual([r.mails[0].to, r.mails[0].reply_to, r.mails[0].subject, r.mails[0].html], [['hello@theminigiggles.com'], 'a@x.com', 'Contact form: A question (Sana)', undefined]);
+  assert.ok(r.mails[0].text.includes(good.message));
+  for (const bad of [undefined, {}, { ...good, message: ' ' }, { ...good, email: 'a@x.com,b@x.com' }, { ...good, name: 'a\nBcc: b@x.com' }, { ...good, message: 'x'.repeat(4001) }, { ...good, name: ['x'] }]) assert.equal(await contact(db, bad), 'invalid');
+  assert.equal(await contact(db, { ...good, website: 'x' }), 'sent');
+  assert.deepEqual([r.mails.length, rows.length], [1, 1]);
+  await contact(db, good);
+  await contact(db, { ...good, email: 'A@x.com' });
+  assert.equal(await contact(db, good), 'busy');
+  assert.deepEqual([r.mails.length, rows.length], [3, 3]);
+  for (let i = 0; i < 27; i++) assert.equal(await contact(db, { ...good, email: i + '@x.com' }), 'sent');
+  assert.equal(await contact(db, { ...good, email: 'last@x.com' }), 'busy');
+  rows = [];
+  fake([], { fail: () => ({ status: 500, message: 'no' }) });
+  await assert.rejects(contact(db, good));
+  assert.equal(rows.length, 0);
+  delete process.env.RESEND_API_KEY;
+  await assert.rejects(contact(db, good), /Configure RESEND/);
 });
 test('a test goes only to the signed-in person', async () => {
   const r = fake([]);

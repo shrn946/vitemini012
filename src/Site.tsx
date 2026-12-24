@@ -7,11 +7,11 @@ import { A11y, Autoplay, EffectCards, EffectCoverflow, Keyboard, Navigation } fr
 import 'swiper/css';
 import 'swiper/css/effect-coverflow';
 import 'swiper/css/effect-cards';
-import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Heart, History, Hourglass, Pause, Play, RotateCcw, Search, Shuffle, Sparkles, Volume2, VolumeX, Zap } from 'lucide-react';
+import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Heart, History, Hourglass, Menu, Pause, Play, RotateCcw, Search, Shuffle, Sparkles, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import './site.css';
 import { SignIn } from './Account';
 import { AccountHeader, Dashboard } from './AccountPage';
-import { point, show as begin, hush, silence, useSound } from './sound';
+import { point, show as begin, silence, useSound } from './sound';
 import Subscribe from './Subscribe';
 import { Follow, AutoplaySwitch, Player, Share, useAutoplay } from './Watch';
 import { answer, decide, start } from './analytics';
@@ -35,8 +35,8 @@ type Video = { id: string; title: string; description: string; url: string; thum
 type Feed = { seo?: { domain: string; title: string; about: string }; name: string; pages?: { name: string; url: string }[]; videos: Video[]; pictures?: Picture[] };
 const pages: [string, Key][] = [['', 'home'], ['videos', 'videos'], ['stories', 'stories'], ['gallery', 'gallery'], ['about', 'about']];
 const views = ['videos', 'topics', 'stories', 'gallery', 'about', 'contact', 'terms', 'account', 'register', 'privacy'];
-// On /video/… the server puts the video, its neighbours and the choice of player into the page.
-type Watch = { name: string; video: Video; more: Video[]; player: string };
+// On /video/… the server puts the video and its neighbours into the page.
+type Watch = { name: string; video: Video; more: Video[] };
 const watch: Watch | null = JSON.parse(document.getElementById('watch')?.textContent || 'null');
 // On /topic/… it puts the newest videos of the topic there, to show until the whole list has arrived.
 const preset: { name: string; videos: Video[] } | null = JSON.parse(document.getElementById('topic')?.textContent || 'null');
@@ -507,6 +507,27 @@ export default function Site() {
   const visitor = useVisitor();
   // Visitors see the two account links; once signed in they see their likes instead.
   const menu: [string, Key][] = [...pages, ...(visitor.user ? [['account', 'account']] : [['account', 'signIn'], ['register', 'register']]) as [string, Key][]];
+  // On a phone the menu is a card that opens with a button. It closes after a choice, a tap elsewhere or Escape.
+  const [unfolded, unfold] = useState(false);
+  const head = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!unfolded) return;
+    const tap = (e: MouseEvent) => {
+      const at = e.target as Element;
+      if (!head.current?.contains(at) || at.closest('a, nav button')) unfold(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      unfold(false);
+      head.current?.querySelector<HTMLElement>('.site-burger')?.focus();
+    };
+    document.addEventListener('click', tap);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('click', tap);
+      document.removeEventListener('keydown', key);
+    };
+  }, [unfolded]);
   // Coming back from the email, open the account page.
   const signedIn = !!visitor.user;
   useEffect(() => {
@@ -515,17 +536,6 @@ export default function Site() {
     show('account');
   }, [signedIn]);
   const ready = !!feed;
-  // Facebook's player cannot tell us that it plays, but a click into it takes the focus away from the page.
-  useEffect(() => {
-    if (!watch?.player) return;
-    const left = () => document.activeElement?.className === 'site-player' && hush(true), back = () => hush(false);
-    addEventListener('blur', left);
-    addEventListener('focus', back);
-    return () => {
-      removeEventListener('blur', left);
-      removeEventListener('focus', back);
-    };
-  }, []);
   // Sections rise into place as they are scrolled to, and the hero layers lag behind the page.
   useEffect(() => {
     const media = gsap.matchMedia();
@@ -574,9 +584,10 @@ export default function Site() {
   const told = watch && storyOf(watch.video);
   const early = topic && (feed ? inTopic(topic, feed.videos) : view === presetView ? preset?.videos : undefined);
   return <Visitor.Provider value={visitor}><div className="site" lang="en">
-    <header className="site-head">
+    <header className="site-head" ref={head}>
       <Logo name={name} />
-      <nav aria-label="Main">
+      <button type="button" className="site-button site-burger" aria-expanded={unfolded} aria-controls="site-menu" onClick={() => unfold(!unfolded)}>{unfolded ? <X /> : <Menu />}{t('menu')}</button>
+      <nav id="site-menu" className={unfolded ? 'open' : undefined} aria-label="Main">
         {menu.map(([id, label]) => <a key={id} href={'/' + id} aria-current={view === id ? 'page' : undefined}>{t(label)}</a>)}
         {visitor.user && <button type="button" onClick={() => void db.auth.signOut()}>{t('signOut')}</button>}
       </nav>
@@ -627,7 +638,7 @@ export default function Site() {
 {watch && <>
         <Hero className="site-watch">
           <div>
-            <Player video={watch.video} player={watch.player} auto={auto} />
+            <Player video={watch.video} auto={auto} />
             <Follow to={facebook} />
           </div>
           <div>

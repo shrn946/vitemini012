@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { env, required, type Store } from './core.js';
 import { letter, site } from './letter.js';
@@ -124,6 +124,51 @@ export async function welcome(db: Store['db'], email: string) {
     headers: { 'List-Unsubscribe': `<${leave}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
   });
   return true;
+}
+// The contact form. Anyone can use it, so each address and the form as a whole have a daily limit.
+// The notice in the admin app is what gets counted; the message itself is only in the inbox.
+const inbox = 'hello@theminigiggles.com', perPerson = 3, perDay = 30;
+const words = z.object({
+  name: z.string().trim().min(1).max(80).regex(/^[^\r\n]*$/),
+  email: z.string().trim().max(254).email(),
+  topic: z.string().trim().max(60).regex(/^[^\r\n]*$/).default(''),
+  message: z.string().trim().min(1).max(4000)
+});
+export async function contact(open: () => Store['db'], b: any): Promise<'sent' | 'invalid' | 'busy'> {
+  const got = words.safeParse(b);
+  if (!got.success) return 'invalid';
+  // A filled hidden field means a bot: answer as usual and send nothing.
+  if (b.website) return 'sent';
+  required('RESEND_API_KEY');
+  const { name, email, topic, message } = got.data, db = open();
+  const main = await db.from('facebook_connections').select('owner').eq('id', 'main').limit(1);
+  const owner = main.data?.[0]?.owner;
+  if (main.error || !owner) throw Error('Database read failed');
+  const who = 'contact-' + createHmac('sha256', required('TOKEN_ENCRYPTION_KEY')).update('contact:' + email.toLowerCase()).digest('hex').slice(0, 16) + '-', id = who + randomUUID();
+  // The notice is saved before counting, so messages sent at the same moment count each other.
+  const saved = await db.from('notifications').insert({ owner, id, data: { message: 'New message from the contact form. Read it in the inbox of ' + inbox + '.' } });
+  if (saved.error) throw Error('Database write failed');
+  const undo = () => db.from('notifications').delete().eq('owner', owner).eq('id', id);
+  try {
+    const since = new Date(Date.now() - 864e5).toISOString();
+    const many = (start: string) => db.from('notifications').select('id', { count: 'exact', head: true }).eq('owner', owner).like('id', start + '%').gte('created_at', since);
+    const [mine, all] = await Promise.all([many(who), many('contact-')]);
+    if (mine.error || all.error || mine.count === null || all.count === null) throw Error('Database read failed');
+    if (mine.count > perPerson || all.count > perDay) {
+      await undo();
+      return 'busy';
+    }
+    // Reply goes to the visitor. Plain text, so nothing they type can act as a link or a picture.
+    await resend('POST', '/emails', {
+      from: 'MiniGiggles contact form <contact@theminigiggles.com>', to: [inbox], reply_to: email,
+      subject: `Contact form: ${topic || 'Message'} (${name})`,
+      text: `Name: ${name}\nEmail: ${email}\nAbout: ${topic || '-'}\n\n${message}\n\n--\nSent with the form on ${site}/contact. Reply to this email to answer.`
+    });
+    return 'sent';
+  } catch (e) {
+    await undo();
+    throw e;
+  }
 }
 // Makes the list at Resend the same as ours. People who unsubscribed keep that setting: it is never sent from here.
 async function match(s: Store, until: number) {

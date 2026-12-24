@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Link2, Play, Share2 } from 'lucide-react';
+import { Check, Link2, Play, Share2, VolumeX } from 'lucide-react';
 import { count } from './analytics';
 import { hush, soundWanted } from './sound';
 import { t } from './words';
@@ -12,17 +12,14 @@ export function useAutoplay() {
   }] as const;
 }
 type Film = { id: string; title: string; thumb?: string };
-export function Player({ video, player, auto }: { video: Film; player: string; auto: boolean }) {
+// The video's own file in our own player: Facebook's player adds its name bar and "More in Video" at the end, and cannot loop.
+export function Player({ video, auto }: { video: Film; auto: boolean }) {
   const film = useRef<HTMLVideoElement>(null);
   const before = useRef(false), counted = useRef(false);
+  const [playing, run] = useState(false),
+    [silent, mute] = useState(false);
   useEffect(() => {
     const element = film.current;
-    if (player) {
-      // Facebook's player does not tell when it plays. The small previews stay silent while it starts by itself.
-      if (!auto) return;
-      hush(true);
-      return () => hush(false);
-    }
     if (!element) return;
     if (!auto) {
       if (before.current) element.pause();
@@ -37,10 +34,12 @@ export function Player({ video, player, auto }: { video: Film; player: string; a
       quiet = element.muted = true;
       void element.play().catch(() => {});
     });
-    // A click on the video itself is for its own buttons.
+    // The first click or key anywhere brings the sound. After that the visitor decides with the video's own buttons.
     const wake = (e: Event) => {
-      if (e.target === element || !quiet || !soundWanted()) return;
-      quiet = element.muted = false;
+      if (!quiet) return;
+      if (e.target !== element && !soundWanted()) return;
+      quiet = false;
+      if (e.target !== element) element.muted = false;
     };
     document.addEventListener('click', wake);
     document.addEventListener('keydown', wake);
@@ -48,15 +47,24 @@ export function Player({ video, player, auto }: { video: Film; player: string; a
       document.removeEventListener('click', wake);
       document.removeEventListener('keydown', wake);
     };
-  }, [auto, player]);
-  return player
-    ? <iframe className="site-player" title={video.title} src={player + (auto ? '&autoplay=true' : '')} allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowFullScreen />
-    : <video ref={film} className="site-player" controls playsInline preload="none" poster={video.thumb} onPlay={() => {
+  }, [auto]);
+  return <div className="site-film">
+    <video ref={film} className="site-player" controls controlsList="nodownload" loop playsInline preload={auto ? 'auto' : 'none'} poster={video.thumb} aria-label={video.title} onPlay={e => {
+      run(true);
+      mute(e.currentTarget.muted);
       hush(true);
       if (counted.current) return;
       counted.current = true;
       count('video_play', { video_title: video.title, started: auto ? 'auto' : 'visitor' });
-    }} onPause={() => hush(false)} src={'/clip/' + video.id.split('_').at(-1) + '.mp4'} />;
+    }} onPause={() => {
+      run(false);
+      hush(false);
+    }} onVolumeChange={e => mute(e.currentTarget.muted)} src={'/clip/' + video.id.split('_').at(-1) + '.mp4'} />
+    {!playing && <button type="button" className="site-start" aria-label={t('playVideo')} onClick={() => void film.current?.play().catch(() => {})}><Play aria-hidden="true" /></button>}
+    {playing && silent && <button type="button" className="site-unmute" onClick={() => {
+      if (film.current) film.current.muted = false;
+    }}><VolumeX aria-hidden="true" />{t('tapSound')}</button>}
+  </div>;
 }
 const letter = <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />;
 // Right under the video, where people look when it ends. server/seo.ts has the same button for the first moment of the page.

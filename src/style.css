@@ -364,3 +364,23 @@ fieldset {
 .image-posts .notes{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
 .post-edit{display:grid;gap:12px;margin:12px 0}.post-edit label{display:grid;gap:5px}.post-edit details p{white-space:pre-line}
 .subscribers section>label{margin-top:12px}.subscribers section>label :is(input,textarea){width:100%}.subscribers section>.row{margin-top:12px}.subscribers .search{margin:12px 0}.subscribers iframe{width:100%;height:560px;margin-top:16px;border:1px solid var(--stroke);border-radius:12px;background:#fff4d6}@media(min-width:800px){.subscribers .log li{align-items:center}}.subscribers .log span{overflow-wrap:anywhere}
+/* A popup stands in the middle, also as the last thing in a section, which otherwise loses its lower margin. */
+.shell section>dialog:last-child,.shell dialog{margin:auto}
+.topics{border:0;padding:0;margin:4px 0 14px;max-height:none}.topics legend{padding:0;margin-bottom:6px;font-weight:600}.topics div{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.topics button{padding:4px 12px;border-radius:99px;font-size:13px}.topics button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;opacity:1}
+/* Upload a video: a head and a foot that stay, and the video beside its texts. */
+.shell dialog.uploader{padding:0;width:min(880px,95vw);max-height:92dvh;overflow:hidden}
+.uploader[open]{display:flex;flex-direction:column}
+.shell .uploader>header,.uploader>footer{position:static;display:flex;align-items:center;gap:10px;height:auto;margin:0;padding:16px 22px;background:var(--panel);flex:none}
+.shell .uploader>header{justify-content:space-between;border:0;border-bottom:1px solid var(--stroke)}.uploader>header h2{margin:0}
+.uploader>footer{border-top:1px solid var(--stroke)}.uploader>footer p{flex:1;margin:0;font-size:13px}
+.uploader-body{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:240px minmax(0,1fr);gap:8px 28px;align-items:start;padding:20px 22px}.uploader-body>.alert,.uploader-body>[role=alert]{grid-column:1/-1}
+.uploader-film{position:sticky;top:0}
+.shell .uploader-film video{display:block;width:100%;height:auto;aspect-ratio:9/16;margin:0;object-fit:contain;border-radius:12px}
+.uploader-film label{position:relative;cursor:pointer;margin:0}.uploader-film input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.uploader-film .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:9/16;padding:18px;text-align:center;border:2px dashed var(--stroke);border-radius:12px;background:var(--hover)}.uploader-film .drop b{color:var(--ink);font-size:15px}.uploader-film .drop svg{width:34px;height:34px;color:var(--accent)}
+.uploader-film .drop:hover,.uploader-film .over{border-color:var(--accent);background:var(--soft)}
+.uploader-film .again{display:block;margin-top:10px;padding:7px 12px;text-align:center;color:var(--link);border:1px solid var(--stroke);border-radius:8px}.uploader-film label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.uploader-film .about{margin-top:8px}.uploader-film .about b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.uploader-text>label:first-child{margin-top:0}.uploader-text fieldset{max-height:none}.uploader-text>:last-child{margin-bottom:0}
+@media(max-width:699px){.uploader-body{grid-template-columns:minmax(0,1fr)}.uploader-film{position:static;width:min(100%,210px);margin:0 auto}.uploader>footer{flex-wrap:wrap}.uploader>footer p{flex-basis:100%}.uploader>footer button{flex:1}}

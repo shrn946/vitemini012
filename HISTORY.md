@@ -2,6 +2,22 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-24: menu on phones
+
+- Below 800 px the header shows a Menu button that opens the pages as a card (`site-burger` and `nav.open` in `src/Site.tsx`, end of `src/site.css`). Wider screens keep the row of links.
+
+## 2026-12-24: contact form
+
+- `/contact` has a form (`src/ContactForm.tsx`). `api/contact.ts` sends it with Resend to hello@theminigiggles.com; Reply goes to the visitor. No copy of the message is kept in the database.
+- Each message leaves a notice in the admin app's Notifications. Those notices are also the limit: 3 messages a day per address, 30 a day in total. Resend's free plan allows 100 emails a day for everything.
+- No new SQL and no new keys. On localhost the form goes to the live site, so it sends a real email.
+
+## 2026-12-24: own player, and a new upload popup
+
+- **Video pages always use our own player** (`Player` in `src/Watch.tsx`): it loops, has a big play button and shows nothing of Facebook. The file still comes from Facebook (`/clip/`). Facebook's own player was dropped because its name bar and "More in Video" cannot be removed, it cannot loop, and its autoplay did not start. Plays on the website therefore do not count as Facebook views.
+- **Autoplay** starts silently when the browser refuses sound, with a "Tap for sound" button. It is still off until a visitor switches Auto on.
+- **Upload a video** (Facebook Videos, Upload from PC) is rebuilt: in the middle of the screen, upright preview, drag and drop, and **Pick a topic**, which writes the topic's hashtag (`tag` in `server/topics.ts`). The Upload Report popup has the topics too.
+
 ## 2026-12-24: stories, Contact and Terms
 
 - `/stories` and one page per story, such as `/story/who-left-the-fridge-open`. The texts are in `server/stories.ts`; adding one there puts it on the site and in the sitemap. The owner reads every story before it goes live.
@@ -23,7 +39,8 @@ Newest information first. Last updated 2026-12-24.
 - **Vercel project:** `minigiggles`, the only one for this site. It holds all the keys: do not delete it. The older `vitemini012` and `vitemini012-3fn5` projects are gone.
 - **Repository:** `shrn946/vitemini012`. The local remote still uses the old name `minigiggles`, which works.
 - **Facebook:** the MiniGiggles Page connects, and is the default Page.
-- **Everything built so far is pushed to `main`.**
+- **Everything built so far is pushed to `main`** (last: the phone menu, contact form, own player and upload popup).
+- **Domain:** registered at Spaceship on 2026-12-23, runs until 2027-12-23.
 
 ### Still to do
 
@@ -34,6 +51,16 @@ Newest information first. Last updated 2026-12-24.
 5. For publishing comments and own covers: add `pages_manage_engagement` in the Meta app, then press Allow commenting.
 6. For AI comments and ideas: add `GEMINI_API_KEY` in Vercel and redeploy.
 7. Emails to hello@theminigiggles.com arrive in Resend, Inboxes. Look in its Spam folder every week. The MX record at Spaceship is needed for this: keep it.
+
+8. Admin account: its email address is not a real mailbox, so test emails and password resets cannot arrive. Change it to a real address.
+9. AdSense: apply after 2 to 3 months, when Google shows the pages and people visit regularly. The owner must be 18 or older. First add a part about ads to the privacy policy.
+
+### Next steps for traffic and AdSense
+
+1. A few new stories every week (`server/stories.ts`), up to 20 or 30. The owner reads each one before it goes live.
+2. More text on the 50 most viewed videos: the story, the joke in English and what the Urdu lines mean.
+3. Character pages, a fuller About page and colouring pages.
+4. By the owner: the website link in the Facebook Page's profile and in the first comment of new posts, YouTube Shorts, Pinterest and a WhatsApp Channel.
 
 ### Ideas for later
 
@@ -51,7 +78,7 @@ Newest information first. Last updated 2026-12-24.
 - A new subscriber gets a welcome email at once, with the three newest videos (`welcome` in `server/mail.ts`). At most 50 new addresses in 24 hours get one, so the open form cannot be misused. Its Unsubscribe link deletes the address from the list.
 - People who unsubscribed at Resend stay unsubscribed, also when they are still in our list. The same email goes out once a day at most.
 - `003_visitors.sql` and `004_signup_notices.sql` were run on 2026-12-24. Likes, the Subscribe form, visitor limits and sign-up notices were tested on the live site.
-- Sending was tested only with a simulated Resend. No real email has been sent yet.
+- A real welcome email arrived in Gmail on 2026-12-24. A newsletter to all subscribers has not been checked yet.
 
 ## 2026-12-24: Privacy policy
 
@@ -61,7 +88,7 @@ Newest information first. Last updated 2026-12-24.
 ## 2026-12-24: Google Analytics
 
 - `src/analytics.ts` sends visits to the Google Analytics property minigiggles (`G-5FE97B2M3M`), only from theminigiggles.com, only from the public pages and only after the visitor presses Accept. The answer can be changed with **Cookie settings** in the footer.
-- Besides pages, it counts `video_play` (not for Facebook's player, which tells nothing) and `share`. Advertising features are off.
+- Besides pages, it counts `video_play` and `share`. Advertising features are off.
 
 ## 2026-12-24: Titles of the main pages
 
@@ -126,7 +153,7 @@ Newest information first. Last updated 2026-12-24.
 - **Covers:** the app offers five frames and picks one. Facebook takes it in a separate step that needs `pages_manage_engagement`. If Facebook refuses, the video is still published with Facebook's own cover.
 - **Website:** a new video without a cover shows a frame of the video until Facebook supplies one. The playing card has sound; browsers keep it silent until the visitor's first click or tap.
 - **Old vibes** shows different videos on every refresh, from the older half of all videos. Recently shown ones come last.
-- **Google & SEO** in Settings, off by default: a page for every video, `sitemap.xml`, `robots.txt` and cover addresses that do not expire. It needs an own domain. The page uses Facebook's own player, so plays can count as Facebook views. Facebook refuses that player for videos about an hour old, so those play from the file until it allows it.
+- **Google & SEO** in Settings, off by default: a page for every video, `sitemap.xml`, `robots.txt` and cover addresses that do not expire. It needs an own domain.
 - Settings, Google & SEO lists every video page (Website site map). Its links also work while SEO is off; the pages then carry `noindex`.
 - Tested with a simulated Facebook only. No video was uploaded, scheduled or cancelled on the real Page.
 
