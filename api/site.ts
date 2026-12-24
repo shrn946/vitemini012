@@ -1,15 +1,17 @@
 import { admin, graph, store, type Req, type Res } from '../server/core.js';
-import { allPosts, publicPage, seoOf } from '../server/public.js';
+import { allPosts, homeOnly, publicPage, seoOf } from '../server/public.js';
 import { refresh } from '../server/meta.js';
 import { leavePage } from '../server/letter.js';
 import { leaving, welcome } from '../server/mail.js';
 
 // Public, read-only feed for /site. It returns only fields already visible on the Facebook Page.
 export default async function site(req: Req, res: Res) {
+  // The home page's short list is answered from a copy at once, while a new copy is made. The page itself asks again when the copy was old.
+  const home = new URL(req.url || '/', 'http://localhost').searchParams.has('home');
   const reply = (body: unknown, status = 200) => {
     res.writeHead(status, {
       'Content-Type': 'application/json',
-      'Cache-Control': status === 200 ? 'public, s-maxage=60, stale-while-revalidate=60' : 'no-store'
+      'Cache-Control': status === 200 ? 'public, s-maxage=60, stale-while-revalidate=' + (home ? 86400 : 60) : 'no-store'
     });
     res.end(JSON.stringify(body));
   };
@@ -64,11 +66,11 @@ export default async function site(req: Req, res: Res) {
     }
     const seo = await seoOf(site);
     // With SEO on, the cards lead to each video's own page here, so Google and visitors can find them.
-    const all = await allPosts(site);
-    const videos = all.videos.map(v => seo ? v : { ...v, page: undefined });
+    const all = await allPosts(site), part = home ? homeOnly(all) : { videos: all.videos, pictures: all.pictures, trending: all.trending, popular: all.popular };
+    const videos = part.videos.map(v => seo ? v : { ...v, page: undefined });
     // Names and addresses of the connected Pages, for the footer. Tokens never leave the server.
     const pages = connection.pages.map((p: { id: string; name: string }) => ({ name: p.name, url: 'https://www.facebook.com/' + p.id }));
-    reply({ name: page.name, pages, videos, pictures: all.pictures, trending: all.trending, popular: all.popular, ...(seo ? { seo } : {}) });
+    reply({ name: page.name, pages, ...part, videos, at: Date.now(), ...(seo ? { seo } : {}) });
   } catch {
     reply({ error: 'Videos are not available right now.' }, 503);
   }

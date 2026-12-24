@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { admin, reveal } from './core.js';
 import { readSeo, toPost, videoPath, type Post } from './seo.js';
 import { join, type Text } from './text.js';
@@ -31,6 +32,17 @@ export function ranks(list: Count[], now = Date.now()) {
   const age = (v: Count) => (now - Date.parse(v.published || '')) / 864e5;
   const top = (from: Count[], score: (v: Count) => number) => from.filter(v => v.views >= 100).sort((a, b) => score(b) - score(a)).slice(0, 24).map(v => v.id);
   return { trending: top(list.filter(v => age(v) < 60), v => v.views / (Math.max(0, age(v)) + 2)), popular: top(list, v => v.views) };
+}
+// Only what the home page shows: the newest, the top of both lists, the desi shelf and older videos for the carousel.
+// The older ones change every day. `total` tells the page that there is more to ask for.
+export function homeOnly(all: { videos: Post[]; trending: string[]; popular: string[] }, day = new Date().toISOString().slice(0, 10)) {
+  const trending = all.trending.slice(0, 4), popular = all.popular.slice(0, 8);
+  const rest = all.videos.slice(8), top = new Set([...trending, ...popular]);
+  const desi = rest.filter(v => !top.has(v.id) && topicsOf(v).some(x => x.slug === 'desi' || x.slug === 'comebacks')).slice(0, 20);
+  const lot = (v: Post) => createHash('md5').update(day + v.id).digest('hex');
+  const classics = rest.slice(-Math.max(16, Math.ceil(rest.length / 2))).map(v => [lot(v), v.id]).sort().slice(0, 32).map(x => x[1]);
+  const wanted = new Set([...all.videos.slice(0, 8), ...desi].map(v => v.id).concat(...top, classics));
+  return { videos: all.videos.filter(v => wanted.has(v.id)), trending, popular, classics, total: all.videos.length };
 }
 export type Picture = { id: string; text: string; url: string; published?: string; count: number };
 // Videos for the website and for Google, and image posts for the website's Pictures page.

@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { defaultPage, seal } from '../server/core.ts';
 import { everyTopic, inTopic, topicAt, topics, topicsOf } from '../server/topics.ts';
 import { stories, storyAt, storyOf } from '../server/stories.ts';
-import { publicPost, ranks } from '../server/public.ts';
+import { homeOnly, publicPost, ranks } from '../server/public.ts';
 import seoPages from '../api/seo.ts';
 import { host, readSeo, robots, sitemap, storyPage, topicPage, videoPage, videoPath } from '../server/seo.ts';
 const seo = { domain: 'minigiggles.com', title: 'T', about: 'A' };
@@ -53,6 +53,19 @@ test('trending and popular come from real views, and old or unseen videos do not
   const now = Date.parse('2026-12-24T00:00:00Z'), v = (id: string, views: number, published: string) => ({ id, views, published });
   const got = ranks([v('old', 90000, '2026-07-01'), v('new', 5000, '2026-12-22'), v('slow', 6000, '2026-11-10'), v('few', 99, '2026-12-23')], now);
   assert.deepEqual(got, { trending: ['new', 'slow'], popular: ['old', 'slow', 'new'] });
+});
+test('the home page gets a short list, and knows that there is more', () => {
+  const videos = Array.from({ length: 300 }, (_, i) => ({ id: 'v' + i, title: 'Video ' + i, description: i % 3 ? '' : '#DesiComedy', url: 'u', page: '/video/v' + i }));
+  const all = { videos, trending: ['v9', 'v20', 'v30', 'v40', 'v50'], popular: ['v200', 'v9'] };
+  const got = homeOnly(all, '2026-12-24'), ids = got.videos.map(v => v.id);
+  assert.ok(got.total === 300 && ids.length < 70 && new Set(ids).size === ids.length);
+  assert.deepEqual(ids.slice(0, 8), videos.slice(0, 8).map(v => v.id));
+  assert.ok([...got.trending, ...got.popular, ...got.classics].every(id => ids.includes(id)));
+  assert.equal(got.trending.length, 4);
+  assert.ok(got.classics.length === 32 && got.classics.every(id => +id.slice(1) >= 154));
+  assert.deepEqual(homeOnly(all, '2026-12-24').classics, got.classics);
+  assert.notDeepEqual(homeOnly(all, '2026-12-25').classics, got.classics);
+  assert.equal(homeOnly({ videos: videos.slice(0, 5), trending: [], popular: [] }).videos.length, 5);
 });
 test('#FunnyKids stays on the website only for videos about kids', () => {
   const row = (message: string) => publicPost('1_122000000000421310', { title: 'x', description: message, url: 'u' }).description;

@@ -29,6 +29,17 @@ const api:Plugin={name:'local-api',apply:'serve',configureServer(server){
 // The live server builds the video pages. Here the video comes from the live page and is shown with the local code.
 const live='https://theminigiggles.com'
 const videos:Plugin={name:'local-videos',apply:'serve',configureServer(server){
+ // The short list for the home page is cut from the live list with the local code.
+ let saved:{at:number;body:Promise<any>}|undefined
+ server.middlewares.use('/api/site',async(req,res,next)=>{
+ if(!new URL(req.url||'/',live).searchParams.has('home'))return next()
+ try{
+ if(!saved||Date.now()-saved.at>6e4)saved={at:Date.now(),body:fetch(live+'/api/site',{signal:AbortSignal.timeout(20000)}).then(r=>{if(!r.ok)throw Error('The live list could not be read');return r.json()})}
+ const {pictures:_,...all}=await saved.body,{homeOnly}=await server.ssrLoadModule('/server/public.ts')
+ res.setHeader('Content-Type','application/json')
+ res.end(JSON.stringify({...all,...homeOnly(all),at:Date.now()}))
+ }catch(e){saved=undefined;next(e)}
+ })
  server.middlewares.use('/video/',async(req,res,next)=>{
  try{
  const path='/video'+new URL(req.url||'/',live).pathname
@@ -51,10 +62,10 @@ const pages:Plugin={name:'page-heads',
  const root='<div id="root"></div>',name='MiniGiggles'
  if(!html.includes(root))throw Error('index.html has no place for the home page')
  // The list of videos is asked for at once, not only after the scripts have loaded.
- const feed='<link rel="preload" href="/api/site" as="fetch" crossorigin>'
+ const feed=(page:string)=>`<link rel="preload" href="/api/site${page?'':'?home'}" as="fetch" crossorigin>`
  // The home page also gets its text, so it can be read before the scripts have run.
  const home=html.replace(root,()=>'<div id="root">'+homeBody(name,t('headline1')+' '+t('headline2'),t('tagline'),t('intro'))+'</div>')
- for(const page of Object.keys(heads))writeFileSync(resolve(options.dir!,(page||'index')+'.html'),(page?html:home).replace(mark,()=>headTags(page)+(page?'':plain)+(heads[page].hidden?'':feed)))
+ for(const page of Object.keys(heads))writeFileSync(resolve(options.dir!,(page||'index')+'.html'),(page?html:home).replace(mark,()=>headTags(page)+(page?'':plain)+(heads[page].hidden?'':feed(page))))
  }}
 export default defineConfig({
  resolve:{alias:offline?{recharts:resolve('src/chartFallback.tsx'),stream:resolve('src/browserStream.ts')}:{}},

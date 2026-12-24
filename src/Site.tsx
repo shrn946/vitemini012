@@ -31,7 +31,9 @@ import { t, type Key } from './words';
 gsap.registerPlugin(ScrollTrigger);
 
 type Video = { id: string; title: string; description: string; url: string; thumb?: string; published?: string; duration?: number; page?: string };
-type Feed = { seo?: { domain: string; title: string; about: string }; name: string; pages?: { name: string; url: string }[]; videos: Video[]; pictures?: Picture[]; trending?: string[]; popular?: string[] };
+type Feed = { seo?: { domain: string; title: string; about: string }; name: string; pages?: { name: string; url: string }[]; videos: Video[]; pictures?: Picture[]; trending?: string[]; popular?: string[]; classics?: string[]; total?: number; at?: number };
+// The home page starts with a short list. Everything else needs the whole one.
+const short = (f: Feed) => (f.total || 0) > f.videos.length;
 const pages: [string, Key][] = [['', 'home'], ['videos', 'videos'], ['stories', 'stories'], ['gallery', 'gallery'], ['about', 'about']];
 const views = ['videos', 'topics', 'stories', 'gallery', 'about', 'contact', 'terms', 'account', 'register', 'privacy'];
 // On /video/… the server puts the video and its neighbours into the page.
@@ -85,12 +87,13 @@ function shuffled(videos: Video[]) {
 // The order stays the same until the page is opened again, so nothing changes while someone is watching.
 let deal: string[] = [];
 const recent = (): string[] => JSON.parse(localStorage.getItem('site-old-seen') || '[]');
-function oldDeck(older: Video[]) {
-  const pool = older.slice(0, Math.max(16, Math.ceil(older.length / 2)));
-  if (!deal.length) {
+// When the whole list arrives later, its videos are added at the end.
+function oldDeck(pool: Video[]) {
+  const dealt = new Set(deal), left = pool.filter(v => !dealt.has(v.id));
+  if (left.length) {
     const before = new Set(recent());
-    const ids = shuffled(pool).map(v => v.id);
-    deal = [...ids.filter(id => !before.has(id)), ...ids.filter(id => before.has(id))];
+    const ids = shuffled(left).map(v => v.id);
+    deal = [...deal, ...ids.filter(id => !before.has(id)), ...ids.filter(id => before.has(id))];
   }
   const byId = new Map(pool.map(v => [v.id, v]));
   return deal.flatMap(id => byId.get(id) || []);
@@ -257,13 +260,13 @@ function Hand({ videos }: { videos: Video[] }) {
 }
 
 // Shows 16 of the pool; each reset steps on to the next 16 and wraps round at the end.
-function Carousel({ pool }: { pool: Video[] }) {
+function Carousel({ pool, need }: { pool: Video[]; need: () => void }) {
   const [start, jump] = useState(0);
   const videos = pool.slice(start, start + 16);
   const total = pool.length;
   const showing = videos.map(v => v.id).join();
   useEffect(() => {
-    if (total > 32) remember(videos, total);
+    if (total >= 32) remember(videos, total);
   }, [showing, total]);
   // Only fetch and play while the carousel is actually on screen.
   const box = useRef<HTMLDivElement>(null);
@@ -300,13 +303,16 @@ function Carousel({ pool }: { pool: Video[] }) {
       <button className="site-button site-old-prev" aria-label={t('previous')}><ArrowLeft /></button>
       <button className="site-button site-old-next" aria-label={t('next')}><ArrowRight /></button>
     </div>
-    {pool.length > 16 && <button type="button" className="site-button site-reset" onClick={() => jump(start + 16 < pool.length ? start + 16 : 0)}><RotateCcw key={start} aria-hidden="true" />{t('reset')}</button>}
+    {pool.length > 16 && <button type="button" className="site-button site-reset" onClick={() => {
+      need();
+      jump(start + 16 < pool.length ? start + 16 : 0);
+    }}><RotateCcw key={start} aria-hidden="true" />{t('reset')}</button>}
   </div>;
 }
 
 // The desi shelf. Twelve at a time fills whole pages of three, two or one; Reset steps on to the next twelve.
 const shelfSet = 12;
-function Shelf({ pool }: { pool: Video[] }) {
+function Shelf({ pool, need }: { pool: Video[]; need: () => void }) {
   const [start, jump] = useState(0);
   const videos = pool.slice(start, start + shelfSet);
   const row = useRef<HTMLDivElement>(null);
@@ -328,7 +334,10 @@ function Shelf({ pool }: { pool: Video[] }) {
         <button type="button" className="site-button" aria-label={t('previous')} onClick={() => move(-1)}><ArrowLeft /></button>
         <button type="button" className="site-button" aria-label={t('next')} onClick={() => move(1)}><ArrowRight /></button>
       </div>
-      {pool.length > shelfSet && <button type="button" className="site-button site-reset" onClick={() => jump(start + shelfSet < pool.length ? start + shelfSet : 0)}><RotateCcw key={start} aria-hidden="true" />{t('reset')}</button>}
+      {pool.length > shelfSet && <button type="button" className="site-button site-reset" onClick={() => {
+        need();
+        jump(start + shelfSet < pool.length ? start + shelfSet : 0);
+      }}><RotateCcw key={start} aria-hidden="true" />{t('reset')}</button>}
     </div>
   </div>;
 }
@@ -387,7 +396,30 @@ function TopicVideos({ videos, ranked }: { videos: Video[]; ranked: boolean }) {
 let mix: string[] = [];
 export default function Site() {
   const [view, show] = useState(section);
-  const [feed, load] = useState<Feed>();
+  const [got, load] = useState<Feed>();
+  // A short list never replaces the whole one.
+  const take = (next: Feed) => load(now => now && !short(now) && short(next) ? now : next);
+  const whole = !!got && !short(got);
+  const feed = !view || whole ? got : undefined;
+  const asked = useRef<Promise<Feed | undefined>>(undefined);
+  const all = () => {
+    if (whole) return Promise.resolve(got);
+    warn('');
+    return asked.current ||= fetch('/api/site').then(async r => {
+      const body = await r.json();
+      if (!r.ok) throw Error(body.error);
+      take(body);
+      return body as Feed;
+    }).catch(() => {
+      asked.current = undefined;
+      warn('unavailable');
+      return undefined;
+    });
+  };
+  const waiting = !!got && !!view && !whole;
+  useEffect(() => {
+    if (waiting) void all();
+  }, [waiting, view]);
   const [error, warn] = useState('');
   const [query, search] = useState('');
   const [auto, flip] = useAutoplay();
@@ -413,20 +445,32 @@ export default function Site() {
     let gone = false;
     addEventListener('popstate', change);
     document.addEventListener('click', click);
-    fetch('/api/site').then(async r => {
+    const home = !section();
+    const again = (query = '') => fetch('/api/site' + (home && !asked.current ? '?home' : '?') + query);
+    fetch(home ? '/api/site?home' : '/api/site').then(async r => {
       const body = await r.json();
       if (!r.ok) throw Error(body.error);
-      load(body);
+      take(body);
       let videos: Video[] = body.videos;
+      // This copy was old, and asking for it made the server prepare a new one.
+      if (home && body.at && Date.now() - body.at > 3e5) {
+        await new Promise(r => setTimeout(r, 6000));
+        const newer = gone ? null : await again().then(r => r.ok ? r.json() : null).catch(() => null);
+        if (gone) return;
+        if (newer) {
+          videos = newer.videos;
+          take(newer);
+        }
+      }
       // The saved list is on screen; now see whether Facebook has a newer video and show it.
       // While a new video still has no cover, look a few more times.
       for (let i = 0; i < 5; i++) {
         const { added } = await fetch('/api/site?refresh').then(r => r.json()).catch(() => ({}));
-        const fresh = added ? await fetch('/api/site?after=' + Date.now()).catch(() => null) : null;
+        const fresh = added ? await again('&after=' + Date.now()).catch(() => null) : null;
         if (fresh?.ok) {
           const latest = await fresh.json();
           videos = latest.videos;
-          load(latest);
+          take(latest);
         }
         if (videos.slice(0, 10).every(v => v.thumb)) return;
         await new Promise(r => setTimeout(r, 125000));
@@ -439,7 +483,7 @@ export default function Site() {
       document.removeEventListener('click', click);
     };
   }, []);
-  const name = feed?.name || watch?.name || preset?.name || 'Mini Giggles';
+  const name = got?.name || watch?.name || preset?.name || 'Mini Giggles';
   const visitor = useVisitor();
   // Visitors see the two account links; once signed in they see their likes instead.
   const menu: [string, Key][] = [...pages, ...(visitor.user ? [['account', 'account']] : [['account', 'signIn'], ['register', 'register']]) as [string, Key][]];
@@ -495,20 +539,21 @@ export default function Site() {
   useEffect(() => {
     // A video page keeps the title and address the server gave it.
     if (watch) return;
-    const page = view ? headOf(view) : homeHead(feed?.seo);
+    const page = view ? headOf(view) : homeHead(got?.seo);
     document.title = page.title;
     // The page arrived with these tags. They follow when the visitor goes to another page.
     document.querySelector('meta[name=description]')?.setAttribute('content', page.about);
     document.querySelector('link[rel=canonical]')?.setAttribute('href', address + '/' + view);
-  }, [feed?.seo, view]);
+  }, [got?.seo, view]);
   const found = (sort.filter === 'surprise' ? sort.mix : arrange(feed?.videos || [], sort.filter)).filter(v => (v.title + ' ' + v.description).toLowerCase().includes(query.toLowerCase()));
   // The hero shows the four newest, so the home page goes on with the next four. Any other order starts at its own first.
   const next = !view && sort.filter === 'newest' && found.length > 4 ? 4 : 0;
   const shown = view === 'videos' ? found.slice(0, limit) : found.slice(next, next + 4);
   const latest = feed?.videos[0];
   // Oldest first, never repeating the eight newest.
-  const older = oldDeck((feed?.videos || []).slice(8).reverse());
   const byId = new Map(feed?.videos.map(v => [v.id, v]));
+  const past = (feed?.videos || []).slice(8).reverse();
+  const older = oldDeck(whole ? past.slice(0, Math.max(16, Math.ceil(past.length / 2))) : (feed?.classics || []).flatMap(id => byId.get(id) || []));
   const hot = (feed?.trending || []).flatMap(id => byId.get(id) || []);
   // The home page shows each video under one heading only.
   const hotNow = hot.slice(0, 4), popular = (feed?.popular || []).flatMap(id => byId.get(id) || []).filter(v => !hotNow.includes(v)).slice(0, 4);
@@ -516,10 +561,13 @@ export default function Site() {
   // Under a video: related ones, mixed anew each time a page opens. Without the full list, its neighbours.
   if (watch && feed && !mix.length) mix = related(watch.video, feed.videos).map(v => v.id);
   const others = !watch ? [] : feed ? mix.flatMap(id => byId.get(id) || []) : error ? watch.more : [];
-  const list = error ? <p role="alert">{t('unavailable')}</p> : !feed ? <div className="site-grid" role="status" aria-label={t('loading')}>{[0, 1, 2, 3].map(i => <div className="site-blank" key={i} />)}</div> : !shown.length ? <p>{query ? t('noMatch', { query }) : t('empty')}</p> : <div className="site-grid site-pop-in" key={sort.filter + sort.turn}>{shown.map(v => <Card key={v.id} video={v} />)}</div>;
+  const list = error ? <p role="alert">{t('unavailable')}</p> : !feed || !whole && sort.filter !== 'newest' ? <div className="site-grid" role="status" aria-label={t('loading')}>{[0, 1, 2, 3].map(i => <div className="site-blank" key={i} />)}</div> : !shown.length ? <p>{query ? t('noMatch', { query }) : t('empty')}</p> : <div className="site-grid site-pop-in" key={sort.filter + sort.turn}>{shown.map(v => <Card key={v.id} video={v} />)}</div>;
   const bar = <SortBar now={sort.filter} pick={id => {
-    order({ filter: id, turn: sort.turn + 1, mix: id === 'surprise' ? shuffled(feed?.videos || []) : [] });
+    const turn = sort.turn + 1;
+    warn('');
+    order({ filter: id, turn, mix: id === 'surprise' ? shuffled(feed?.videos || []) : [] });
     more(24);
+    if (!whole && id !== 'newest') void all().then(f => f && order(now => now.turn === turn && id === 'surprise' ? { ...now, mix: shuffled(f.videos) } : now));
   }} />;
   const topic = topicAt(view), story = storyAt(view);
   const told = watch && storyOf(watch.video);
@@ -562,7 +610,7 @@ export default function Site() {
           <h2>{t('fresh')}</h2>
           {bar}
           {list}
-          {found.length > 4 && <a className="site-button" href="/videos">{t('seeAll', { count: found.length })}</a>}
+          {found.length > 4 && <a className="site-button" href="/videos">{t('seeAll', { count: feed?.total || found.length })}</a>}
           {hotNow.length > 0 && <>
             <h2 className="site-next" id="trending">{t('trending')}</h2>
             <div className="site-grid">{hotNow.map(v => <Card key={v.id} video={v} />)}</div>
@@ -575,8 +623,8 @@ export default function Site() {
             <div className="site-grid">{popular.map(v => <Card key={v.id} video={v} />)}</div>
           </>}
         </div>
-        {desi.length > 0 && <Shelf pool={desi} />}
-        {older.length > 0 && <Carousel pool={older} />}
+        {desi.length > 0 && <Shelf pool={desi} need={() => void all()} />}
+        {older.length > 0 && <Carousel pool={older} need={() => void all()} />}
         <div className="site-wrap" id="stories">
           <h2>{t('storiesTitle')}</h2>
           <StoryGrid list={stories.slice(0, 4)} />
@@ -750,7 +798,7 @@ export default function Site() {
         </nav>
         <nav aria-label={t('ourPages')}>
           <h2>{t('ourPages')}</h2>
-          {(feed?.pages?.length ? feed.pages : [{ name, url: facebook }]).map(p => <a key={p.url} href={p.url} target="_blank" rel="noreferrer">{p.name}<ArrowUpRight /></a>)}
+          {(got?.pages?.length ? got.pages : [{ name, url: facebook }]).map(p => <a key={p.url} href={p.url} target="_blank" rel="noreferrer">{p.name}<ArrowUpRight /></a>)}
         </nav>
       </div>
       <small>© {new Date().getFullYear()} {name} · <a href="/privacy">{t('privacy')}</a> · <a href="/terms">{t('terms')}</a> · <button type="button" className="site-link" onClick={() => ask(true)}>{t('cookies')}</button></small>

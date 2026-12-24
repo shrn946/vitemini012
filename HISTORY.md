@@ -2,6 +2,13 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-24: faster home page
+
+- The home page asks for `/api/site?home` (`homeOnly` in `server/public.ts`): about 68 videos, 26 KB instead of 364 KB. The whole list is loaded only for sorting, "Reset" or another page.
+- Vercel answers `?home` from a saved copy for up to a day and makes a new one in the background. If the copy was older than 5 minutes, the page asks again after 6 seconds.
+- The older videos in the carousel are a new choice of 32 each day until the whole list is loaded.
+- On localhost `vite.config.ts` cuts the short list from the live list.
+
 ## 2026-12-24: comedy for everyone, new home page and polish
 
 - MiniGiggles now presents itself as comedy for all ages. Kids videos are one category ("Funny Kids"). Titles and descriptions are in `server/heads.ts`, all other words in `src/words.ts`.
@@ -13,7 +20,6 @@ Newest information first. Last updated 2026-12-24.
 - `public/404.html` is the page for unknown addresses. Unknown `/video/`, `/topic/` and `/story/` addresses still get the plain one from `api/seo.ts`.
 - `public/share.jpg` was remade with the new headline.
 - New logo from the owner's picture (boy, yellow and white bubble letters, coral smile): `public/mark.webp` (round mark), `public/logo.webp` (whole logo, footer and 404), all icons, and `fredoka-logo.woff2`, which holds only the letters of "MiniGiggles". `favicon.svg` is the old logo and no longer linked.
-- Still slow: the home page loads the whole list of videos (about 360 KB) before it shows covers.
 
 ## 2026-12-24: icon and home page on Google
 
