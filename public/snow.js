@@ -47,8 +47,8 @@
     }
     width = w;
     height = h;
-    // Fewer on a small screen.
-    const count = Math.max(60, Math.min(200, Math.round(w * h / 6000)));
+    // A phone, upright or on its side, gets only a few. Larger screens get more the bigger they are.
+    const count = Math.min(w, h) < 600 ? 30 : Math.max(60, Math.min(200, Math.round(w * h / 6000)));
     while (flakes.length < count) flakes.push(make(Math.random() * h));
     flakes.length = count;
   }
