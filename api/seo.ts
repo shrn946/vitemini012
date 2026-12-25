@@ -11,7 +11,7 @@ export default async function seoPages(req: Req, res: Res) {
     res.writeHead(status, { 'Content-Type': type, 'Cache-Control': cache });
     res.end(body);
   };
-  const missing = () => end(404, 'text/html; charset=utf-8', '<!doctype html><meta name="robots" content="noindex"><title>Not found</title><p>This page is not here. <a href="/">Go to the home page</a></p>');
+  const missing = () => end(404, 'text/html; charset=utf-8', '<!doctype html><meta name="robots" content="noindex"><title>Not found</title><p>This page is not here. <a href="/">Go to the home page</a></p><script defer src="/snow.js"></script>');
   const go = (status: number, to: string, cache: string) => {
     res.writeHead(status, { Location: to, 'Cache-Control': cache });
     res.end();

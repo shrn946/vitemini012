@@ -11,6 +11,24 @@
         ],
         "createdAt": "2026-12-22T22:39:50.087Z",
         "reason": "agent triage: the flagged rule .site-subscribe sets border-radius:0, so the top border is a flat section divider"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "server/seo.ts"
+        ],
+        "createdAt": "2026-12-25T08:40:24.928Z",
+        "reason": "Claude judged false positive: the 4px border-bottom is on the header, which has no border-radius"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "public/404.html"
+        ],
+        "createdAt": "2026-12-25T08:40:25.070Z",
+        "reason": "Claude judged false positive: existing MiniGiggles brand plum #2b1055 on yellow, no gradient"
       }
     ]
   }

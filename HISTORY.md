@@ -2,6 +2,12 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-25: snow on the public pages
+
+- `public/snow.js` draws gentle snow with wind over every public page, the 404 pages included. Not in the admin app, and not for people who switched movement off.
+- It is loaded from `index.html`, `server/seo.ts`, `public/404.html` and `api/seo.ts`. To end the snow after winter, remove those four script tags and the file, and set the count in `tests/seo.test.ts` back to 3.
+- Clicks go through it. A phone shows about 24 flakes, a computer up to 80.
+
 ## 2026-12-24: new Google Analytics code
 
 - The website now sends its visits to `G-9SGV8JRRZH`, a Google Analytics stream made for theminigiggles.com. Before, it was `G-5FE97B2M3M`, whose numbers stay there.
