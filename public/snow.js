@@ -28,8 +28,8 @@
     const depth = Math.random();
     return {
       x: Math.random() * width, y, depth,
-      size: 3.5 + depth * 4.5,
-      fall: 18 + depth * 30,
+      size: 4 + depth * 6,
+      fall: 28 + depth * 48,
       sway: 6 + Math.random() * 12,
       turn: 0.4 + Math.random() * 0.8,
       phase: Math.random() * Math.PI * 2
@@ -47,8 +47,8 @@
     }
     width = w;
     height = h;
-    // Fewer on a small screen, and never many.
-    const count = Math.max(24, Math.min(80, Math.round(w * h / 18000)));
+    // Fewer on a small screen.
+    const count = Math.max(60, Math.min(200, Math.round(w * h / 6000)));
     while (flakes.length < count) flakes.push(make(Math.random() * h));
     flakes.length = count;
   }
@@ -58,8 +58,8 @@
     const step = Math.min((now - (last || now)) / 1000, 0.05);
     last = now;
     time += step;
-    // Two slow waves that never quite repeat make the wind.
-    const wind = 9 * Math.sin(time * 0.21) + 6 * Math.sin(time * 0.083 + 1.7);
+    // A steady breeze to the right, with two slow waves of gusts that never quite repeat.
+    const wind = 30 + 22 * Math.sin(time * 0.35) + 14 * Math.sin(time * 0.13 + 1.7);
     pen.clearRect(0, 0, width, height);
     for (const f of flakes) {
       f.y += f.fall * step;
@@ -68,7 +68,7 @@
       // Blown out on one side, it comes back on the other.
       if (f.x > width + f.size) f.x = -f.size;
       else if (f.x < -f.size) f.x = width + f.size;
-      pen.globalAlpha = 0.45 + f.depth * 0.4;
+      pen.globalAlpha = 0.55 + f.depth * 0.4;
       pen.drawImage(flake, f.x - f.size / 2, f.y - f.size / 2, f.size, f.size);
     }
   }
