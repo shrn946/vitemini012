@@ -336,7 +336,7 @@
 .site .site-head nav button{width:auto;margin:0;padding:4px 20px;border:0;border-radius:99px;background:transparent;color:var(--plum);font:700 18px "Baloo 2",system-ui,sans-serif;line-height:1.5;white-space:nowrap;cursor:pointer}
 .site-head nav a{white-space:nowrap}
 @media(hover:hover) and (pointer:fine){.site .site-head nav button:hover{background:var(--sky)}}
-@media(max-width:1099px){.site .site-head nav a,.site .site-head nav button{padding-inline:11px}}
+@media(max-width:1399px){.site .site-head nav a,.site .site-head nav button{padding-inline:11px}}
 @media(max-width:799px){.site .site-head nav{flex-wrap:wrap;justify-content:center;border-radius:24px}}
 @media(max-width:479px){.site .site-head nav button{padding:4px 8px;font-size:15px}}
 /* Five menu items need their own row on tablets. */
@@ -617,3 +617,41 @@
   .site .site-head nav .site-more{display:flex;gap:8px;justify-content:center;margin-top:6px;background:var(--tomato);color:var(--white)}
   .site .site-auto{display:inline-flex}.site .site-auto[aria-pressed=true]{background:var(--sun)}
   .site .site-float button.autoplay{display:none}}
+
+/* Day and night switch: a sun and a moon with a knob that slides over the one not in use. */
+.site .site-night{position:relative;flex:none;display:flex;justify-content:space-between;align-items:center;width:64px;height:34px;margin:0;padding:0 7px;border:3px solid var(--plum);border-radius:99px;background:var(--white);color:var(--plum);cursor:pointer}
+.site .site-night svg{width:16px;height:16px;margin:0}
+.site-night::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--plum);transform:translateX(30px);transition:transform 200ms var(--ease-out)}
+.site-night[aria-checked=true]::after{transform:none}
+.site .site-night:hover:not(:disabled){background:var(--white)}
+.site .site-follow{white-space:nowrap}
+@media(max-width:799px){.site .site-tools{display:flex;grid-row:1;grid-column:2}.site .site-follow{display:none}.site .site-night{width:58px}.site-night::after{transform:translateX(24px)}}
+@media(max-width:359px){.site .site-burger{font-size:0;gap:0;padding-inline:11px}.site .site-burger svg{width:20px;height:20px}}
+@media(prefers-reduced-motion:reduce){.site-night::after{transition:none}}
+
+/* Night: the same cartoon world after dark. "plum" is the ink, so here it is light, and the surfaces turn deep blue-violet. */
+.night{color-scheme:dark}
+.night body{background:#120926}
+.night .site{--plum:#eee7ff;--sun:#22134a;--sky:#120926;--white:#2f1d63;--panel:#1c1040;--ink:#eee7ff;--muted:#d3c8f0;--link:#eee7ff;--stroke:#4a3586;--hover:#3b2778;--soft:#2f1d63;color-scheme:dark}
+/* Words and edges that stay white on a coloured button. */
+.night .site :is(.site-button.hot,.site-float a,.site-new,.site-word>span:not(.first),.site-share a,.site-avatar,.site-arches .site-play,.site-girls .site-arrows .site-button,.site-like[aria-pressed=true],.site-fan,.to-top,.site-more){color:#fff}
+.night .site :is(.site-float a,.site-float .to-top){border-color:#fff}
+.night .site .site-star:not(.s2,.s4){fill:#fff}
+/* Yellow stays where it is the point: play buttons and headings on the footer and the replay stage. */
+.night .site :is(.site-play,.site-start){background:#ffcf1f;color:#2b1055;border-color:#2b1055}
+.night .site :is(footer,footer h2,footer small,.site-old h2,.site-old-head p){color:#ffcf1f}
+.night .site footer{background:#0a0418;border-top:4px solid #4a3586}
+.night .site footer :is(p,a){color:#fff}
+.night .site footer .site-link{color:inherit}
+.night .site :is(footer,.site-old) :focus-visible{outline-color:#ffcf1f}
+.night .site .site-old{background:radial-gradient(ellipse 60% 55% at 50% 52%,#46238a,#0a0418 75%);border-color:#4a3586}
+.night .site .site-old-head p{color:#fff}
+.night .site .site-old .site-arrows .site-button{color:var(--plum)}
+.night .site .site-note{background:var(--white)}
+.night .site .b1{background:#2b1a5e}.night .site .b2{background:#3a2275}.night .site .b3{background:#33206b}
+.night .site .site-blank{background:#ffffff14}
+.night .site .site-girls{--rose:#c2185b;background:radial-gradient(#ffffff1f 3px,transparent 4px) 0 0/30px 30px,linear-gradient(160deg,#3a0f36,#4a1240 45%,#2a1456)}
+.night .site :is(.site-girls h2,.site-girls p,.site-arches .site-card strong,.site-arches .site-card small){color:#ffd0e4}
+.night .site .site-arches .site-card{background:linear-gradient(135deg,var(--white) 45%,#4a1f55)}
+.night .site .site-girls .site-reset{color:#ffd0e4}
+.night .site .site-steps li:last-child i{color:#2b1055}

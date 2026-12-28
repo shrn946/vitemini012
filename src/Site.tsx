@@ -6,7 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { A11y, EffectCoverflow, Keyboard, Navigation } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/effect-coverflow';
-import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Heart, History, Hourglass, Menu, Play, RotateCcw, Search, Shuffle, Sparkles, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Heart, History, Hourglass, Menu, Moon, Play, RotateCcw, Search, Shuffle, Sparkles, Sun, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import './site.css';
 import { SignIn } from './Account';
 import { AccountHeader, Dashboard } from './AccountPage';
@@ -344,6 +344,16 @@ function Shelf({ pool, need }: { pool: Video[]; need: () => void }) {
 }
 
 // A laughing speech bubble and a name whose letters bounce in one by one.
+// Day or night for the whole public site. public/theme.js puts the saved choice on before the page is drawn.
+function NightSwitch() {
+  const [night, set] = useState(() => document.documentElement.classList.contains('night'));
+  const flip = () => {
+    document.documentElement.classList.toggle('night', !night);
+    try { localStorage.setItem('night', night ? '0' : '1'); } catch { /* storage is blocked: the choice lasts until the page is left */ }
+    set(!night);
+  };
+  return <button type="button" role="switch" className="site-night" aria-checked={night} aria-label={t('nightMode')} title={t('nightMode')} onClick={flip}><Sun aria-hidden="true" /><Moon aria-hidden="true" /></button>;
+}
 function Logo({ name }: { name: string }) {
   return <a className="site-name" href="/" dir="ltr" aria-label={name}>
     <img className="site-mark" src="/mark.webp" width="144" height="144" alt="" />
@@ -583,6 +593,7 @@ export default function Site() {
         <a className="site-more" href={facebook} target="_blank" rel="noreferrer">{t('follow')}<ArrowUpRight aria-hidden="true" /></a>
       </nav>
       <div className="site-tools">
+        <NightSwitch />
         <a className="site-button hot site-follow" href={facebook} target="_blank" rel="noreferrer">{t('follow')}<ArrowUpRight /></a>
       </div>
     </header>

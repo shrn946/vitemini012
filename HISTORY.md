@@ -2,6 +2,12 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-28: day and night switch
+
+- A sun and moon switch in the header turns the whole public site dark. Day is the default; the choice is kept in the visitor's browser (`localStorage`, `night`).
+- `public/theme.js` puts it on before the page is drawn. The colours are at the end of `src/site.css`, with short copies for the first look (`night` in `server/seo.ts`) and `public/404.html`. A new page colour needs a night value too.
+- The admin app keeps its own dark button.
+
 ## 2026-12-25: snow on the public pages
 
 - `public/snow.js` draws gentle snow with wind over every public page, the 404 pages included. Not in the admin app, and not for people who switched movement off.

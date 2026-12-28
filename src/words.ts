@@ -10,6 +10,7 @@ const words = {
   seeFacebook: 'See on Facebook',
   close: 'Close',
   menu: 'Menu',
+  nightMode: 'Night mode',
   cookies: 'Cookie settings',
   cookiesText: 'May we use Google Analytics cookies to see which videos people enjoy? No ads.',
   privacy: 'Privacy policy',
