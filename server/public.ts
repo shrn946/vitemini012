@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { admin, reveal } from './core.js';
-import { readSeo, toPost, videoPath, type Post } from './seo.js';
+import { coverPath, readSeo, toPost, videoPath, type Post } from './seo.js';
 import { join, type Text } from './text.js';
 import { texts } from './texts.js';
 import { topicAt, topicsOf } from './topics.js';
@@ -57,7 +57,9 @@ export async function allPosts({ db, owner, page }: Public) {
       if (data.deleted || !data.url) continue;
       if (data.images) pictures.push({ id, text: latin(data.description || ''), url: data.url, published: data.published, count: data.images.length });
       else {
-        list.push(publicPost(id, data));
+        const post = publicPost(id, data);
+        // Facebook's picture addresses stop working after a while. Ours stays and fetches a new one when needed.
+        list.push({ ...post, thumb: post.thumb && coverPath(id) });
         counts.push({ id, views: Number(data.views) || 0, published: data.published });
       }
     }

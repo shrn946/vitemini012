@@ -2,6 +2,11 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-28: broken thumbnails
+
+- The public list gave out Facebook's picture addresses, which expire. 29 of the 69 videos on the home list answered 403. It now gives `/cover/<id>.jpg` (`allPosts` in `server/public.ts`).
+- The admin app still shows Facebook's addresses.
+
 ## 2026-12-28: day and night switch
 
 - A sun and moon switch in the header turns the whole public site dark. Day is the default; the choice is kept in the visitor's browser (`localStorage`, `night`).

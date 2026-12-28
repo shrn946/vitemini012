@@ -1,3 +1,4 @@
+import { allPosts } from '../server/public.js';
 import { heads, headTags } from '../server/heads.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -180,4 +181,12 @@ test('every main page has its own title and description, and private ones are no
     assert.match(headTags(page), /og:image" content="https:\/\/theminigiggles\.com\/share\.jpg/);
   }
   assert.match(headTags('login'), /noindex/);
+});
+
+test('the public list never hands out a Facebook picture address, which would expire', async () => {
+  const row = (id: string, thumb?: string) => ({ id, data: { url: 'https://www.facebook.com/reel/1', title: 'A', thumb } });
+  const rows = [row('12_111111', 'https://scontent.xx.fbcdn.net/a.jpg?oe=1'), row('12_222222')];
+  const query: any = { select: () => query, eq: () => query, order: () => query, range: async () => ({ data: rows }) };
+  const { videos } = await allPosts({ db: { from: () => query }, owner: 'o', page: { id: '12' } } as any);
+  assert.deepEqual(videos.map(v => v.thumb), ['/cover/111111.jpg', undefined]);
 });
