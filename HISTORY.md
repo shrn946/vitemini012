@@ -2,6 +2,15 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-30: suggestion cards
+
+- `src/Picks.tsx` suggests a video after 1 minute, then every 2 minutes, at most 3 times per visit, a cartoon friend and a trending video in turn. The X stops them for the visit.
+- The friends (Guddu, Ayesha and so on) are cartoon characters and the card says so. The owner asked for "somebody likes this video" notices with made-up names; those were not built, because visitors would take them for real people.
+
+## 2026-12-30: Top viewed on the Videos page
+
+- A **Top viewed** button in the sort row of `/videos` shows the `popular` list: the 24 most watched videos with at least 100 views. View counts are not shown.
+
 ## 2026-12-30: glowing sun on the home page
 
 - The round shape behind the home headline (`.b3`) is a sun with turning rays and a breathing halo. At night it is a crescent moon with a blue glow and twinkling stars. CSS only, at the end of `src/site.css`. Still for people who switched movement off. On scrolling down it sinks and grows (`src/Site.tsx`, next to the hero layers).

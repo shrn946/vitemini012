@@ -6,7 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { A11y, EffectCoverflow, Keyboard, Navigation } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/effect-coverflow';
-import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Heart, History, Hourglass, Menu, Moon, Play, RotateCcw, Search, Shuffle, Sparkles, Sun, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Eye, Heart, History, Hourglass, Menu, Moon, Play, RotateCcw, Search, Shuffle, Sparkles, Sun, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import './site.css';
 import { SignIn } from './Account';
 import { AccountHeader, Dashboard } from './AccountPage';
@@ -22,6 +22,7 @@ import { inTopic, topicAt, topicsOf, trending } from '../server/topics';
 import { minutes, stories, storyAt, storyOf } from '../server/stories';
 import { StoryGrid, StoryText } from './Stories';
 import Title from './Title';
+import Picks from './Picks';
 import { Contact, Terms, termsDate } from './Legal';
 import { Crumbs, TopicEnd, TopicGrid, TopicLinks, VideoTopics } from './Topics';
 import Gallery, { type Picture } from './Gallery';
@@ -65,6 +66,8 @@ const facebook = 'https://www.facebook.com/theminigiggles';
 const day = (value: string) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const filters = [
   { id: 'newest', Icon: Sparkles },
+  // Only on the Videos page: the most watched, by Facebook's views.
+  { id: 'viewed', Icon: Eye },
   { id: 'longest', Icon: Hourglass },
   { id: 'shortest', Icon: Zap },
   { id: 'oldest', Icon: History },
@@ -385,9 +388,9 @@ function Hero({ children, className = '' }: { children: React.ReactNode; classNa
   </>;
 }
 
-function SortBar({ now, pick }: { now: string; pick: (id: string) => void }) {
+function SortBar({ now, pick, viewed }: { now: string; pick: (id: string) => void; viewed?: boolean }) {
   return <div className="site-filters" role="group" aria-label={t('sort')}>
-    {filters.map(({ id, Icon }) => <button key={id} type="button" className={'site-button ' + id} aria-pressed={now === id} onClick={() => pick(id)}><Icon aria-hidden="true" />{t(id)}</button>)}
+    {filters.filter(f => viewed || f.id !== 'viewed').map(({ id, Icon }) => <button key={id} type="button" className={'site-button ' + id} aria-pressed={now === id} onClick={() => pick(id)}><Icon aria-hidden="true" />{t(id)}</button>)}
   </div>;
 }
 
@@ -580,7 +583,10 @@ export default function Site() {
     document.querySelector('meta[name=description]')?.setAttribute('content', page.about);
     document.querySelector('link[rel=canonical]')?.setAttribute('href', address + '/' + view);
   }, [got?.seo, view]);
-  const found = (sort.filter === 'surprise' ? sort.mix : arrange(feed?.videos || [], sort.filter)).filter(v => (v.title + ' ' + v.description).toLowerCase().includes(query.toLowerCase()));
+  // "Top viewed" belongs to the Videos page. Elsewhere the list stays newest first.
+  const sorting = sort.filter === 'viewed' && baseOf(view) !== 'videos' ? 'newest' : sort.filter;
+  const watched = () => (feed?.popular || []).flatMap(id => feed?.videos.find(v => v.id === id) || []);
+  const found = (sorting === 'surprise' ? sort.mix : sorting === 'viewed' ? watched() : arrange(feed?.videos || [], sorting)).filter(v => (v.title + ' ' + v.description).toLowerCase().includes(query.toLowerCase()));
   const base = baseOf(view), num = numberOf(view);
   // A later page of the videos starts further down, until the visitor searches or sorts another way.
   const from = base === 'videos' && sort.filter === 'newest' && !query ? (num - 1) * 24 : 0;
@@ -602,7 +608,7 @@ export default function Site() {
   // The server's page already shows its videos. They stay until the whole list is here.
   const first = base === 'videos' && view === presetView && !query && sort.filter === 'newest' && !feed ? preset?.videos : undefined;
   const list = first && !error ? <div className="site-grid">{first.map(v => <Card key={v.id} video={v} />)}</div> : error ? <p role="alert">{t('unavailable')}</p> : !feed || !whole && sort.filter !== 'newest' ? <div className="site-grid" role="status" aria-label={t('loading')}>{[0, 1, 2, 3].map(i => <div className="site-blank" key={i} />)}</div> : !shown.length ? <p>{query ? t('noMatch', { query }) : t('empty')}</p> : <div className="site-grid site-pop-in" key={sort.filter + sort.turn}>{shown.map(v => <Card key={v.id} video={v} />)}</div>;
-  const bar = <SortBar now={sort.filter} pick={id => {
+  const bar = <SortBar viewed={base === 'videos'} now={sorting} pick={id => {
     const turn = sort.turn + 1;
     warn('');
     order({ filter: id, turn, mix: id === 'surprise' ? shuffled(feed?.videos || []) : [] });
@@ -849,6 +855,7 @@ export default function Site() {
       </div>
       <small>© {new Date().getFullYear()} {name} · <a href="/privacy">{t('privacy')}</a> · <a href="/terms">{t('terms')}</a> · <button type="button" className="site-link" onClick={() => ask(true)}>{t('cookies')}</button></small>
     </footer>
+    <Picks wait={asking || unfolded} trending={(got?.trending || []).flatMap(id => got!.videos.find(v => v.id === id) || [])} popular={(got?.popular || []).flatMap(id => got!.videos.find(v => v.id === id) || [])} />
     {asking && <Cookies choose={yes => {
       decide(yes);
       ask(false);
