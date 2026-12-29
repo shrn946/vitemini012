@@ -1,3 +1,5 @@
+import { Writable } from 'node:stream';
+import { isGoogle, relay } from '../server/clip';
 import { videosPage } from '../server/seo.js';
 import { allPosts } from '../server/public.js';
 import { heads, headTags } from '../server/heads.ts';
@@ -204,4 +206,28 @@ test('long lists are cut into pages that link to each other', () => {
   assert.ok(!second.includes('Older videos'));
   const topic = topicPage(topics[0], list, 'MiniGiggles', seo, 2);
   assert.ok(topic.includes('/topic/' + topics[0].slug + '/2"') && topic.includes('>Video 29<') && !topic.includes('>Video 0<'));
+});
+
+test('Google gets a video through our own address, visitors do not', async () => {
+  assert.ok(isGoogle('Googlebot-Video/1.0') && isGoogle('Mozilla/5.0 (compatible; Googlebot/2.1)') && isGoogle('Google-InspectionTool/1.0'));
+  assert.ok(!isGoogle('Mozilla/5.0 (Windows NT 10.0) Chrome/150.0') && !isGoogle(undefined));
+  const sent: { status?: number; headers?: Record<string, string>; body: Buffer[] } = { body: [] };
+  const res = new Writable({ write(chunk, _, done) { sent.body.push(chunk); done(); } }) as any;
+  res.writeHead = (status: number, headers: Record<string, string>) => Object.assign(sent, { status, headers });
+  const real = globalThis.fetch;
+  let asked: any;
+  globalThis.fetch = (async (_: unknown, options: any) => {
+    asked = options;
+    return new Response('abcd', { status: 206, headers: { 'content-type': 'video/mp4', 'content-length': '4', 'content-range': 'bytes 0-3/10' } });
+  }) as typeof fetch;
+  try {
+    await relay('https://video.xx.fbcdn.net/a.mp4', { method: 'GET', headers: { range: 'bytes=0-3' } } as any, res);
+    assert.equal(asked.headers.Range, 'bytes=0-3');
+    assert.equal(sent.status, 206);
+    assert.equal(sent.headers!['Content-Range'], 'bytes 0-3/10');
+    assert.equal(Buffer.concat(sent.body).toString(), 'abcd');
+    await assert.rejects(relay('https://example.com/a.mp4', { headers: {} } as any, res));
+  } finally {
+    globalThis.fetch = real;
+  }
 });

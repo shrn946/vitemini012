@@ -2,6 +2,12 @@
 
 Newest information first. Last updated 2026-12-30.
 
+## 2026-12-30: Google can fetch the videos
+
+- Search Console showed 2 videos indexed and 939 not. The cause found: `/clip/…` forwarded to Facebook's video server, whose robots.txt blocks Googlebot.
+- Google's crawlers now get the file through `/clip/` itself (`server/clip.ts`); visitors are still forwarded to Facebook. It uses some Vercel bandwidth.
+- Check Video indexing in Search Console again in 2 to 4 weeks.
+
 ## 2026-12-30: titles, descriptions, structured data and story links
 
 - A video page adds "| MiniGiggles" to its title only when the whole fits in 60 letters (`videoTitle` in `server/seo.ts`).

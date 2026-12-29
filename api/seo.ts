@@ -1,5 +1,6 @@
 import { graph, type Req, type Res } from '../server/core.js';
 import { lists, tagOf } from '../server/cached.js';
+import { isGoogle, relay } from '../server/clip.js';
 import { allPosts, publicPage, publicPost, seoOf } from '../server/public.js';
 import { perPage, robots, sitemap, storyPage, topicPage, videoPage, videosPage } from '../server/seo.js';
 import { storyAt } from '../server/stories.js';
@@ -105,7 +106,11 @@ export default async function seoPages(req: Req, res: Res) {
     const video = /^\d+$/.test(row.data.video || '') ? row.data.video as string : '';
     if (kind === 'clip') {
       const source = video && (await graph(video, site.page.access_token, { fields: 'source' })).source;
-      return source ? go(302, source, 'public, s-maxage=1800') : missing();
+      if (!source) return missing();
+      if (isGoogle(req.headers['user-agent'])) return await relay(source, req, res);
+      // Kept apart for each kind of browser, so Google is never handed a visitor's saved answer.
+      res.setHeader('Vary', 'User-Agent');
+      return go(302, source, 'public, s-maxage=1800');
     }
     if (kind === 'cover') {
       return image(await load(row.data.thumb).catch(() => null) || (video ? await load((await graph(video, site.page.access_token, { fields: 'picture' })).picture) : null));
