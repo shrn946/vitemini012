@@ -73,7 +73,9 @@ const pages:Plugin={name:'page-heads',
  stories:pageBody(name,t('storiesTitle'),[t('storiesText')],storyLinks()),
  gallery:pageBody(name,t('gallery'),[t('galleryText')]),
  about:pageBody(name,t('aboutTitle',{name}),[t('about1',{name}),t('about2')],'<p><a href="/videos">All videos</a></p>'+topicLinks()),
- contact:pageBody(name,t('contactTitle'),[t('contactText')])
+ contact:pageBody(name,t('contactTitle'),[t('contactText')]),
+ terms:pageBody(name,t('terms'),[heads.terms.about]),
+ privacy:pageBody(name,t('privacy'),[heads.privacy.about])
  }
  for(const page of Object.keys(heads))if(page!=='videos')writeFileSync(resolve(options.dir!,(page||'index')+'.html'),(page?page==='login'?html:fill(bodies[page]||top(name)):home).replace(mark,()=>headTags(page)+(heads[page].hidden?'':feed(page))).replace('</head>',()=>(page==='login'?'':plain)+'</head>'))
  }}

@@ -2,6 +2,12 @@
 
 Newest information first. Last updated 2026-12-30.
 
+## 2026-12-30: site audit, and headings on two pages
+
+- Checked the sitemap (1,081 videos): every video is within 5 clicks of the home page. No broken status, canonical or duplicate title in a sample of 91 pages.
+- `/terms` and `/privacy` now have a heading before their scripts run (`vite.config.ts`).
+- 73 pages had been shown in Google results. The site is new, so look again in a few weeks.
+
 ## 2026-12-30: Google can fetch the videos
 
 - Search Console showed 2 videos indexed and 939 not. The cause found: `/clip/…` forwarded to Facebook's video server, whose robots.txt blocks Googlebot.
