@@ -1,7 +1,7 @@
 // Gentle snow on the public pages. It lies over the page, lets every click through,
 // and stays away from the admin app and from people who switched movement off.
 (() => {
-  if (/^\/login(\.html|\/)?$/.test(location.pathname) || new URLSearchParams(location.search).has('facebook')) return;
+  if (/^\/login(\.html$|\/|$)/.test(location.pathname) || new URLSearchParams(location.search).has('facebook')) return;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const canvas = document.createElement('canvas');
   const pen = canvas.getContext('2d');

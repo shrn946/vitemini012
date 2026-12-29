@@ -1,7 +1,8 @@
 import { ExternalLink } from 'lucide-react';
+import { coverPath, toPost, videoPath } from '../server/seo';
 import type { Clip } from './match';
 import LinkMaker from './LinkMaker';
-import type { Run } from './ui';
+import { date, fmt, title, type Run } from './ui';
 import { Button } from './components/ui/button';
 const guide: [string, string][] = [
   ['Visitors right now', 'Reports, Realtime'],
@@ -11,8 +12,27 @@ const guide: [string, string][] = [
   ['Countries and cities', 'Reports, User attributes, Demographic details'],
   ['Phones and computers', 'Reports, Tech, Tech details']
 ];
+// The videos posted in the last two weeks that have been watched the most.
+function TopRecent({ posts }: { posts: Clip[] }) {
+  const since = Date.now() - 14 * 86400000;
+  const top = posts.filter(p => p.source === 'Graph' && p.url && p.views != null && Date.parse(p.published || '') >= since).sort((a, b) => b.views! - a.views!).slice(0, 12);
+  return <section className="top-recent">
+    <h2>Top videos of the last two weeks</h2>
+    <small>Videos posted in the last 14 days, most viewed first. Views are Facebook's, as of the last sync.</small>
+    {top.length ? <div className="cards">{top.map((p, i) => <article key={p.id}>
+      {p.thumb ? <img className="thumb" loading="lazy" src={coverPath(p.id)} alt="" /> : <span className="thumb" />}
+      <b title={title(p)}>{i + 1}. {title(p)}</b>
+      <small>{fmt(p.views)} views · {date(p.published)}</small>
+      <div className="row">
+        <a href={'https://theminigiggles.com' + videoPath(toPost(p.id, p))} target="_blank" rel="noreferrer">Website page</a>
+        <a href={p.url} target="_blank" rel="noreferrer">Facebook</a>
+      </div>
+    </article>)}</div> : <p>No video posted in the last 14 days has a view count yet. Press Sync latest.</p>}
+  </section>;
+}
 export default function Traffic({ posts, run }: { posts: Clip[]; run: Run }) {
   return <>
+    <TopRecent posts={posts} />
     <section className="traffic">
       <div className="row between">
         <h2>Your visitors</h2>

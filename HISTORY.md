@@ -2,6 +2,15 @@
 
 Newest information first. Last updated 2026-12-30.
 
+## 2026-12-30: top videos on Analytics
+
+- The admin's Analytics page starts with up to 12 cards: the videos posted in the last 14 days, most viewed first, with links to the website page and Facebook. It is not "views gained in 14 days".
+
+## 2026-12-30: an address for every admin page
+
+- Each page of the admin app has its own address: `/login` is the Dashboard, then `/login/analytics`, `/login/facebook-videos` and so on (`slugs` in `src/App.tsx`). A new page needs an entry there.
+- The app no longer remembers the last page in the browser: the address decides.
+
 ## 2026-12-30: view counts for the admin
 
 - A signed-in admin sees each video's Facebook views on every video card and on the video page, under the title. The counts are those of the last sync.

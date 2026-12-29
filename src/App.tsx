@@ -20,10 +20,18 @@ import Subscribers from './Subscribers';
 import Traffic from './Traffic';
 import { runWorker, thumbnail, checkpoint } from './scanner';
 import { importArchive } from './archive';
-// Page numbers are saved in the browser, so they stay the same when pages are removed.
 const names: Record<number, string> = { 0: 'Dashboard', 1: 'Facebook Videos', 14: 'Protected Videos', 15: 'Deleted History', 16: 'Activity Logs', 17: 'Settings', 18: 'Notifications', 19: 'Saved Videos', 20: 'Comments', 21: 'Video Ideas', 22: 'Upload Report', 23: 'Find Videos', 25: 'Image Posts', 26: 'Subscribers', 27: 'Analytics' };
 const menu: [number, typeof Gauge][] = [[0, Gauge], [27, TrendingUp], [1, Video], [25, Images], [22, FolderCheck], [23, Compass], [19, Bookmark], [20, MessageCircle], [21, Lightbulb], [26, Mail], [14, Shield], [15, Trash2], [16, History], [17, Gear]];
 const heads: Record<number, string> = { 0: 'Library', 23: 'Grow', 14: 'Workspace' };
+// Every page has its own address, so it can be bookmarked, refreshed, opened in a new tab and left with Back.
+const slugs: Record<number, string> = { 0: '', 1: 'facebook-videos', 14: 'protected-videos', 15: 'deleted-history', 16: 'activity-logs', 17: 'settings', 18: 'notifications', 19: 'saved-videos', 20: 'comments', 21: 'video-ideas', 22: 'upload-report', 23: 'find-videos', 25: 'image-posts', 26: 'subscribers', 27: 'analytics' };
+const addressOf = (page: number) => '/login' + (slugs[page] ? '/' + slugs[page] : '');
+function pageAt() {
+  // Facebook sends the admin back to /?facebook=…
+  if (location.search.includes('facebook=')) return 1;
+  const slug = location.pathname.replace(/^\/login\/?|\/$/g, '');
+  return Number(Object.keys(slugs).find(key => slugs[Number(key)] === slug) || 0);
+}
 const empty: Row[] = [];
 function flatten(rows: Row[]): Clip[] {
   return rows.map(r => ({
@@ -40,9 +48,8 @@ export default function App({
   email: string;
   theme: ReactNode;
 }) {
-  const [saved, go] = usePref(owner + 'page', location.search.includes('facebook=') ? 1 : 0),
+  const [page, go] = useState(pageAt),
     [collapsed, fold] = usePref('collapsed', innerWidth < 800);
-  const page = names[saved] ? saved : 0;
   const [selected, select] = useState<string[]>([]),
     [item, open] = useState<Clip>(),
     [target, aim] = useState(''),
@@ -206,10 +213,25 @@ export default function App({
   }, []);
   const run: Run = (fn, msg) => start('Working', fn, msg);
   function navigate(i: number) {
+    if (location.pathname !== addressOf(i)) window.history.pushState(null, '', addressOf(i));
     go(i);
     select([]);
     if (innerWidth < 800) fold(true);
   }
+  useEffect(() => {
+    // An unknown address, or Facebook's way back, becomes the address of the page that is shown.
+    if (location.pathname !== addressOf(page)) window.history.replaceState(null, '', addressOf(page));
+    const back = () => {
+      go(pageAt());
+      select([]);
+      open(undefined);
+    };
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, []);
+  useEffect(() => {
+    document.title = names[page] + ' · MiniGiggles Video Manager';
+  }, [page]);
   // Opens the Comments page on one video: 'post:' or 'saved:' followed by its id.
   function talk(to: string) {
     open(undefined);
@@ -268,10 +290,15 @@ export default function App({
     <aside>
       <Brand />
       <nav>{menu.map(([i, Icon]) => <div key={i}>{heads[i] && <small>{heads[i]}</small>}
-          <button aria-current={page === i ? 'page' : undefined} title={names[i]} onClick={() => navigate(i)}>
+          <a href={addressOf(i)} aria-current={page === i ? 'page' : undefined} title={names[i]} onClick={e => {
+            // Ctrl, Shift or the middle button open the page in a new tab, as with any link.
+            if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            navigate(i);
+          }}>
             <Icon />
             <span>{names[i]}</span>
-          </button>
+          </a>
         </div>)}</nav>
     </aside>
  <main>
