@@ -692,3 +692,6 @@
 @keyframes site-pick-in{from{opacity:0;transform:translateY(16px)}}
 @media(max-width:799px){.site-pick{inset-inline-start:10px;bottom:10px;width:calc(100% - 76px)}.site-pick img{display:none}}
 @media(prefers-reduced-motion:reduce){.site-pick{animation:none}}
+
+.site-views{display:flex;align-items:center;gap:5px;margin-top:2px;font-weight:700}
+.site .site-views svg{flex:none;width:16px;height:16px}

@@ -1,6 +1,11 @@
 # Project history
 
-Newest information first. Last updated 2026-12-24.
+Newest information first. Last updated 2026-12-30.
+
+## 2026-12-30: view counts for the admin
+
+- A signed-in admin sees each video's Facebook views on every video card and on the video page, under the title. The counts are those of the last sync.
+- They come from the `views` action of `api/manage.ts`, which refuses everyone else. The public feed still carries no counts.
 
 ## 2026-12-30: suggestion cards
 

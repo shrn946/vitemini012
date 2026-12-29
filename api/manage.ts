@@ -54,6 +54,17 @@ export default async function manage(req: Req, res: Res) {
     if (b.action === 'whoami') return send(res, { admin: operator });
     if (!operator) return send(res, { error: 'This account has no admin access.' }, 403);
     switch (b.action) {
+      // Views for the public website, which shows them to the admin only. Visitors' data never carries them.
+      case 'views':
+        {
+          const views: Record<string, number> = {};
+          for (let from = 0; ; from += 1000) {
+            const { data, error } = await admin().from('facebook_posts').select('id,views:data->views').eq('owner', user.id).eq('data->>source', 'Graph').order('id').range(from, from + 999);
+            if (error) throw Error('Database read failed');
+            for (const row of data as { id: string; views: unknown }[]) if (typeof row.views === 'number') views[row.id] = row.views;
+            if (data.length < 1000) return send(res, { views });
+          }
+        }
       case 'status':
         {
           // Without its key (as on localhost) the stored connection cannot be read, but the rest still works.

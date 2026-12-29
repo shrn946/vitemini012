@@ -10,7 +10,7 @@ import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 const offline=!existsSync('node_modules/recharts')
 // `npm run dev` answers only these. Everything that changes Facebook or the connection stays on the live site.
-const local=['whoami','status','find','draft','ideas']
+const local=['whoami','status','find','draft','ideas','views']
 const api:Plugin={name:'local-api',apply:'serve',configureServer(server){
  // The file wins over keys saved in Windows, which may be older.
  if(existsSync('.env.local'))Object.assign(process.env,parseEnv(readFileSync('.env.local','utf8')))

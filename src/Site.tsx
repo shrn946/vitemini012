@@ -1,5 +1,5 @@
 import { openInApp } from './apps';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, createContext, useContext } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -27,7 +27,7 @@ import { Contact, Terms, termsDate } from './Legal';
 import { Crumbs, TopicEnd, TopicGrid, TopicLinks, VideoTopics } from './Topics';
 import Gallery, { type Picture } from './Gallery';
 import { useLikes, useVisitor, Visitor } from './likes';
-import { arrival, db } from './data';
+import { arrival, call, db } from './data';
 import { t, type Key } from './words';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -229,6 +229,27 @@ function Shot({ video, eager, auto }: { video?: Video; eager?: boolean; auto?: b
   </span>;
 }
 
+// How often each video was watched, filled only for a signed-in admin.
+const ViewCounts = createContext<Record<string, number>>({});
+function useViewCounts(user?: string) {
+  const [views, keep] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let current = true;
+    keep({});
+    // The server refuses anyone who is not the admin, and then nothing is shown.
+    if (user) void call('views').then(r => current && keep(r.views), () => {});
+    return () => {
+      current = false;
+    };
+  }, [user]);
+  return views;
+}
+function Views({ id }: { id: string }) {
+  const count = useContext(ViewCounts)[id];
+  if (count === undefined) return null;
+  return <span className="site-views" title={t('adminOnly')}><Eye aria-hidden="true" />{t('viewCount', { count: count.toLocaleString('en-GB') })}</span>;
+}
+
 function Card({ video, auto }: { video: Video; auto?: boolean }) {
   const { liked, toggle } = useLikes();
   const on = liked.includes(video.id);
@@ -240,7 +261,7 @@ function Card({ video, auto }: { video: Video; auto?: boolean }) {
     <a className="site-card" href={video.page || video.url} {...(video.page ? {} : { target: '_blank', rel: 'noreferrer' })}>
     <Shot video={video} auto={auto} />
     <strong dir="auto">{video.title}</strong>
-    <small>{video.published && day(video.published)}{video.duration ? ' · ' + Math.round(video.duration) + 's' : ''}</small>
+    <small>{video.published && day(video.published)}{video.duration ? ' · ' + Math.round(video.duration) + 's' : ''}<Views id={video.id} /></small>
     </a>
   </div>;
 }
@@ -518,6 +539,7 @@ export default function Site() {
   }, []);
   const name = got?.name || watch?.name || preset?.name || 'Mini Giggles';
   const visitor = useVisitor();
+  const viewCounts = useViewCounts(visitor.user?.id);
   // Visitors see the two account links; once signed in they see their likes instead.
   const menu: [string, Key][] = [...pages, ...(visitor.user ? [['account', 'account']] : [['account', 'signIn'], ['register', 'register']]) as [string, Key][]];
   // On a phone the menu is a card that opens with a button. It closes after a choice, a tap elsewhere or Escape.
@@ -618,7 +640,7 @@ export default function Site() {
   const topic = topicAt(base), story = storyAt(view);
   const told = watch && storyOf(watch.video);
   const early = topic && (feed ? topic === trending ? hot : inTopic(topic, feed.videos) : view === presetView ? preset?.videos : undefined);
-  return <Visitor.Provider value={visitor}><div className="site" lang="en">
+  return <Visitor.Provider value={visitor}><ViewCounts.Provider value={viewCounts}><div className="site" lang="en">
     <header className="site-head" ref={head}>
       <Logo name={name} />
       <button type="button" className="site-button site-burger" aria-expanded={unfolded} aria-controls="site-menu" onClick={() => unfold(!unfolded)}>{unfolded ? <X /> : <Menu />}{t('menu')}</button>
@@ -688,7 +710,7 @@ export default function Site() {
           <div>
             <Crumbs video={watch.video} />
             <Title>{watch.video.title}</Title>
-            <small>{watch.video.published && day(watch.video.published)}{watch.video.duration ? ' · ' + Math.round(watch.video.duration) + 's' : ''}</small>
+            <small>{watch.video.published && day(watch.video.published)}{watch.video.duration ? ' · ' + Math.round(watch.video.duration) + 's' : ''}<Views id={watch.video.id} /></small>
             <p dir="auto">{watch.video.description}</p>
             <div className="site-actions">
               <a className="site-button hot" href={watch.video.url} target="_blank" rel="noreferrer"><Play />{t('watchFacebook')}</a>
@@ -873,5 +895,5 @@ export default function Site() {
         <span aria-hidden="true">Instagram</span>
       </a>
     </nav>
-  </div></Visitor.Provider>;
+  </div></ViewCounts.Provider></Visitor.Provider>;
 }
