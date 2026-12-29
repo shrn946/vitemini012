@@ -4,7 +4,7 @@ Newest information first. Last updated 2026-12-24.
 
 ## 2026-12-30: glowing sun on the home page
 
-- The round shape behind the home headline (`.b3`) is a sun with turning rays and a breathing halo, and a moon at night. CSS only, at the end of `src/site.css`. Still for people who switched movement off. On scrolling down it sinks and grows (`src/Site.tsx`, next to the hero layers).
+- The round shape behind the home headline (`.b3`) is a sun with turning rays and a breathing halo. At night it is a crescent moon with a blue glow and twinkling stars. CSS only, at the end of `src/site.css`. Still for people who switched movement off. On scrolling down it sinks and grows (`src/Site.tsx`, next to the hero layers).
 
 ## 2026-12-30: pages Google can read without scripts
 
