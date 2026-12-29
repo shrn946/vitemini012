@@ -695,3 +695,6 @@
 
 .site-views{display:flex;align-items:center;gap:5px;margin-top:2px;font-weight:700}
 .site .site-views svg{flex:none;width:16px;height:16px}
+.site-live{display:grid;place-content:center;justify-items:center;width:54px;height:54px;border:3px solid var(--plum);border-radius:50%;background:var(--white);color:var(--plum);line-height:1;box-shadow:0 12px 20px -8px #2b1055aa}
+.site-live strong{font-size:18px}.site-live span{display:flex;align-items:center;gap:3px;font-size:10px;font-weight:700}.site-live span::before{content:"";width:6px;height:6px;border-radius:50%;background:#17a34a}
+@media(max-width:799px){.site-live{width:44px;height:44px;border-width:2px}.site-live strong{font-size:15px}.site-live span{font-size:9px}}

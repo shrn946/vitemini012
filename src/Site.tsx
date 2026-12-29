@@ -23,6 +23,7 @@ import { minutes, stories, storyAt, storyOf } from '../server/stories';
 import { StoryGrid, StoryText } from './Stories';
 import Title from './Title';
 import Picks from './Picks';
+import { useLiveVisitors } from './presence';
 import { Contact, Terms, termsDate } from './Legal';
 import { Crumbs, TopicEnd, TopicGrid, TopicLinks, VideoTopics } from './Topics';
 import Gallery, { type Picture } from './Gallery';
@@ -231,11 +232,13 @@ function Shot({ video, eager, auto }: { video?: Video; eager?: boolean; auto?: b
 
 // How often each video was watched, filled only for a signed-in admin.
 const ViewCounts = createContext<Record<string, number>>({});
+const noCounts: Record<string, number> = {};
+// The counts, or nothing at all while the visitor is not known to be the admin.
 function useViewCounts(user?: string) {
-  const [views, keep] = useState<Record<string, number>>({});
+  const [views, keep] = useState<Record<string, number>>();
   useEffect(() => {
     let current = true;
-    keep({});
+    keep(undefined);
     // The server refuses anyone who is not the admin, and then nothing is shown.
     if (user) void call('views').then(r => current && keep(r.views), () => {});
     return () => {
@@ -540,6 +543,7 @@ export default function Site() {
   const name = got?.name || watch?.name || preset?.name || 'Mini Giggles';
   const visitor = useVisitor();
   const viewCounts = useViewCounts(visitor.user?.id);
+  const online = useLiveVisitors(!!viewCounts);
   // Visitors see the two account links; once signed in they see their likes instead.
   const menu: [string, Key][] = [...pages, ...(visitor.user ? [['account', 'account']] : [['account', 'signIn'], ['register', 'register']]) as [string, Key][]];
   // On a phone the menu is a card that opens with a button. It closes after a choice, a tap elsewhere or Escape.
@@ -640,7 +644,7 @@ export default function Site() {
   const topic = topicAt(base), story = storyAt(view);
   const told = watch && storyOf(watch.video);
   const early = topic && (feed ? topic === trending ? hot : inTopic(topic, feed.videos) : view === presetView ? preset?.videos : undefined);
-  return <Visitor.Provider value={visitor}><ViewCounts.Provider value={viewCounts}><div className="site" lang="en">
+  return <Visitor.Provider value={visitor}><ViewCounts.Provider value={viewCounts || noCounts}><div className="site" lang="en">
     <header className="site-head" ref={head}>
       <Logo name={name} />
       <button type="button" className="site-button site-burger" aria-expanded={unfolded} aria-controls="site-menu" onClick={() => unfold(!unfolded)}>{unfolded ? <X /> : <Menu />}{t('menu')}</button>
@@ -884,6 +888,7 @@ export default function Site() {
     }} />}
     <nav className="site-float" aria-label="TikTok, Instagram">
       <ToTop />
+      {viewCounts && online !== undefined && <div className="site-live" title={t('liveNote')}><strong>{online}</strong><span>{t('liveNow')}</span></div>}
       {watch && <AutoplaySwitch on={auto} flip={flip} />}
       <SoundToggle />
       <a className="tiktok" href="https://www.tiktok.com/@minigigglez" target="_blank" rel="noreferrer" aria-label="TikTok" onClick={e => openInApp(e, 'com.zhiliaoapp.musically')}>

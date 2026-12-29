@@ -1,5 +1,5 @@
 // The privacy policy. Keep it true: change it whenever the site stores or shares something new, and change the date with it.
-export const updated = '24 December 2026';
+export const updated = '30 December 2026';
 const Out = ({ to, children }: { to: string; children: string }) => <a href={to} target="_blank" rel="noreferrer">{children}</a>;
 export default function Privacy({ facebook, settings }: { facebook: string; settings: () => void }) {
   return <div className="site-wrap site-policy">
@@ -19,6 +19,8 @@ export default function Privacy({ facebook, settings }: { facebook: string; sett
     <p>Your name, your email address and your message, so that we can answer you. The contact form sends them to our email inbox. To stop misuse of the form, we also note when a message was sent, with a code made from your email address. On the Contact page, Vercel also looks at technical details of your browser to tell people from bots.</p>
     <h3>In your browser</h3>
     <p>Your sign-in, your sound and autoplay choices, your answer about cookies, and which older videos you were shown, so that you see different ones next time. The website needs these to work the way you set it.</p>
+    <h3>While a page is open</h3>
+    <p>An open page tells Supabase that it is there, so that we can see how many people are on the website right now. No name, account or cookie goes with it, and we save nothing. Like any web request, it reaches Supabase from your IP address.</p>
     <h2>Google Analytics</h2>
     <p>If you press Accept, Google sets cookies whose names start with _ga. They tell us which pages and videos people open, roughly where visitors are, what kind of device they use and which site they came from. Google's advertising features are switched off. If you press No thanks, nothing is sent to Google Analytics. <Out to="https://policies.google.com/technologies/partner-sites">How Google uses this information</Out></p>
     <p><button type="button" className="site-button" onClick={settings}>Change your cookie choice</button></p>

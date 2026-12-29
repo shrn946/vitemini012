@@ -2,6 +2,12 @@
 
 Newest information first. Last updated 2026-12-30.
 
+## 2026-12-30: live visitor counter for the admin
+
+- A round counter among the floating buttons shows the signed-in admin how many pages of the website are on screen now (`src/presence.ts`, Supabase Realtime presence, nothing saved). The admin's own pages are not counted; two tabs or windows of one visitor count as two.
+- The channel is public, so someone who reads the code could get the number too. It holds only random keys. Making it private needs Realtime rules in the database.
+- Supabase limits how many can be connected at once (200 on the free plan).
+
 ## 2026-12-30: top videos on Analytics
 
 - The admin's Analytics page starts with up to 12 cards: the videos posted in the last 14 days, most viewed first, with links to the website page and Facebook. It is not "views gained in 14 days".
