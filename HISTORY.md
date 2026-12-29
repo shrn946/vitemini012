@@ -2,10 +2,6 @@
 
 Newest information first. Last updated 2026-12-30.
 
-## 2026-12-30: larger video covers
-
-- Most `/cover/….jpg` pictures were 160×284. `server/cover.ts` now asks Facebook for a copy at least 600 wide; the saved small one is the fallback and is cached for one hour only.
-
 ## 2026-12-30: site audit, and headings on two pages
 
 - Checked the sitemap (1,081 videos): every video is within 5 clicks of the home page. No broken status, canonical or duplicate title in a sample of 91 pages.
