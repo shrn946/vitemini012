@@ -1,6 +1,7 @@
 import { graph, type Req, type Res } from '../server/core.js';
 import { lists, tagOf } from '../server/cached.js';
 import { isGoogle, relay } from '../server/clip.js';
+import { largerCover } from '../server/cover.js';
 import { allPosts, publicPage, publicPost, seoOf } from '../server/public.js';
 import { perPage, robots, sitemap, storyPage, topicPage, videoPage, videosPage } from '../server/seo.js';
 import { storyAt } from '../server/stories.js';
@@ -59,7 +60,7 @@ export default async function seoPages(req: Req, res: Res) {
       const type = r.headers.get('content-type') || '';
       return r.ok && /^image\/(jpeg|png|webp)$/.test(type) ? { type, body: Buffer.from(await r.arrayBuffer()) } : null;
     };
-    const image = (picture: Awaited<ReturnType<typeof load>>) => picture ? end(200, picture.type, picture.body, 'public, max-age=86400, s-maxage=2592000') : missing();
+    const image = (picture: Awaited<ReturnType<typeof load>>, cache = 'public, max-age=86400, s-maxage=2592000') => picture ? end(200, picture.type, picture.body, cache) : missing();
     const posts = () => site.db.from('facebook_posts').select('id,data').eq('owner', site.owner).eq('data->>page', site.page.id).eq('data->>source', 'Graph').is('data->images', null);
     if (kind === 'videos') {
       // One more than fits tells whether there is a next page.
@@ -113,7 +114,11 @@ export default async function seoPages(req: Req, res: Res) {
       return go(302, source, 'public, s-maxage=1800');
     }
     if (kind === 'cover') {
-      return image(await load(row.data.thumb).catch(() => null) || (video ? await load((await graph(video, site.page.access_token, { fields: 'picture' })).picture) : null));
+      const large = video ? await load(await largerCover(video, site.page.access_token)).catch(() => null) : null;
+      if (large) return image(large);
+      // The small one is kept only for an hour, so a larger one is asked for again.
+      const cache = video ? 'public, max-age=3600, s-maxage=3600' : undefined;
+      return image(await load(row.data.thumb).catch(() => null) || (video ? await load((await graph(video, site.page.access_token, { fields: 'picture' })).picture) : null), cache);
     }
     return missing();
   } catch (e) {

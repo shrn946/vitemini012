@@ -1,3 +1,4 @@
+import { fitting } from '../server/cover.ts';
 import { Writable } from 'node:stream';
 import { isGoogle, relay } from '../server/clip';
 import { videosPage } from '../server/seo.js';
@@ -230,4 +231,12 @@ test('Google gets a video through our own address, visitors do not', async () =>
   } finally {
     globalThis.fetch = real;
   }
+});
+
+test('a video cover is wide enough, and a chosen one wins', () => {
+  const size = (width: number, chosen = false) => ({ width, address: 'w' + width + (chosen ? 'c' : ''), chosen });
+  assert.equal(fitting([size(160), size(1080), size(720)]), 'w720');
+  assert.equal(fitting([size(160), size(405)]), 'w405');
+  assert.equal(fitting([size(1080), size(405, true)]), 'w405c');
+  assert.equal(fitting([]), undefined);
 });
