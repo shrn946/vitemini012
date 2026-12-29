@@ -561,6 +561,11 @@ export default function Site() {
         gsap.from('.site-girls .site-arrows .site-button', { scale: 0, duration: .5, ease: 'back.out(2.5)', stagger: .12, clearProps: 'all', scrollTrigger: { trigger: '.site-girls .site-arrows', start: 'top 95%', once: true } });
         gsap.fromTo('.site-hearts svg', { y: i => 60 + i * 25 }, { y: i => -60 - i * 25, ease: 'none', scrollTrigger: girls });
       }
+      // Scrolling down, the sun on the home page sinks and grows a little, like a sunset. Scrolling up brings it back.
+      if (document.querySelector('.site-home')) {
+        const wide = () => innerWidth >= 800;
+        gsap.to('.site-hero:has(.site-home) .b3', { x: () => wide() ? -70 : -24, y: () => wide() ? 300 : 340, scale: 1.3, ease: 'none', scrollTrigger: { trigger: '.site-hero', start: 'top top', end: 'bottom top', scrub: .4, invalidateOnRefresh: true } });
+      }
       gsap.to('.site-layers', { yPercent: 22, ease: 'none', scrollTrigger: { trigger: '.site-hero', start: 'top top', end: 'bottom top', scrub: true } });
     });
     return () => media.revert();

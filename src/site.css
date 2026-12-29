@@ -655,3 +655,21 @@
 .night .site .site-arches .site-card{background:linear-gradient(135deg,var(--white) 45%,#4a1f55)}
 .night .site .site-girls .site-reset{color:#ffd0e4}
 .night .site .site-steps li:last-child i{color:#2b1055}
+
+/* The sun on the home page: a warm disc with a halo that breathes and rays that turn, in an endless loop.
+   Only size, turn and see-through change, so it costs almost nothing. */
+.site .site-hero:has(.site-home) .b3{top:90px;left:40%;width:112px;height:112px;background:radial-gradient(circle,#fffdf0 0 18%,#ffe970 52%,#ffbe0d);box-shadow:0 0 50px 20px #fff3a8d9,0 0 120px 55px #ffe05a99}
+.site-hero:has(.site-home) .b3::before,.site-hero:has(.site-home) .b3::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.site-hero:has(.site-home) .b3::before{inset:-85%;background:repeating-conic-gradient(#fffbe0 0 7deg,#fff0 11deg 26deg,#fffbe0 30deg);-webkit-mask:radial-gradient(closest-side,#0000 42%,#000 50%,#0000);mask:radial-gradient(closest-side,#0000 42%,#000 50%,#0000);animation:site-rays 24s linear infinite}
+.site-hero:has(.site-home) .b3::after{inset:-45%;background:radial-gradient(closest-side,#0000 50%,#fffbe0d9 56%,#0000);animation:site-glow 3.2s ease-in-out infinite}
+@keyframes site-rays{to{transform:rotate(1turn)}}
+@keyframes site-glow{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:1;transform:scale(1.15)}}
+/* At night the same circle shines as a moon. */
+.night .site .site-hero:has(.site-home) .b3{background:radial-gradient(circle,#fff 0 24%,#e6deff 58%,#a993f5);box-shadow:0 0 44px 14px #cbbcff80,0 0 110px 48px #8f74e85c}
+.night .site-hero:has(.site-home) .b3::before{opacity:.35}
+.night .site-hero:has(.site-home) .b3::after{background:radial-gradient(closest-side,#0000 50%,#cbbcff99 56%,#0000)}
+/* On a phone it stands in the corner, clear of the headline. */
+@media(max-width:799px){.site .site-hero:has(.site-home) .b3{left:auto;right:7%;top:48px;width:58px;height:58px}}
+@media(prefers-reduced-motion:reduce){.site-hero:has(.site-home) .b3::before,.site-hero:has(.site-home) .b3::after{animation:none}}
+/* The moon passes behind these lines on the way down; a dark edge keeps them readable. */
+.night .site .site-home .site-tagline+p{text-shadow:0 0 4px #22134a,0 0 10px #22134a,0 0 18px #22134a}

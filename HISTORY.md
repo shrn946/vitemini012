@@ -2,6 +2,10 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-30: glowing sun on the home page
+
+- The round shape behind the home headline (`.b3`) is a sun with turning rays and a breathing halo, and a moon at night. CSS only, at the end of `src/site.css`. Still for people who switched movement off. On scrolling down it sinks and grows (`src/Site.tsx`, next to the hero layers).
+
 ## 2026-12-30: pages Google can read without scripts
 
 - `/videos` is made by the server (`videosPage` in `server/seo.ts`), 24 videos a page: `/videos/2` and so on. Topics too: `/topic/food/2`. No `videos.html` is built, or Vercel would serve it instead.
