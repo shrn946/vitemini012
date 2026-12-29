@@ -2,6 +2,10 @@
 
 Newest information first. Last updated 2026-12-30.
 
+## 2026-12-30: larger video covers undone
+
+- The owner asked to cancel the larger covers (commit 9418fb0, reverted in 1b6f770). `/cover/….jpg` works as before; most are still 160×284.
+
 ## 2026-12-30: site audit, and headings on two pages
 
 - Checked the sitemap (1,081 videos): every video is within 5 clicks of the home page. No broken status, canonical or duplicate title in a sample of 91 pages.
