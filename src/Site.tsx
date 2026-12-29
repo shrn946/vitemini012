@@ -17,7 +17,7 @@ import { answer, decide, start } from './analytics';
 import Cookies from './Cookies';
 import Privacy, { updated } from './Privacy';
 import { related } from './related';
-import { address, headOf, homeHead } from '../server/heads';
+import { address, headOf, homeHead, pageTitle } from '../server/heads';
 import { inTopic, topicAt, topicsOf, trending } from '../server/topics';
 import { minutes, stories, storyAt, storyOf } from '../server/stories';
 import { StoryGrid, StoryText } from './Stories';
@@ -50,7 +50,11 @@ const old = () => {
 };
 old();
 const viewAt = (path: string) => path.replace(/^\/|\/$/g, '');
-const known = (path: string) => views.includes(viewAt(path)) || !!topicAt(path) || !!storyAt(path);
+// /videos/2 and /topic/food/3 are later pages of a list: the same view, starting further down.
+const baseOf = (view: string) => view.replace(/\/\d+$/, '');
+const numberOf = (view: string) => Number(view.match(/\/(\d+)$/)?.[1] || 1);
+const listPath = (path: string) => /^(videos|topic\/[a-z-]+)\/\d+$/.test(viewAt(path)) && (baseOf(viewAt(path)) === 'videos' || !!topicAt(baseOf(viewAt(path))));
+const known = (path: string) => views.includes(viewAt(path)) || !!topicAt(path) || !!storyAt(path) || listPath(path);
 const section = () => watch ? 'watch' : known(location.pathname) ? viewAt(location.pathname) : '';
 const verifying = arrival.get('type') === 'signup';
 const staleLink = arrival.has('error_description');
@@ -387,19 +391,33 @@ function SortBar({ now, pick }: { now: string; pick: (id: string) => void }) {
   </div>;
 }
 
-// The videos of one topic, with their own sorting.
-function TopicVideos({ videos, ranked }: { videos: Video[]; ranked: boolean }) {
+// "Show more" is a real link to the next page, so Google can follow it. A plain click shows the videos right here.
+function More({ href, show }: { href: string; show: () => void }) {
+  return <a className="site-button" href={href} onClick={e => {
+    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    show();
+  }}>{t('showMore')}</a>;
+}
+const Newer = ({ base, n }: { base: string; n: number }) => n > 1 ? <a className="site-button" href={'/' + base + (n > 2 ? '/' + (n - 1) : '')}>{t('newerVideos')}</a> : null;
+
+// The videos of one topic, with their own sorting. `page` is where the list starts.
+function TopicVideos({ videos, ranked, base, page }: { videos: Video[]; ranked: boolean; base: string; page: number }) {
   const [sort, order] = useState({ filter: 'newest', turn: 0, mix: [] as Video[] });
   const [limit, more] = useState(24);
   const sorted = sort.filter === 'surprise' ? sort.mix : arrange(videos, sort.filter);
+  const from = sort.filter === 'newest' ? (page - 1) * 24 : 0;
   return <>
     {/* Trending has its own order: the views. */}
     {!ranked && <SortBar now={sort.filter} pick={id => {
       order({ filter: id, turn: sort.turn + 1, mix: id === 'surprise' ? shuffled(videos) : [] });
       more(24);
     }} />}
-    <div className="site-grid site-pop-in" key={sort.filter + sort.turn}>{sorted.slice(0, limit).map(v => <Card key={v.id} video={v} />)}</div>
-    {sorted.length > limit && <button type="button" className="site-button" onClick={() => more(limit + 24)}>{t('showMore')}</button>}
+    <div className="site-grid site-pop-in" key={sort.filter + sort.turn}>{sorted.slice(from, from + limit).map(v => <Card key={v.id} video={v} />)}</div>
+    <div className="site-actions">
+      <Newer base={base} n={sort.filter === 'newest' ? page : 1} />
+      {sorted.length > from + limit && <More href={'/' + base + '/' + ((from + limit) / 24 + 1)} show={() => more(limit + 24)} />}
+    </div>
   </>;
 }
 
@@ -446,11 +464,12 @@ export default function Site() {
     // A link to another page of the site swaps the page without loading everything again.
     const click = (e: MouseEvent) => {
       const link = (e.target as Element).closest?.('a');
-      if (watch || !link || link.target || link.origin !== location.origin || link.hash || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (watch || e.defaultPrevented || !link || link.target || link.origin !== location.origin || link.hash || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       if (link.pathname !== '/' && !known(link.pathname)) return;
       e.preventDefault();
       if (link.pathname !== location.pathname) history.pushState(null, '', link.pathname);
       show(section());
+      more(24);
       scrollTo(0, 0);
     };
     let gone = false;
@@ -550,16 +569,19 @@ export default function Site() {
   useEffect(() => {
     // A video page keeps the title and address the server gave it.
     if (watch) return;
-    const page = view ? headOf(view) : homeHead(got?.seo);
-    document.title = page.title;
+    const page = view ? headOf(baseOf(view)) : homeHead(got?.seo);
+    document.title = pageTitle(page.title, numberOf(view));
     // The page arrived with these tags. They follow when the visitor goes to another page.
     document.querySelector('meta[name=description]')?.setAttribute('content', page.about);
     document.querySelector('link[rel=canonical]')?.setAttribute('href', address + '/' + view);
   }, [got?.seo, view]);
   const found = (sort.filter === 'surprise' ? sort.mix : arrange(feed?.videos || [], sort.filter)).filter(v => (v.title + ' ' + v.description).toLowerCase().includes(query.toLowerCase()));
+  const base = baseOf(view), num = numberOf(view);
+  // A later page of the videos starts further down, until the visitor searches or sorts another way.
+  const from = base === 'videos' && sort.filter === 'newest' && !query ? (num - 1) * 24 : 0;
   // The hero shows the four newest, so the home page goes on with the next four. Any other order starts at its own first.
   const next = !view && sort.filter === 'newest' && found.length > 4 ? 4 : 0;
-  const shown = view === 'videos' ? found.slice(0, limit) : found.slice(next, next + 4);
+  const shown = base === 'videos' ? found.slice(from, from + limit) : found.slice(next, next + 4);
   const latest = feed?.videos[0];
   // Oldest first, never repeating the eight newest.
   const byId = new Map(feed?.videos.map(v => [v.id, v]));
@@ -572,7 +594,9 @@ export default function Site() {
   // Under a video: related ones, mixed anew each time a page opens. Without the full list, its neighbours.
   if (watch && feed && !mix.length) mix = related(watch.video, feed.videos).map(v => v.id);
   const others = !watch ? [] : feed ? mix.flatMap(id => byId.get(id) || []) : error ? watch.more : [];
-  const list = error ? <p role="alert">{t('unavailable')}</p> : !feed || !whole && sort.filter !== 'newest' ? <div className="site-grid" role="status" aria-label={t('loading')}>{[0, 1, 2, 3].map(i => <div className="site-blank" key={i} />)}</div> : !shown.length ? <p>{query ? t('noMatch', { query }) : t('empty')}</p> : <div className="site-grid site-pop-in" key={sort.filter + sort.turn}>{shown.map(v => <Card key={v.id} video={v} />)}</div>;
+  // The server's page already shows its videos. They stay until the whole list is here.
+  const first = base === 'videos' && view === presetView && !query && sort.filter === 'newest' && !feed ? preset?.videos : undefined;
+  const list = first && !error ? <div className="site-grid">{first.map(v => <Card key={v.id} video={v} />)}</div> : error ? <p role="alert">{t('unavailable')}</p> : !feed || !whole && sort.filter !== 'newest' ? <div className="site-grid" role="status" aria-label={t('loading')}>{[0, 1, 2, 3].map(i => <div className="site-blank" key={i} />)}</div> : !shown.length ? <p>{query ? t('noMatch', { query }) : t('empty')}</p> : <div className="site-grid site-pop-in" key={sort.filter + sort.turn}>{shown.map(v => <Card key={v.id} video={v} />)}</div>;
   const bar = <SortBar now={sort.filter} pick={id => {
     const turn = sort.turn + 1;
     warn('');
@@ -580,7 +604,7 @@ export default function Site() {
     more(24);
     if (!whole && id !== 'newest') void all().then(f => f && order(now => now.turn === turn && id === 'surprise' ? { ...now, mix: shuffled(f.videos) } : now));
   }} />;
-  const topic = topicAt(view), story = storyAt(view);
+  const topic = topicAt(base), story = storyAt(view);
   const told = watch && storyOf(watch.video);
   const early = topic && (feed ? topic === trending ? hot : inTopic(topic, feed.videos) : view === presetView ? preset?.videos : undefined);
   return <Visitor.Provider value={visitor}><div className="site" lang="en">
@@ -588,7 +612,7 @@ export default function Site() {
       <Logo name={name} />
       <button type="button" className="site-button site-burger" aria-expanded={unfolded} aria-controls="site-menu" onClick={() => unfold(!unfolded)}>{unfolded ? <X /> : <Menu />}{t('menu')}</button>
       <nav id="site-menu" className={unfolded ? 'open' : undefined} aria-label="Main">
-        {menu.map(([id, label]) => <a key={id} href={'/' + id} aria-current={view === id ? 'page' : undefined}>{t(label)}</a>)}
+        {menu.map(([id, label]) => <a key={id} href={'/' + id} aria-current={base === id ? 'page' : undefined}>{t(label)}</a>)}
         {visitor.user && <button type="button" onClick={() => void db.auth.signOut()}>{t('signOut')}</button>}
         <a className="site-more" href={facebook} target="_blank" rel="noreferrer">{t('follow')}<ArrowUpRight aria-hidden="true" /></a>
       </nav>
@@ -671,7 +695,7 @@ export default function Site() {
           {others.length > limit && <button className="site-button" onClick={() => more(limit + 24)}>{t('showMore')}</button>}
         </div>
       </>}
-      {view === 'videos' && <>
+      {base === 'videos' && <>
         <Hero>
         <Title>{t('allVideos')}</Title>
         <p>{t('videosText')}</p>
@@ -684,7 +708,10 @@ export default function Site() {
         <div className="site-wrap">
         {bar}
         {list}
-        {found.length > limit && <button className="site-button" onClick={() => more(limit + 24)}>{t('showMore')}</button>}
+        <div className="site-actions">
+          <Newer base="videos" n={from ? num : 1} />
+          {found.length > from + limit && <More href={'/videos/' + ((from + limit) / 24 + 1)} show={() => more(limit + 24)} />}
+        </div>
         </div>
       </>}
       {view === 'topics' && <>
@@ -700,7 +727,7 @@ export default function Site() {
           <p>{topic.intro}</p>
           <div className="site-actions"><a className="site-button" href="/topics">{t('allTopics')}</a></div>
         </Hero>
-        <div className="site-wrap">{early ? <TopicVideos key={view} videos={early} ranked={topic === trending} /> : list}</div>
+        <div className="site-wrap">{early ? <TopicVideos key={view} videos={early} ranked={topic === trending} base={base} page={feed ? num : 1} /> : list}</div>
         <TopicEnd topic={topic} />
       </>}
       {view === 'stories' && <>

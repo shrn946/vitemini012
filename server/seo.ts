@@ -1,4 +1,5 @@
 // One page per video for Google, plus the sitemap. Everything here is plain text building; api/seo.ts reads the data.
+import { headTags, pageTitle } from './heads.js';
 import { stories, storyOf, type Story } from './stories.js';
 import { everyTopic, topics, topicsOf, type Topic } from './topics.js';
 export type Seo = { domain: string; title: string; about: string };
@@ -101,22 +102,41 @@ ${more.length ? `<div class="wrap"><h2>More funny videos</h2>${cards(more)}</div
 <script type="application/json" id="watch">${json({ name, video: card(p), more: more.map(card) })}</script></body></html>`;
 }
 // The home page before its scripts run. vite.config.ts puts it into the built page, src/main.tsx takes it away.
-export const homeBody = (name: string, title: string, tagline: string, intro: string) => `${top(name)}<main><div class="hero"><div class="wrap"><h1>${esc(title)}</h1><p><strong>${esc(tagline)}</strong></p><p>${esc(intro)}</p><a class="button" href="/videos">All videos</a></div></div>
-<div class="wrap"><h2>Explore Comedy Categories</h2>${chips(everyTopic)}<h2>Funny Stories &#38; Entertainment</h2>${stories.map(s => `<p><a href="/story/${s.slug}"><strong>${esc(s.name)}</strong></a><br>${esc(s.about)}</p>`).join('')}</div></main>`;
+export const homeBody = (name: string, title: string, tagline: string, intro: string, newest: Post[] = []) => `${top(name)}<main><div class="hero"><div class="wrap"><h1>${esc(title)}</h1><p><strong>${esc(tagline)}</strong></p><p>${esc(intro)}</p><a class="button" href="/videos">All videos</a></div></div>
+<div class="wrap">${newest.length ? `<h2>Latest Funny Videos</h2>${cards(newest)}` : ''}<h2>Explore Comedy Categories</h2>${chips(everyTopic)}<h2>Funny Stories &#38; Entertainment</h2>${stories.map(s => `<p><a href="/story/${s.slug}"><strong>${esc(s.name)}</strong></a><br>${esc(s.about)}</p>`).join('')}</div></main>`;
+// The other main pages before their scripts run: the heading, the text and the links, so that none of them arrives empty.
+export const pageBody = (name: string, title: string, text: string[], links = '') => `${top(name)}<main><div class="hero"><div class="wrap"><h1>${esc(title)}</h1>${text.map(p => `<p>${esc(p)}</p>`).join('')}</div></div><div class="wrap">${links}</div></main>`;
+export const topicLinks = () => chips(everyTopic);
+export const storyLinks = () => stories.map(s => `<p><a href="/story/${s.slug}"><strong>${esc(s.name)}</strong></a><br>${esc(s.about)}</p>`).join('');
+// Lists are cut into pages of 24, each with its own address, so every video can be reached by following links.
+export const perPage = 24;
+const pager = (path: string, n: number, more: boolean) => n === 1 && !more ? '' : `<p class="chips">${n > 1 ? `<a href="${path}${n > 2 ? '/' + (n - 1) : ''}">Newer videos</a>` : ''}${more ? `<a href="${path}/${n + 1}">Older videos</a>` : ''}</p>`;
+// /videos and /videos/2 and so on. `list` holds only the videos of this page.
+export function videosPage(list: Post[], name: string, n: number, more: boolean, title: string, text: string) {
+  const path = '/videos' + (n > 1 ? '/' + n : '');
+  const head = headTags('videos').replace(/<title>(.*?)<\/title>/, (_, t) => `<title>${pageTitle(t, n)}</title>`).replaceAll(`theminigiggles.com/videos"`, `theminigiggles.com${path}"`);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${head}
+${icons}
+${files}</head>
+<body><div id="root">${top(name)}<main><div class="hero"><div class="wrap"><h1>${esc(title)}</h1><p>${esc(text)}</p></div></div>
+<div class="wrap">${cards(list)}${pager('/videos', n, more)}<h2>Explore Comedy Categories</h2>${chips(everyTopic)}</div></main></div>
+<script type="application/json" id="topic">${json({ name, videos: list.map(card) })}</script></body></html>`;
+}
 // One page per topic: an introduction, its newest videos and links to the other topics. `list` holds all its videos, newest first.
-export function topicPage(topic: Topic, list: Post[], name: string, seo: Seo | null) {
-  const site = seo ? 'https://' + seo.domain : '', path = '/topic/' + topic.slug, link = site + path, first = list.slice(0, 24);
+export function topicPage(topic: Topic, list: Post[], name: string, seo: Seo | null, n = 1) {
+  const site = seo ? 'https://' + seo.domain : '', base = '/topic/' + topic.slug, path = base + (n > 1 ? '/' + n : ''), link = site + path;
+  const first = list.slice((n - 1) * perPage, n * perPage), title = pageTitle(topic.title, n);
   const image = site + (first.find(p => p.thumb) ? coverPath(first.find(p => p.thumb)!.id) : '/share.jpg');
   const data = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'CollectionPage', name: topic.heading, description: topic.about, url: link, mainEntity: { '@type': 'ItemList', numberOfItems: first.length, itemListElement: first.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: site + pathOf(p) })) } },
     { '@type': 'BreadcrumbList', itemListElement: [['Home', '/'], ['Categories', '/topics'], [topic.name, path]].map(([label, to], i) => ({ '@type': 'ListItem', position: i + 1, name: label, item: site + to })) }
   ] };
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(topic.title)}</title><meta name="description" content="${esc(topic.about)}">${seo ? `<link rel="canonical" href="${esc(link)}"><meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="website"><meta property="og:site_name" content="${esc(name)}"><meta property="og:title" content="${esc(topic.title)}"><meta property="og:description" content="${esc(topic.about)}"><meta property="og:url" content="${esc(link)}"><meta property="og:image" content="${esc(image)}">${twitter(topic.title, topic.about, image)}<script type="application/ld+json">${json(data)}</script>` : '<meta name="robots" content="noindex">'}
+<title>${esc(title)}</title><meta name="description" content="${esc(topic.about)}">${seo ? `<link rel="canonical" href="${esc(link)}"><meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="website"><meta property="og:site_name" content="${esc(name)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(topic.about)}"><meta property="og:url" content="${esc(link)}"><meta property="og:image" content="${esc(image)}">${twitter(title, topic.about, image)}<script type="application/ld+json">${json(data)}</script>` : '<meta name="robots" content="noindex">'}
 ${icons}
 ${files}</head>
 <body><div id="root">${top(name)}<main><div class="hero"><div class="wrap"><h1>${esc(topic.heading)}</h1><p>${esc(topic.intro)}</p></div></div>
-<div class="wrap">${cards(first)}</div><div class="wrap"><h2>About these videos</h2><p>${esc(topic.more)}</p><h2>More comedy categories</h2>${chips(everyTopic.filter(t => t !== topic))}</div></main></div>
+<div class="wrap">${cards(first)}${pager(base, n, list.length > n * perPage)}</div><div class="wrap"><h2>About these videos</h2><p>${esc(topic.more)}</p><h2>More comedy categories</h2>${chips(everyTopic.filter(t => t !== topic))}</div></main></div>
 <script type="application/json" id="topic">${json({ name, videos: first.map(card) })}</script></body></html>`;
 }
 // One page per story. The text is complete here, so Google and slow phones get it without any script.

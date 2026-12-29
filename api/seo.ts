@@ -1,8 +1,9 @@
 import { graph, type Req, type Res } from '../server/core.js';
 import { lists, tagOf } from '../server/cached.js';
 import { allPosts, publicPage, publicPost, seoOf } from '../server/public.js';
-import { robots, sitemap, storyPage, topicPage, videoPage } from '../server/seo.js';
+import { perPage, robots, sitemap, storyPage, topicPage, videoPage, videosPage } from '../server/seo.js';
 import { storyAt } from '../server/stories.js';
+import { t } from '../src/words.js';
 import { inTopic, topicAt, trending } from '../server/topics.js';
 // /video/…, /topic/…, /story/…, /cover/….jpg, /clip/….mp4, /picture/….jpg, /sitemap.xml and /robots.txt. Until SEO is on in Settings the last two answer 404,
 // and the video pages open from the app's own list but ask Google not to list them.
@@ -21,6 +22,10 @@ export default async function seoPages(req: Req, res: Res) {
       query = (req as Req & { query?: Record<string, string> }).query;
     const kind = String(query?.kind ?? asked.get('kind') ?? ''),
       slug = String(query?.slug ?? asked.get('slug') ?? '');
+    const n = Number(query?.n ?? asked.get('n') ?? 1);
+    if (!Number.isInteger(n) || n < 1 || n > 10000) return missing();
+    // The first page of a list has one address only.
+    if ((query?.n ?? asked.get('n')) === '1') return go(301, kind === 'topic' ? '/topic/' + encodeURIComponent(slug) : '/videos', 'public, s-maxage=600');
     const site = await publicPage();
     const seo = site && await seoOf(site);
     if (!site || !seo && (kind === 'robots' || kind === 'sitemap')) return missing();
@@ -42,7 +47,7 @@ export default async function seoPages(req: Req, res: Res) {
       const topic = topicAt('topic/' + slug), all = topic && await allPosts(site);
       const list = !all ? [] : topic === trending ? all.trending.flatMap(id => all.videos.find(v => v.id === id) || []) : inTopic(topic!, all.videos);
       // It reads the whole list, so a finished page is kept longer than a video's.
-      return topic && list.length ? end(200, 'text/html; charset=utf-8', topicPage(topic, list, site.page.name, seo), seo ? 'public, s-maxage=600, stale-while-revalidate=3600' : page) : missing();
+      return topic && list.length > (n - 1) * perPage ? end(200, 'text/html; charset=utf-8', topicPage(topic, list, site.page.name, seo, n), seo ? 'public, s-maxage=600, stale-while-revalidate=86400' : page) : missing();
     }
     // Facebook's picture addresses expire, so ours stay the same and ask for a new one when needed.
     const load = async (address?: string) => {
@@ -54,6 +59,16 @@ export default async function seoPages(req: Req, res: Res) {
       return r.ok && /^image\/(jpeg|png|webp)$/.test(type) ? { type, body: Buffer.from(await r.arrayBuffer()) } : null;
     };
     const image = (picture: Awaited<ReturnType<typeof load>>) => picture ? end(200, picture.type, picture.body, 'public, max-age=86400, s-maxage=2592000') : missing();
+    const posts = () => site.db.from('facebook_posts').select('id,data').eq('owner', site.owner).eq('data->>page', site.page.id).eq('data->>source', 'Graph').is('data->images', null);
+    if (kind === 'videos') {
+      // One more than fits tells whether there is a next page.
+      const rows = await posts().order('data->>published', { ascending: false }).range((n - 1) * perPage, n * perPage);
+      if (rows.error) throw Error('Database read failed');
+      const list = rows.data.slice(0, perPage).filter(r => !r.data.deleted && r.data.url).map(r => publicPost(r.id, r.data));
+      if (!list.length && n > 1) return missing();
+      res.setHeader('Vercel-Cache-Tag', lists);
+      return end(200, 'text/html; charset=utf-8', videosPage(list, site.page.name, n, rows.data.length > perPage, t('allVideos'), t('videosText')), seo ? 'public, s-maxage=600, stale-while-revalidate=86400' : page);
+    }
     if (kind === 'picture') {
       const [, post, n, small] = slug.match(/^(\d{5,30})-(\d{1,3})(-s)?$/) || [];
       if (!post) return missing();
@@ -68,7 +83,6 @@ export default async function seoPages(req: Req, res: Res) {
     }
     const digits = slug.match(/(\d{5,30})$/)?.[1];
     if (!digits) return missing();
-    const posts = () => site.db.from('facebook_posts').select('id,data').eq('owner', site.owner).eq('data->>page', site.page.id).eq('data->>source', 'Graph').is('data->images', null);
     const { data: row, error } = await (digits.length === 9
       // Each _ stands for any one character: the digits that a short address leaves out.
       ? posts().like('id', site.page.id + '____' + digits + '______') : posts().eq('id', site.page.id + '_' + digits)).limit(1).maybeSingle();

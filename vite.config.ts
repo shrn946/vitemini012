@@ -3,7 +3,7 @@ import {parseEnv} from 'node:util'
 import {defineConfig,type Plugin} from 'vite'
 import {existsSync,writeFileSync} from 'node:fs'
 import {heads,headTags} from './server/heads.ts'
-import {homeBody,plain,top} from './server/seo.ts'
+import {homeBody,pageBody,plain,storyLinks,top,topicLinks,type Post} from './server/seo.ts'
 import {t} from './src/words.ts'
 import {resolve} from 'node:path'
 import react from '@vitejs/plugin-react'
@@ -56,7 +56,7 @@ const videos:Plugin={name:'local-videos',apply:'serve',configureServer(server){
 const mark='<!--head-->'
 const pages:Plugin={name:'page-heads',
  transformIndexHtml(html,ctx){return ctx.server?html.replace(mark,()=>headTags((ctx.originalUrl||'').split(/[?#]/)[0].slice(1))):html},
- writeBundle(options){
+ async writeBundle(options){
  const html=readFileSync(resolve(options.dir!,'index.html'),'utf8')
  if(!html.includes(mark))throw Error('index.html has no place for the page titles')
  const root='<div id="root"></div>',name='MiniGiggles'
@@ -64,8 +64,18 @@ const pages:Plugin={name:'page-heads',
  // The list of videos is asked for at once, not only after the scripts have loaded.
  const feed=(page:string)=>`<link rel="preload" href="/api/site${page?'':'?home'}" as="fetch" crossorigin>`
  // The home page also gets its text, so it can be read before the scripts have run.
- const home=html.replace(root,()=>'<div id="root">'+homeBody(name,t('headline1')+' '+t('headline2'),t('tagline'),t('intro'))+'</div>')
- for(const page of Object.keys(heads))writeFileSync(resolve(options.dir!,(page||'index')+'.html'),(page?page==='login'?html:html.replace(root,()=>'<div id="root">'+top(name)+'</div>'):home).replace(mark,()=>headTags(page)+(heads[page].hidden?'':feed(page))).replace('</head>',()=>(page==='login'?'':plain)+'</head>'))
+ // The newest videos of the live site, so the home page links to videos before any script runs. Without them it is built all the same.
+ const newest:Post[]=await fetch(live+'/api/site?home',{signal:AbortSignal.timeout(20000)}).then(r=>r.json()).then(d=>d.videos.slice(0,8).filter((v:Post)=>v.page),()=>[])
+ const fill=(body:string)=>html.replace(root,()=>'<div id="root">'+body+'</div>')
+ const home=fill(homeBody(name,t('headline1')+' '+t('headline2'),t('tagline'),t('intro'),newest))
+ const bodies:Record<string,string>={
+ topics:pageBody(name,t('topicsTitle'),[t('topicsText')],topicLinks()),
+ stories:pageBody(name,t('storiesTitle'),[t('storiesText')],storyLinks()),
+ gallery:pageBody(name,t('gallery'),[t('galleryText')]),
+ about:pageBody(name,t('aboutTitle',{name}),[t('about1',{name}),t('about2')],'<p><a href="/videos">All videos</a></p>'+topicLinks()),
+ contact:pageBody(name,t('contactTitle'),[t('contactText')])
+ }
+ for(const page of Object.keys(heads))if(page!=='videos')writeFileSync(resolve(options.dir!,(page||'index')+'.html'),(page?page==='login'?html:fill(bodies[page]||top(name)):home).replace(mark,()=>headTags(page)+(heads[page].hidden?'':feed(page))).replace('</head>',()=>(page==='login'?'':plain)+'</head>'))
  }}
 export default defineConfig({
  resolve:{alias:offline?{recharts:resolve('src/chartFallback.tsx'),stream:resolve('src/browserStream.ts')}:{}},

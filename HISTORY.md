@@ -2,6 +2,14 @@
 
 Newest information first. Last updated 2026-12-24.
 
+## 2026-12-30: pages Google can read without scripts
+
+- `/videos` is made by the server (`videosPage` in `server/seo.ts`), 24 videos a page: `/videos/2` and so on. Topics too: `/topic/food/2`. No `videos.html` is built, or Vercel would serve it instead.
+- "Show more" on those lists is a link to the next page. A plain click still shows the videos on the spot.
+- Topics, Stories, Gallery, About and Contact arrive with their text (`pageBody`, filled in `vite.config.ts`).
+- The home page links to the 8 newest videos of the time it was built: the build asks the live site. They are renewed with every push.
+- Server copies of list pages are served for up to a day while a new one is made.
+
 ## 2026-12-28: broken thumbnails
 
 - The public list gave out Facebook's picture addresses, which expire. 29 of the 69 videos on the home list answered 403. It now gives `/cover/<id>.jpg` (`allPosts` in `server/public.ts`).

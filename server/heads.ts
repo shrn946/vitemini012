@@ -22,6 +22,8 @@ export const heads: Record<string, Head> = {
   register: { title: 'Register | MiniGiggles', about: 'Make a free MiniGiggles account to keep the videos you like in one place.', hidden: true },
   login: { title: 'MiniGiggles Video Manager', about: '', hidden: true }
 };
+// The second and later pages of a list say their number, so no two pages share a title.
+export const pageTitle = (title: string, n: number) => n > 1 ? title.replace(' | ', ` – Page ${n} | `) : title;
 const esc = (s: string) => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
 // The topic pages come from server/topics.ts, the stories from server/stories.ts.
 export const headOf = (page: string): Head => heads[page] || topicAt(page) || storyAt(page) || heads[''];

@@ -1,3 +1,4 @@
+import { videosPage } from '../server/seo.js';
 import { allPosts } from '../server/public.js';
 import { heads, headTags } from '../server/heads.ts';
 import test from 'node:test';
@@ -189,4 +190,18 @@ test('the public list never hands out a Facebook picture address, which would ex
   const query: any = { select: () => query, eq: () => query, order: () => query, range: async () => ({ data: rows }) };
   const { videos } = await allPosts({ db: { from: () => query }, owner: 'o', page: { id: '12' } } as any);
   assert.deepEqual(videos.map(v => v.thumb), ['/cover/111111.jpg', undefined]);
+});
+
+test('long lists are cut into pages that link to each other', () => {
+  const list = Array.from({ length: 30 }, (_, i) => ({ ...post, id: '12_' + (100000 + i), title: 'Video ' + i }));
+  const first = videosPage(list.slice(0, 24), 'MiniGiggles', 1, true, 'All videos', 'Text');
+  assert.match(first, /href="\/videos\/2">Older videos/);
+  assert.match(first, /rel="canonical" href="https:\/\/theminigiggles\.com\/videos"/);
+  const second = videosPage(list.slice(24), 'MiniGiggles', 2, false, 'All videos', 'Text');
+  assert.match(second, /<title>[^<]*Page 2[^<]*<\/title>/);
+  assert.match(second, /rel="canonical" href="https:\/\/theminigiggles\.com\/videos\/2"/);
+  assert.match(second, /href="\/videos">Newer videos/);
+  assert.ok(!second.includes('Older videos'));
+  const topic = topicPage(topics[0], list, 'MiniGiggles', seo, 2);
+  assert.ok(topic.includes('/topic/' + topics[0].slug + '/2"') && topic.includes('>Video 29<') && !topic.includes('>Video 0<'));
 });

@@ -102,6 +102,7 @@ const words = {
   videosText: 'Every funny video in one place. Search, sort and pick your next one.',
   search: 'Search videos',
   showMore: 'Show more',
+  newerVideos: 'Newer videos',
   loading: 'Loading videos',
   noMatch: 'No videos match “{query}”. Try another word.',
   empty: 'No videos here yet. Check back soon.',
