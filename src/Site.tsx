@@ -644,6 +644,8 @@ export default function Site() {
   const topic = topicAt(base), story = storyAt(view);
   const told = watch && storyOf(watch.video);
   const early = topic && (feed ? topic === trending ? hot : inTopic(topic, feed.videos) : view === presetView ? preset?.videos : undefined);
+  // Stories whose video belongs to the category on screen. server/seo.ts links the same ones.
+  const tales = topic ? stories.filter(s => early?.some(v => v.id.split('_').at(-1) === s.video.id.split('_').at(-1))) : [];
   return <Visitor.Provider value={visitor}><ViewCounts.Provider value={viewCounts || noCounts}><div className="site" lang="en">
     <header className="site-head" ref={head}>
       <Logo name={name} />
@@ -765,6 +767,10 @@ export default function Site() {
           <div className="site-actions"><a className="site-button" href="/topics">{t('allTopics')}</a></div>
         </Hero>
         <div className="site-wrap">{early ? <TopicVideos key={view} videos={early} ranked={topic === trending} base={base} page={feed ? num : 1} /> : list}</div>
+        {tales.length > 0 && <div className="site-wrap">
+          <h2>{t('topicStories')}</h2>
+          <StoryGrid list={tales} />
+        </div>}
         <TopicEnd topic={topic} />
       </>}
       {view === 'stories' && <>

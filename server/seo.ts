@@ -1,5 +1,5 @@
 // One page per video for Google, plus the sitemap. Everything here is plain text building; api/seo.ts reads the data.
-import { headTags, pageTitle } from './heads.js';
+import { headTags, pageTitle, socials } from './heads.js';
 import { stories, storyOf, type Story } from './stories.js';
 import { everyTopic, topics, topicsOf, type Topic } from './topics.js';
 export type Seo = { domain: string; title: string; about: string };
@@ -46,8 +46,22 @@ const pathOf = (p: Post) => p.page ?? videoPath(p);
 export const coverPath = (id: string) => '/cover/' + number(id) + '.jpg';
 export const clipPath = (id: string) => '/clip/' + number(id) + '.mp4';
 const iso = (d?: string) => d && !Number.isNaN(Date.parse(d)) ? new Date(d).toISOString() : undefined;
+// Lines that only send people elsewhere say nothing about the video.
+const promo = /https?:\/\/|theminigiggles\.com|subscribe|link in bio/i;
+// Google shows about 60 letters of a title, so the site's name is added only when there is room for it.
+export function videoTitle(title: string, name: string) {
+  const heading = clean(title).replace(/\s*[|–—-]\s*Mini ?Giggles$/i, '') || 'Video', full = heading + ' | ' + name;
+  return [...full].length <= 60 ? full : cut(heading, 65);
+}
 export function about(p: Post, name: string) {
-  const text = clean(p.description.replace(/#[\p{L}\d_]+/gu, ' '));
+  let text = clean(p.description.split('\n').filter(line => !promo.test(line)).join('\n').replace(/#[\p{L}\d_]+/gu, ' '));
+  // Google shows the title above the description, so the description does not begin by repeating it.
+  const heading = clean(p.title);
+  if (heading && text.startsWith(heading)) {
+    const rest = text.slice(heading.length).replace(/^[\s.!?…:|–—-]+/, '');
+    if (rest.length > 40) text = rest;
+  }
+  text = text.replace(/^description\s*:\s*/i, '');
   const main = text.length > 40 ? text : clean(p.title) + '. A short, funny AI comedy video.', more = ` Short ${topicsOf(p)[0]?.kind || 'comedy'} video on ${name}.`;
   return main.length + more.length <= 155 ? main + more : cut(main, 155);
 }
@@ -88,11 +102,11 @@ export function videoPage(p: Post, more: Post[], name: string, seo: Seo | null) 
     contentUrl: site + clipPath(p.id),
     url: link,
     genre: 'Comedy',
-    publisher: { '@type': 'Organization', name, url: site + '/', sameAs: ['https://www.facebook.com/theminigiggles'] }
+    publisher: { '@type': 'Organization', name, url: site + '/', sameAs: socials }
   };
   const data = { '@context': 'https://schema.org', '@graph': [film, { '@type': 'BreadcrumbList', itemListElement: [...trail, [heading, pathOf(p)]].map(([label, to], i) => ({ '@type': 'ListItem', position: i + 1, name: label, item: site + to })) }] };
   return `<!doctype html><html lang="ur-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(cut(heading, 60) + ' | ' + name)}</title><meta name="description" content="${esc(text)}">${seo ? `<link rel="canonical" href="${esc(link)}"><meta name="robots" content="index,follow,max-image-preview:large,max-video-preview:-1">` : '<meta name="robots" content="noindex">'}
+<title>${esc(videoTitle(p.title, name))}</title><meta name="description" content="${esc(text)}">${seo ? `<link rel="canonical" href="${esc(link)}"><meta name="robots" content="index,follow,max-image-preview:large,max-video-preview:-1">` : '<meta name="robots" content="noindex">'}
 ${!seo ? '' : `<meta property="og:type" content="video.other"><meta property="og:site_name" content="${esc(name)}"><meta property="og:title" content="${esc(heading)}"><meta property="og:description" content="${esc(text)}"><meta property="og:url" content="${esc(link)}"><meta property="og:image" content="${esc(site + coverPath(p.id))}">${twitter(heading, text, site + coverPath(p.id))}`}
 ${icons}${seo ? `<script type="application/ld+json">${json(data)}</script>` : ''}
 ${files}</head>
@@ -131,12 +145,14 @@ export function topicPage(topic: Topic, list: Post[], name: string, seo: Seo | n
     { '@type': 'CollectionPage', name: topic.heading, description: topic.about, url: link, mainEntity: { '@type': 'ItemList', numberOfItems: first.length, itemListElement: first.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: site + pathOf(p) })) } },
     { '@type': 'BreadcrumbList', itemListElement: [['Home', '/'], ['Categories', '/topics'], [topic.name, path]].map(([label, to], i) => ({ '@type': 'ListItem', position: i + 1, name: label, item: site + to })) }
   ] };
+  // Stories whose video belongs to this category.
+  const tales = stories.filter(s => list.some(p => number(p.id) === number(s.video.id)));
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(topic.about)}">${seo ? `<link rel="canonical" href="${esc(link)}"><meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="website"><meta property="og:site_name" content="${esc(name)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(topic.about)}"><meta property="og:url" content="${esc(link)}"><meta property="og:image" content="${esc(image)}">${twitter(title, topic.about, image)}<script type="application/ld+json">${json(data)}</script>` : '<meta name="robots" content="noindex">'}
 ${icons}
 ${files}</head>
 <body><div id="root">${top(name)}<main><div class="hero"><div class="wrap"><h1>${esc(topic.heading)}</h1><p>${esc(topic.intro)}</p></div></div>
-<div class="wrap">${cards(first)}${pager(base, n, list.length > n * perPage)}</div><div class="wrap"><h2>About these videos</h2><p>${esc(topic.more)}</p><h2>More comedy categories</h2>${chips(everyTopic.filter(t => t !== topic))}</div></main></div>
+<div class="wrap">${cards(first)}${pager(base, n, list.length > n * perPage)}</div><div class="wrap"><h2>About these videos</h2><p>${esc(topic.more)}</p>${tales.length ? `<h2>Stories behind these videos</h2>${tales.map(s => `<p><a href="/story/${s.slug}"><strong>${esc(s.name)}</strong></a><br>${esc(s.about)}</p>`).join('')}` : ''}<h2>More comedy categories</h2>${chips(everyTopic.filter(t => t !== topic))}</div></main></div>
 <script type="application/json" id="topic">${json({ name, videos: first.map(card) })}</script></body></html>`;
 }
 // One page per story. The text is complete here, so Google and slow phones get it without any script.

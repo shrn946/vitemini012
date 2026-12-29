@@ -109,6 +109,7 @@ const words = {
   trendingNote: 'Based on real views',
   viewCount: '{count} views',
   adminOnly: 'Only the admin sees this',
+  topicStories: 'Stories behind these videos',
   liveNow: 'online',
   liveNote: 'Visitors with the site on screen now. Only the admin sees this.',
   stopPicks: 'Stop these suggestions',

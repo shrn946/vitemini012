@@ -2,6 +2,13 @@
 
 Newest information first. Last updated 2026-12-30.
 
+## 2026-12-30: titles, descriptions, structured data and story links
+
+- A video page adds "| MiniGiggles" to its title only when the whole fits in 60 letters (`videoTitle` in `server/seo.ts`).
+- Its description drops lines with links or "subscribe" and no longer begins by repeating the title.
+- `/videos`, `/topics`, `/stories` and the other main pages have structured data; category pages link to the stories of their videos.
+- Search Console data for theminigiggles.com was not available: the connected account does not list it.
+
 ## 2026-12-30: live visitor counter for the admin
 
 - A round counter among the floating buttons shows the signed-in admin how many pages of the website are on screen now (`src/presence.ts`, Supabase Realtime presence, nothing saved). The admin's own pages are not counted; two tabs or windows of one visitor count as two.
