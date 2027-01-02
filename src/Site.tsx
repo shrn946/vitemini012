@@ -1,12 +1,12 @@
 import { openInApp } from './apps';
-import { useEffect, useRef, useState, createContext, useContext } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, createContext, useContext } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { A11y, EffectCoverflow, Keyboard, Navigation } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/effect-coverflow';
-import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Eye, Heart, History, Hourglass, Menu, Moon, Play, RotateCcw, Search, Shuffle, Sparkles, Sun, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { Laugh, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Eye, Forward, Heart, History, Hourglass, Menu, Moon, Play, RotateCcw, Search, Shuffle, Sparkles, Sun, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import './site.css';
 import { SignIn } from './Account';
 import { AccountHeader, Dashboard } from './AccountPage';
@@ -30,6 +30,12 @@ import Gallery, { type Picture } from './Gallery';
 import { useLikes, useVisitor, Visitor } from './likes';
 import { arrival, call, db } from './data';
 import { t, type Key } from './words';
+import type { Shareable } from './SharePanel';
+
+// Downloaded only when the admin opens it.
+const SharePanel = lazy(() => import('./SharePanel'));
+// Opens the share window. Nothing here until the visitor is known to be the admin.
+const ShareTo = createContext<((video?: Shareable) => void) | null>(null);
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -255,12 +261,17 @@ function Views({ id }: { id: string }) {
 
 function Card({ video, auto }: { video: Video; auto?: boolean }) {
   const { liked, toggle } = useLikes();
+  const share = useContext(ShareTo);
   const on = liked.includes(video.id);
   return <div className="site-item">
     <button type="button" className="site-like" aria-pressed={on} aria-label={t(on ? 'unlike' : 'like') + ' ' + video.title} onClick={e => {
       e.stopPropagation();
       void toggle(video.id);
     }}><Heart aria-hidden="true" /></button>
+    {share && <button type="button" className="site-to-groups" title="Share to groups" aria-label={'Share to groups: ' + video.title} onClick={e => {
+      e.stopPropagation();
+      share(video);
+    }}><Forward aria-hidden="true" /></button>}
     <a className="site-card" href={video.page || video.url} {...(video.page ? {} : { target: '_blank', rel: 'noreferrer' })}>
     <Shot video={video} auto={auto} />
     <strong dir="auto">{video.title}</strong>
@@ -544,6 +555,9 @@ export default function Site() {
   const visitor = useVisitor();
   const viewCounts = useViewCounts(visitor.user?.id);
   const online = useLiveVisitors(!!viewCounts);
+  // A reminder email links to /video/…?share=…, which opens that share once the admin is signed in.
+  const due = new URLSearchParams(location.search).get('share') || undefined;
+  const [sharing, setSharing] = useState<{ video?: Shareable; id?: string } | null>(due ? { id: due } : null);
   // Visitors see the two account links; once signed in they see their likes instead.
   const menu: [string, Key][] = [...pages, ...(visitor.user ? [['account', 'account']] : [['account', 'signIn'], ['register', 'register']]) as [string, Key][]];
   // On a phone the menu is a card that opens with a button. It closes after a choice, a tap elsewhere or Escape.
@@ -646,7 +660,7 @@ export default function Site() {
   const early = topic && (feed ? topic === trending ? hot : inTopic(topic, feed.videos) : view === presetView ? preset?.videos : undefined);
   // Stories whose video belongs to the category on screen. server/seo.ts links the same ones.
   const tales = topic ? stories.filter(s => early?.some(v => v.id.split('_').at(-1) === s.video.id.split('_').at(-1))) : [];
-  return <Visitor.Provider value={visitor}><ViewCounts.Provider value={viewCounts || noCounts}><div className="site" lang="en">
+  return <Visitor.Provider value={visitor}><ViewCounts.Provider value={viewCounts || noCounts}><ShareTo.Provider value={viewCounts ? video => setSharing({ video }) : null}><div className="site" lang="en">
     <header className="site-head" ref={head}>
       <Logo name={name} />
       <button type="button" className="site-button site-burger" aria-expanded={unfolded} aria-controls="site-menu" onClick={() => unfold(!unfolded)}>{unfolded ? <X /> : <Menu />}{t('menu')}</button>
@@ -720,6 +734,7 @@ export default function Site() {
             <p dir="auto">{watch.video.description}</p>
             <div className="site-actions">
               <a className="site-button hot" href={watch.video.url} target="_blank" rel="noreferrer"><Play />{t('watchFacebook')}</a>
+              {viewCounts && <button type="button" className="site-button" onClick={() => setSharing({ video: watch.video })}><Forward aria-hidden="true" />Share to groups</button>}
               {told && <a className="site-button" href={'/story/' + told.slug}>{t('readStory')}</a>}
               <a className="site-button" href="/videos">{t('allVideos')}</a>
               <button type="button" className="site-button site-auto" aria-pressed={auto} onClick={flip}><Play aria-hidden="true" />{t(auto ? 'autoplayOn' : 'autoplayOff')}</button>
@@ -895,6 +910,7 @@ export default function Site() {
     <nav className="site-float" aria-label="TikTok, Instagram">
       <ToTop />
       {viewCounts && online !== undefined && <div className="site-live" title={t('liveNote')}><strong>{online}</strong><span>{t('liveNow')}</span></div>}
+      {viewCounts && <button type="button" className="site-to-list" aria-label="Share to groups" onClick={() => setSharing({})}><Forward aria-hidden="true" /><span>Share to groups</span></button>}
       {watch && <AutoplaySwitch on={auto} flip={flip} />}
       <SoundToggle />
       <a className="tiktok" href="https://www.tiktok.com/@minigigglez" target="_blank" rel="noreferrer" aria-label="TikTok" onClick={e => openInApp(e, 'com.zhiliaoapp.musically')}>
@@ -906,5 +922,6 @@ export default function Site() {
         <span aria-hidden="true">Instagram</span>
       </a>
     </nav>
-  </div></ViewCounts.Provider></Visitor.Provider>;
+    {viewCounts && sharing && <Suspense><SharePanel video={sharing.video} open={sharing.id} close={() => setSharing(null)} /></Suspense>}
+  </div></ShareTo.Provider></ViewCounts.Provider></Visitor.Provider>;
 }

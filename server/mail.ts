@@ -12,7 +12,7 @@ class Refused extends Error {
     super(message);
   }
 }
-async function resend(method: string, path: string, body?: object, tries = 3): Promise<any> {
+export async function resend(method: string, path: string, body?: object, tries = 3): Promise<any> {
   const r = await fetch('https://api.resend.com' + path, {
     method,
     headers: { Authorization: 'Bearer ' + required('RESEND_API_KEY'), 'Content-Type': 'application/json', 'User-Agent': 'newsletter/1.0' },
@@ -210,4 +210,13 @@ export async function sendAll(s: Store, b: any, until = Date.now() + 25000) {
   const { subject, html } = await build(s, b, '{{{RESEND_UNSUBSCRIBE_URL}}}');
   await resend('POST', '/broadcasts', { name: subject + mark, segment_id: segment, from, subject, html, send: true });
   return { left: 0, sent: active, refused };
+}
+
+// Tells the admin, at the address they sign in with, that a planned share is due.
+export async function shareDue(s: Store, share: { id: string; title: string; link: string }) {
+  const { data, error } = await s.db.auth.admin.getUserById(s.owner);
+  if (error || !data.user?.email) throw Error('Missing admin address');
+  const open = share.link.split('?')[0] + '?share=' + share.id;
+  await resend('POST', '/emails', { from, to: [data.user.email], subject: 'Time to share: ' + share.title.replace(/\s+/g, ' '), text: 'Your planned share is due.\n\nOpen it here (signed in as the admin):\n' + open + '\n' });
+  await s.put('notifications', { message: 'Time to share "' + share.title + '" to your groups.' }, 'share-' + share.id);
 }

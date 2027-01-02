@@ -2,6 +2,12 @@
 
 Newest information first. Last updated 2026-12-30.
 
+## 2027-01-02: share a video to groups (admin only)
+
+- A share button on each video card and video page opens a window (`src/SharePanel.tsx`): pick Facebook or WhatsApp groups, write a caption, send now or schedule.
+- Neither Facebook nor WhatsApp lets a website post into a group, so the admin presses Post there; the window copies the text and opens each group.
+- A scheduled share sends an email to the admin's sign-in address when due (`/api/cron`, every 15 minutes). Groups and shares are kept in `sync_jobs` (`server/shares.ts`).
+
 ## 2026-12-30: larger video covers undone
 
 - The owner asked to cancel the larger covers (commit 9418fb0, reverted in 1b6f770). `/cover/….jpg` works as before; most are still 160×284.

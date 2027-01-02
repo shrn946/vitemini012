@@ -8,6 +8,7 @@ import { analyze, drafts, ideas } from '../server/ai.js';
 import { find } from '../server/find.js';
 import * as mail from '../server/mail.js';
 import * as talk from '../server/comments.js';
+import * as shares from '../server/shares.js';
 import { cancel, confirm, control, direct, enqueue, release } from '../server/queue.js';
 const number = z.number().nonnegative().optional();
 const str = z.string().max(16000).optional();
@@ -252,6 +253,16 @@ export default async function manage(req: Req, res: Res) {
         return send(res, await talk.log(s, b));
       case 'comment-stats':
         return send(res, await talk.stats(s));
+      case 'shares':
+        return send(res, await shares.list(s));
+      case 'share-groups':
+        return send(res, await shares.saveGroups(s, b));
+      case 'share-save':
+        return send(res, await shares.save(s, b));
+      case 'share-sent':
+        return send(res, await shares.sent(s, b));
+      case 'share-delete':
+        return send(res, await shares.remove(s, b));
       case 'subscribers':
         return send(res, await mail.subscribers(s));
       case 'subscriber-delete':
